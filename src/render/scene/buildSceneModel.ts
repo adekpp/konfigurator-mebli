@@ -62,7 +62,7 @@ function panelBox(panel: Panel, catalog?: SceneCatalog, leafId?: string): SceneB
 }
 
 /** Reprezentacja w milimetrach, bez zależności od renderera lub przeglądarki. */
-export function buildSceneModel(result: BuildResult, catalog?: SceneCatalog): SceneModel {
+export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>, catalog?: SceneCatalog): SceneModel {
   const leafByPanel = new Map<PartKey, string>();
   const panelByKey = new Map(result.panels.map((panel) => [panel.key, panel]));
   const leaves: SceneLeaf[] = [];
