@@ -1,7 +1,7 @@
 import type { LinearPart, Panel, SlidingFrontLayout } from '@/core/engine/types';
 import type { Niche } from '@/core/model/schema';
-import { nicheTrackInstruction } from './niche';
 import { collectFrame, type FramedLeaf, planFramedLeaf } from './framedLeaf';
+import { nicheTrackInstruction } from './niche';
 import type { UnitSteps } from './steps';
 
 interface Leaf {
@@ -116,7 +116,10 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[],
       if (item?.kind !== 'track') continue;
       const top = item.position === 'top';
       const prefix = layout.partPrefix.slice(0, layout.partPrefix.lastIndexOf('/'));
-      const host = layout.nicheMount ? (top && layout.nicheMount==='header' ? plan.panels.get(`${prefix}/PT`):undefined)
+      const host = layout.nicheMount
+        ? top && layout.nicheMount === 'header'
+          ? plan.panels.get(`${prefix}/PT`)
+          : undefined
         : plan.panels.get(`${prefix}/${top ? 'top' : 'bottom'}`);
       const facts = plan.facts('track', ({ assembly }) => assembly.parts.includes(track.key));
       plan.add('P9', {
@@ -124,9 +127,12 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[],
         token: track.key,
         action: 'attach',
         title: `Zamontuj ${top ? 'górny' : 'dolny'} tor ${plan.labels[track.key]}`,
-        instruction: niche && layout.nicheMount ? nicheTrackInstruction(top,niche,host) : framed
-          ? 'Ustaw tor zgodnie z przekrojem RAMA/GAMA, rys. 7 na s. 3. Zachowaj orientację względem frontu zabudowy, pion obu torów i rozstaw kanałów. Załóż elementy ustalające i zamocuj tor metodą wskazaną dla dostarczonego zestawu i podłoża.'
-          : 'Ustal położenie w świetle korpusu według instrukcji systemu. Sprawdź, czy dostarczone stopery lub pozycjonery trzeba wsunąć w kanał przed przykręceniem. Sprawdź równoległość torów, zaznacz pozycje wkrętów i przykręć tor do wieńca.',
+        instruction:
+          niche && layout.nicheMount
+            ? nicheTrackInstruction(top, niche, host)
+            : framed
+              ? 'Ustaw tor zgodnie z przekrojem RAMA/GAMA, rys. 7 na s. 3. Zachowaj orientację względem frontu zabudowy, pion obu torów i rozstaw kanałów. Załóż elementy ustalające i zamocuj tor metodą wskazaną dla dostarczonego zestawu i podłoża.'
+              : 'Ustal położenie w świetle korpusu według instrukcji systemu. Sprawdź, czy dostarczone stopery lub pozycjonery trzeba wsunąć w kanał przed przykręceniem. Sprawdź równoległość torów, zaznacz pozycje wkrętów i przykręć tor do wieńca.',
         add: [track.key],
         context: host ? [host.key] : [],
         facts,

@@ -108,15 +108,15 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
     notes: panel.scribeBlank
       ? `Półfabrykat z naddatkiem do trasowania ${panel.scribeBlank.l} × ${panel.scribeBlank.w} mm. Dopasuj do ściany lub sufitu na miejscu.`
       : panel.grooves?.some((g) => g.by === 'diy')
-      ? panel.grooves
-          .filter((g) => g.by === 'diy')
-          .map((g) => `Do wykonania po odbiorze: ${describeGroove(g, panel.l)}`)
-          .join(' | ')
-      : panel.lengthLimits
-        ? `Gotowe L ${panel.lengthLimits.min.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}–${panel.lengthLimits.max.toLocaleString('pl-PL', { maximumFractionDigits: 3 })} mm przy zmierzonym świetle prowadnic`
-        : panel.fitTolerance === undefined
-          ? ''
-          : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
+        ? panel.grooves
+            .filter((g) => g.by === 'diy')
+            .map((g) => `Do wykonania po odbiorze: ${describeGroove(g, panel.l)}`)
+            .join(' | ')
+        : panel.lengthLimits
+          ? `Gotowe L ${panel.lengthLimits.min.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}–${panel.lengthLimits.max.toLocaleString('pl-PL', { maximumFractionDigits: 3 })} mm przy zmierzonym świetle prowadnic`
+          : panel.fitTolerance === undefined
+            ? ''
+            : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
   };
 }
 

@@ -50,6 +50,7 @@ function Editor({ store }: { store: AppStore }) {
   const activeModule =
     modules.find(({ tier }) => pickedTier?.projectId === project.id && pickedTier.tierId === tier.id) ?? modules[0];
   const selection = picked?.projectId === project.id ? picked.selection : null;
+  const currentStep = ui.step === 'niche' && !activeModule?.unit.niche ? 'dimensions' : ui.step;
   const panel = selectedPart(design, selection);
   const focus = shown?.project === project ? shown : null;
   const issue = ui.step === 'summary' && hovered?.project === project ? hovered.issue : (focus?.issue ?? null);
@@ -62,6 +63,10 @@ function Editor({ store }: { store: AppStore }) {
   }
   function edit(command: EditCommand) {
     dispatch(command);
+    if (command.type === 'setNiche' && !store.getState().ui.refusal) {
+      setStep('niche');
+      setViewMode('front');
+    }
     if (command.type !== 'addBody' && command.type !== 'addTier') return;
     const updated = store.getState();
     if (updated.ui.refusal) return;
@@ -120,8 +125,8 @@ function Editor({ store }: { store: AppStore }) {
       />
       <div className="grid min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_18rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
         <StepNav
-          builtIn={activeModule?.unit.type==='builtIn'}
-          current={ui.step}
+          builtIn={activeModule?.unit.type === 'builtIn'}
+          current={currentStep}
           statuses={stepStatuses(project, active)}
           onSelect={(step) => {
             setStep(step);
@@ -153,7 +158,7 @@ function Editor({ store }: { store: AppStore }) {
           onClearFocus={() => setShown(null)}
         />
         <InspectorPanel
-          step={ui.step}
+          step={currentStep}
           activeModule={activeModule}
           layouts={nesting.layouts}
           project={project}
@@ -170,7 +175,10 @@ function Editor({ store }: { store: AppStore }) {
           onSelect={select}
           onSelectPreset={(preset) => {
             replaceProject(presets[preset]);
-            if(preset==='r4'){setStep('niche');setViewMode('front');}
+            if (preset === 'r4') {
+              setStep('niche');
+              setViewMode('front');
+            }
           }}
         />
       </div>

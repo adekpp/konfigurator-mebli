@@ -1,0 +1,22 @@
+{
+  "carcass": [2300, 2390, 635],
+  "moduleEdges": [50, 817, 1584, 2350],
+  "opening": [2300, 2390],
+  "leaf": [777, 2348],
+  "filling": [2346, 770, 3],
+  "tracks": [2300, 2300],
+  "cutBlanks": {
+    "SZ1-MS-L": [2540, 103.2],
+    "SZ1-MS-P": [2540, 105.2],
+    "SZ1-LS-L": [2390, 157],
+    "SZ1-LS-P": [2390, 157],
+    "SZ1-PT": [2300, 174.2],
+    "SZ1-BLD": [2300, 132]
+  },
+  "hardware": {
+    "wkret-spax-4x30": 30,
+    "wkret-3.5x16": 12,
+    "mocowanie-toru-posadzka": 7,
+    "hafele-minifix15-18": 60
+  }
+}

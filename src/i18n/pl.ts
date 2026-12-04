@@ -198,6 +198,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
     }
     case 'carcass.unsupported':
       return 'Ten wariant konstrukcji nie jest jeszcze obsługiwany.';
+    case 'niche.fixing':
+      return `Brakuje dostępnego miejsca na mocowanie elementu ${text('part')}. Zmień podział wnętrza lub wymiary zabudowy.`;
     case 'niche.support':
       return 'Sprawdź szerokość bocznych maskownic, wysokość blendy i miejsce na podparcie płyty toru. Mocowania przewidziano dla płyt 16–20 mm.';
     case 'niche.fit':
@@ -426,6 +428,8 @@ const EDIT_REFUSALS: Readonly<Record<EditRefusalCode, (p: Params) => string>> = 
   anchorNotAllowed: () => 'Do zakładki skrzydeł można przypiąć tylko przegrodę w głównym podziale kolumn.',
   anchorTaken: (p) => `Do zakładki ${num(p, 'index') + 1} jest już przypięta przegroda.`,
   tierHasSlidingFront: () => 'Ten poziom bryły ma już drzwi przesuwne.',
+  nicheFronts: () =>
+    'Zabudowa wnękowa ma jedną wspólną grupę drzwi. Przed zmianą pozostaw najwyżej jeden front przesuwny.',
   tooDeep: (p) => `Za dużo zagnieżdżonych podziałów (maks. ${num(p, 'max')} poziomów).`,
   limitReached: (p) => `Osiągnięto limit (${num(p, 'limit')}).`,
 };

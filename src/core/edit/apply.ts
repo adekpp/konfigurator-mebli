@@ -4,8 +4,8 @@
  * zawsze ten sam projekt.
  */
 
+import { initialNiche, solveNiche } from '@/core/engine/layout/niche';
 import { nextUnitCode } from '@/core/model/factory';
-import { solveNiche } from '@/core/engine/layout/niche';
 import { createIdAllocator, type IdAllocator } from '@/core/model/ids';
 import {
   type CellNode,
@@ -103,7 +103,8 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
         construction: cmd.construction ?? {},
         materials: cmd.materials,
         bodies: [{ id: bodyId, width: { flex: 1 }, tiers: [{ id: tierId, height: { flex: 1 }, interior: cell }] }],
-        fronts,
+        fronts: cmd.unitType === 'builtIn' ? fronts.map(nicheFront) : fronts,
+        ...(cmd.unitType === 'builtIn' && { niche: initialNiche(cmd.dims) }),
       };
       return ok({ ...project, units: [...project.units, unit], nextId: ids.nextId });
     }
@@ -119,12 +120,23 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
         dims: { w: cmd.dims.w ?? unit.dims.w, h: cmd.dims.h ?? unit.dims.h, d: cmd.dims.d ?? unit.dims.d },
       }));
 
-    case 'setNiche':
-      return withUnit(project, cmd.unitId, unit => {
-        const dims=solveNiche(unit.id,cmd.niche,0).dims;
-        const valid=dims.w>=100 && dims.w<=12000 && dims.h>=100 && dims.h<=3500 && dims.d>=100 && dims.d<=1500;
-        return {...unit,type:'builtIn',niche:cmd.niche,...(valid && {dims})};
+    case 'setNiche': {
+      const current = project.units.find((u) => u.id === cmd.unitId);
+      if (current && (current.fronts.length > 1 || current.fronts.some((f) => f.kind !== 'sliding')))
+        return refuse('nicheFronts');
+      return withUnit(project, cmd.unitId, (unit) => {
+        const dims = solveNiche(unit.id, cmd.niche, 0).dims;
+        const valid =
+          dims.w >= 100 && dims.w <= 12000 && dims.h >= 100 && dims.h <= 3500 && dims.d >= 100 && dims.d <= 1500;
+        return {
+          ...unit,
+          type: 'builtIn',
+          niche: cmd.niche,
+          fronts: unit.fronts.map((f) => (f.kind === 'sliding' && f.mount !== 'niche' ? nicheFront(f) : f)),
+          ...(valid && { dims }),
+        };
       });
+    }
     case 'setConstruction':
       return withUnit(project, cmd.unitId, (unit) => ({ ...unit, construction: cmd.construction }));
 
@@ -214,13 +226,13 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
       if (!unit.bodies.some((b) => b.tiers.some((t) => t.id === cmd.tierId))) {
         return refuse('tierNotFound', { tierId: cmd.tierId });
       }
-      if (unit.fronts.some((f) => f.kind === 'sliding' && (unit.type==='builtIn' || f.tierId === cmd.tierId))) {
+      if (unit.fronts.some((f) => f.kind === 'sliding' && (unit.type === 'builtIn' || f.tierId === cmd.tierId))) {
         return refuse('tierHasSlidingFront', { tierId: cmd.tierId });
       }
       if (unit.fronts.length >= MAX_FRONTS) return refuse('limitReached', { limit: MAX_FRONTS });
       const ids = createIdAllocator(project.nextId);
       const standard = newSlidingFront(ids, cmd.tierId, cmd.front.systemId, cmd.front.leafCount, cmd.front.softClose);
-      const front: SlidingFront = unit.type==='builtIn' ? {...omit(standard,'tierId'),mount:'niche'} : standard;
+      const front = unit.type === 'builtIn' ? nicheFront(standard) : standard;
       return ok({
         ...updateUnit(project, unitIndex, (u) => ({ ...u, fronts: [...u.fronts, front] })),
         nextId: ids.nextId,
@@ -327,6 +339,10 @@ function withSlidingFront(project: Project, frontId: string, fn: (front: Sliding
       fronts: replaceAt(unit.fronts, found.frontIndex, fn(front)),
     })),
   );
+}
+
+function nicheFront(front: SlidingFront): SlidingFront {
+  return { ...omit(front, 'tierId'), mount: 'niche' };
 }
 
 function newSlidingFront(

@@ -5,8 +5,8 @@ import type { SignedAxis } from '@/core/geometry/axis6';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
 import type { Box3, Vec3 } from '@/core/geometry/vec';
 import type { Filling } from '@/core/model/schema';
-import type { NicheLayout } from './layout/niche';
 import type { BuildOutputs } from '@/core/outputs/types';
+import type { NicheLayout } from './layout/niche';
 import type { InteriorDivider, InteriorNode, InteriorRail } from './layout/solve';
 import type { PanelRole } from './parts/roles';
 
@@ -59,6 +59,8 @@ export interface Panel extends PanelSize {
 
 export interface HardwarePlacement {
   readonly itemId: string;
+  /** Oznaczenie mebla i specyfikacja mocowania budowlanego z jego pomiarów. */
+  readonly siteSpecification?: string;
   readonly position: Vec3;
   /** Powiązanie ze złożeniem mebla nadane w miejscu, w którym generator rozmieszcza okucie. */
   readonly assembly: {

@@ -16,6 +16,7 @@ Sevroll, Laguna i in.) — źródła są w `docs/research/`.
 
 Po uruchomieniu wybierz szafę R1a (dwa skrzydła) lub R1b (trzy skrzydła). Możesz zmienić wymiary,
 układ wnętrza, drzwi i materiały. Projekt zapisuje się automatycznie w przeglądarce.
+Wybierz R4 lub **Dopasuj tę szafę do wnęki**, aby wprowadzić pomiary ścian i przeszkody. Korpusy, maskownice do trasowania oraz wspólne drzwi ze specyfikacją mocowań przechodzą do paczki produkcyjnej. [Ręczne wyliczenie R4](docs/fixtures/R4.md)
 W inspektorze komory dodasz szuflady wewnętrzne i wybierzesz prowadnice GTV H45 albo stalowe boki Blum TANDEMBOX
 antaro M/K. Lista zakupów podaje elementy wybranej konstrukcji, a karty wiercenia i instrukcja wskazują jej mocowania.
 W kroku „Eksport” wybierz materiał i numer arkusza, aby obejrzeć orientacyjny rozkrój. Możesz tam także

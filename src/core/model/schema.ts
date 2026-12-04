@@ -71,11 +71,25 @@ export const NicheSchema = z.strictObject({
   floorFixing: z.string().trim().min(1).max(160).exactOptional(),
   ceilingFixing: z.string().trim().min(1).max(160).exactOptional(),
   /** Obwiednia przeszkody wraz z wymaganym prześwitem serwisowym, w osiach wnęki. */
-  obstacles: z.array(z.strictObject({
-    name: z.string().trim().min(1).max(80),
-    x: z.number().min(-1000).max(MAX_MM), y: z.number().min(0).max(6000), z: z.number().min(0).max(3000),
-    w: z.number().positive().max(MAX_MM), h: z.number().positive().max(6000), d: z.number().positive().max(3000),
-  })).max(50).exactOptional(),
+  obstacles: z
+    .array(
+      z.strictObject({
+        id: z.int().positive(),
+        name: z.string().trim().min(1).max(80),
+        x: z.number().min(-1000).max(MAX_MM),
+        y: z.number().min(0).max(6000),
+        z: z.number().min(0).max(3000),
+        w: z.number().positive().max(MAX_MM),
+        h: z.number().positive().max(6000),
+        d: z.number().positive().max(3000),
+      }),
+    )
+    .max(50)
+    .refine(
+      (items) => new Set(items.map((item) => item.id)).size === items.length,
+      'Przeszkody muszą mieć odrębne identyfikatory.',
+    )
+    .exactOptional(),
 });
 export type Niche = z.infer<typeof NicheSchema>;
 

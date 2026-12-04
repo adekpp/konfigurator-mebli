@@ -159,6 +159,7 @@ export type EditRefusalCode =
   | 'anchorNotAllowed'
   | 'anchorTaken'
   | 'tierHasSlidingFront'
+  | 'nicheFronts'
   | 'tooDeep'
   | 'limitReached';
 

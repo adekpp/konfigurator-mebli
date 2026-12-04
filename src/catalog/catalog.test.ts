@@ -62,6 +62,8 @@ describe('katalog — zasady ADR 0005', () => {
       'laguna-rama-uchwyt',
       'minifix-15-m200', // #111 — rozstaw par i pasowanie kołków wymagają próby warsztatowej
       'mocowanie-scienne-2-katowniki', // #57 — model kątownika, wkręty do korpusu
+      'mocowanie-toru-posadzka', // #114 — dobór do podłoża w miejscu realizacji.
+      'mocowanie-toru-sufit',
       'sevroll-gemini-18', // #43 — strefa torów, obrzeże wypełnienia
       'sevroll-gemini-18-oaza', // #43 — strefa torów, mocowanie, dostępność profilu
       'system-32-podporki-d5', // #56 — głębokość otworów 12 mm

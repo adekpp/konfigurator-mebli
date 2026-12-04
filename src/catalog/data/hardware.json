@@ -1,21 +1,51 @@
 [
   {
-    "id": "wkret-spax-4x30", "name": "Wkręt SPAX WIROX 4×30, łeb stożkowy", "maker": "SPAX",
-    "verified": true, "unit": "szt", "kind": "fastener", "fastener": "screw", "d": 4, "l": 30,
+    "id": "wkret-spax-4x30",
+    "name": "Wkręt SPAX WIROX 4×30, łeb stożkowy",
+    "maker": "SPAX",
+    "verified": true,
+    "unit": "szt",
+    "kind": "fastener",
+    "fastener": "screw",
+    "d": 4,
+    "l": 30,
     "remarks": "Model wiąże płyty 18 mm. Rozstaw i nośność płyty nośnej wymagają potwierdzenia dla realizacji.",
-    "sources": [{"url":"https://www.spax.com/pl-pl/p/wkret-uniwersalny-gwint-pelny-glowka-stozkowa-gniazdo-z-4cut-wirox.html","note":"Producent, seria uniwersalna WIROX, rozmiar 4 × 30 mm."}]
+    "sources": [
+      {
+        "url": "https://www.spax.com/pl-pl/p/wkret-uniwersalny-gwint-pelny-glowka-stozkowa-gniazdo-z-4cut-wirox.html",
+        "note": "Producent, seria uniwersalna WIROX, rozmiar 4 × 30 mm."
+      }
+    ]
   },
   {
-    "id": "mocowanie-toru-posadzka", "name": "Mocowanie toru do posadzki według specyfikacji projektu", "maker": "dobór do podłoża",
-    "verified": false, "unit": "szt", "kind": "siteFixing",
+    "id": "mocowanie-toru-posadzka",
+    "name": "Mocowanie toru do posadzki według specyfikacji projektu",
+    "maker": "dobór do podłoża",
+    "verified": false,
+    "unit": "szt",
+    "kind": "siteFixing",
     "remarks": "Jedna pozycja montażowa. Specyfikację łącznika i dopuszczenie wiercenia w posadzce potwierdź na miejscu.",
-    "sources": [{"url":"https://sevroll.com/pl/produkty/systemy-do-drzwi-przesuwnych/z-torem-podwojnym/z-dolnym-systemem-jezdnym-z-torem-podwojnym/system-gemini-18/","note":"Dolny układ jezdny. Dobór mocowania do materiału budowlanego jest indywidualny."}]
+    "sources": [
+      {
+        "url": "https://sevroll.com/pl/produkty/systemy-do-drzwi-przesuwnych/z-torem-podwojnym/z-dolnym-systemem-jezdnym-z-torem-podwojnym/system-gemini-18/",
+        "note": "Dolny układ jezdny. Dobór mocowania do materiału budowlanego jest indywidualny."
+      }
+    ]
   },
   {
-    "id": "mocowanie-toru-sufit", "name": "Mocowanie toru do sufitu według specyfikacji projektu", "maker": "dobór do podłoża",
-    "verified": false, "unit": "szt", "kind": "siteFixing",
+    "id": "mocowanie-toru-sufit",
+    "name": "Mocowanie toru do sufitu według specyfikacji projektu",
+    "maker": "dobór do podłoża",
+    "verified": false,
+    "unit": "szt",
+    "kind": "siteFixing",
     "remarks": "Jedna pozycja montażowa. Potwierdź nośne podłoże, instalacje i mocowanie do pracy nad głową.",
-    "sources": [{"url":"https://sevroll.com/pl/produkty/systemy-do-drzwi-przesuwnych/z-torem-podwojnym/z-dolnym-systemem-jezdnym-z-torem-podwojnym/system-gemini-18/","note":"Górny tor prowadzi skrzydło. Dobór mocowania do stropu wymaga ustalenia na miejscu."}]
+    "sources": [
+      {
+        "url": "https://sevroll.com/pl/produkty/systemy-do-drzwi-przesuwnych/z-torem-podwojnym/z-dolnym-systemem-jezdnym-z-torem-podwojnym/system-gemini-18/",
+        "note": "Górny tor prowadzi skrzydło. Dobór mocowania do stropu wymaga ustalenia na miejscu."
+      }
+    ]
   },
   {
     "id": "hettich-vhs-27-32",

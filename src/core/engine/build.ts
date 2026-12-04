@@ -7,6 +7,7 @@ import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
 import { visibleModuleCaps } from './joints/moduleCaps';
 import { joinModules } from './joints/moduleConnectors';
+import { placeNicheScrews } from './joints/nicheScrews';
 import { buildAccessories } from './layout/accessories';
 import { buildDrawerInserts } from './layout/drawers';
 import { solveModules } from './layout/modules';
@@ -17,8 +18,8 @@ import { buildBackPanels } from './parts/back';
 import { buildCarcass } from './parts/carcass';
 import { DEFAULT_BACK_GROOVE, groovedBack, grooveFits } from './parts/groovedBack';
 import { applyMaterialOverrides } from './parts/materialOverrides';
-import { buildSlidingFront } from './parts/sliding';
 import { buildNicheTrim, nicheCollisions } from './parts/nicheTrim';
+import { buildSlidingFront } from './parts/sliding';
 import type {
   BuildGeometry,
   BuildResult,
@@ -103,7 +104,9 @@ function buildModule(
     catalog,
     precision,
     frontClearance: doors?.layout?.frontClearance ?? 0,
-    overlapCentres: (doors?.layout ?? sharedFront)?.overlapCentres.filter(x=>x>carcass.opening.x0 && x<carcass.opening.x1) ?? [],
+    overlapCentres:
+      (doors?.layout ?? sharedFront)?.overlapCentres.filter((x) => x > carcass.opening.x0 && x < carcass.opening.x1) ??
+      [],
   });
   let panels = [...carcass.panels];
   let interiorPanels = interior.panels;
@@ -228,7 +231,7 @@ function cachedModule(
     trim,
     sheet,
     project.cuttingService.services.groove,
-    sharedFront && [sharedFront.opening, sharedFront.leaves.map(l=>[l.x0,l.x1,l.channel])],
+    sharedFront && [sharedFront.opening, sharedFront.leaves.map((l) => [l.x0, l.x1, l.channel])],
   ]);
   const existing = cache.get(tier);
   if (existing?.signature === signature) return existing.result;
@@ -258,28 +261,48 @@ export function build(project: Project, catalog: Catalog): BuildResult {
     let unit = source;
     let niche: NicheLayout | undefined;
     let sharedFront: SlidingFrontLayout | undefined;
-    if(unit.type === 'builtIn' && unit.niche) {
-      const front = unit.fronts.find(f=>f.kind==='sliding' && f.mount==='niche');
-      if (unit.fronts.length > (front ? 1 : 0)) { diagnostics.push(error(unit.id,'niche.singleFront')); units.push(unit); continue; }
+    if (unit.type === 'builtIn' && unit.niche) {
+      const front = unit.fronts.find((f) => f.kind === 'sliding' && f.mount === 'niche');
+      if (unit.fronts.length > (front ? 1 : 0)) {
+        diagnostics.push(error(unit.id, 'niche.singleFront'));
+        units.push(unit);
+        continue;
+      }
       const field = unit.niche;
-      niche = solveNiche(unit.id,field,0);
-      if(front?.kind==='sliding') {
-        const doors = buildSlidingFront({prefix:`${unit.id}/niche`,unit,front,tierId:unit.id,opening:niche.opening,catalog,precision:project.cuttingService.precision});
+      niche = solveNiche(unit.id, field, 0);
+      if (front?.kind === 'sliding') {
+        const doors = buildSlidingFront({
+          prefix: `${unit.id}/niche`,
+          unit,
+          front,
+          tierId: unit.id,
+          opening: niche.opening,
+          catalog,
+          precision: project.cuttingService.precision,
+        });
         diagnostics.push(...doors.diagnostics);
-        if(doors.layout) {
-          sharedFront = {...doors.layout,nicheMount:niche.topTrack};
-          niche = solveNiche(unit.id,field,sharedFront.frontClearance);
-          panels.push(...doors.panels);
+        if (doors.layout) {
+          sharedFront = { ...doors.layout, nicheMount: niche.topTrack };
+          niche = solveNiche(unit.id, field, sharedFront.frontClearance);
+          panels.push(...applyMaterialOverrides(doors.panels, unit, catalog, diagnostics));
           linear.push(...doors.linear);
           sliding.push(sharedFront);
-          hardware.push(...doors.hardware.map(f => {
-            if(f.assembly.action!=='track') return f;
-            const top=f.assembly.parts[0]?.endsWith('/TG');
-            return top && niche?.topTrack==='header' ? f : {...f,itemId:top?'mocowanie-toru-sufit':'mocowanie-toru-posadzka'};
-          }));
+          hardware.push(
+            ...doors.hardware.map((f) => {
+              if (f.assembly.action !== 'track') return f;
+              const top = f.assembly.parts[0]?.endsWith('/TG');
+              if (top && niche?.topTrack === 'header') return f;
+              const specification = top ? field.ceilingFixing : field.floorFixing;
+              return {
+                ...f,
+                itemId: top ? 'mocowanie-toru-sufit' : 'mocowanie-toru-posadzka',
+                siteSpecification: `${unit.code}: ${specification || 'Brak doboru mocowania do zmierzonego podłoża'}`,
+              };
+            }),
+          );
         }
       }
-      unit = {...unit,dims:niche.dims};
+      unit = { ...unit, dims: niche.dims };
       niches.push(niche);
     }
     units.push(unit);
@@ -292,8 +315,17 @@ export function build(project: Project, catalog: Catalog): BuildResult {
       diagnostics.push(error(unit.id, 'carcass.unsupported'));
       continue;
     }
-    if(niche && (unit.dims.w<100 || unit.dims.h<100 || unit.dims.d<100 || niche.topMax>3500 || unit.dims.w>12000 || unit.dims.d>1500)){
-      diagnostics.push(error(unit.id,'niche.fit')); continue;
+    if (
+      niche &&
+      (unit.dims.w < 100 ||
+        unit.dims.h < 100 ||
+        unit.dims.d < 100 ||
+        niche.topMax > 3500 ||
+        unit.dims.w > 12000 ||
+        unit.dims.d > 1500)
+    ) {
+      diagnostics.push(error(unit.id, 'niche.fit'));
+      continue;
     }
     const solved = solveModules(unit, project.cuttingService.precision, niche?.carcassX);
     diagnostics.push(...solved.diagnostics);
@@ -319,26 +351,33 @@ export function build(project: Project, catalog: Catalog): BuildResult {
       sliding.push(...result.sliding);
       interiors.push(...result.interiors);
     }
-    if(niche) {
-      const board=catalog.board(unit.materials.carcass);
-      if(board) {
-        const trim=buildNicheTrim(unit,niche,board,solved.modules);
-        panels.push(...trim.panels); hardware.push(...trim.hardware);
-        diagnostics.push(...trim.diagnostics,...nicheCollisions(niche,solved.modules,trim.panels,sharedFront?.trackZone??0));
+    if (niche) {
+      const board = catalog.board(unit.materials.carcass);
+      if (board) {
+        const trim = buildNicheTrim(unit, niche, board, solved.modules);
+        panels.push(...applyMaterialOverrides(trim.panels, unit, catalog, diagnostics));
+        hardware.push(...trim.hardware);
+        diagnostics.push(
+          ...trim.diagnostics,
+          ...nicheCollisions(niche, solved.modules, trim.panels, sharedFront?.trackZone ?? 0),
+        );
       }
-      if (niche.topTrack==='ceiling' && sharedFront && niche.topMax!==niche.topMin)
-        diagnostics.push(error(unit.id,'niche.ceiling',{min:niche.topMin,max:niche.topMax}));
+      if (niche.topTrack === 'ceiling' && sharedFront && niche.topMax !== niche.topMin)
+        diagnostics.push(error(unit.id, 'niche.ceiling', { min: niche.topMin, max: niche.topMax }));
     }
   }
-  if(niches.length) project = {...project, units};
+  if (niches.length) project = { ...project, units };
   const exposed = visibleModuleCaps(modules, panels, hardware);
   const coupled = joinModules(modules, panels, catalog, interiors);
   diagnostics.push(...coupled.diagnostics);
+  const allHardware = [...exposed, ...coupled.hardware];
+  const fixings = niches.length ? placeNicheScrews(coupled.panels, allHardware, units) : undefined;
+  if (fixings) diagnostics.push(...fixings.diagnostics);
   const result = {
-    ...(niches.length && {niches}),
+    ...(niches.length && { niches }),
     modules,
-    panels: coupled.panels,
-    hardware: [...exposed, ...coupled.hardware],
+    panels: fixings?.panels ?? coupled.panels,
+    hardware: fixings?.hardware ?? allHardware,
     linear,
     sliding,
     interiors,
