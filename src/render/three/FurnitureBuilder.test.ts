@@ -4,17 +4,18 @@ import { axis6 } from '@/core/geometry/axis6';
 import type { SceneBox } from '@/render/scene/buildSceneModel';
 import { FurnitureBuilder } from './FurnitureBuilder';
 
+const panel: SceneBox = {
+  id: 'panel',
+  partKey: 'panel',
+  leafId: 'leaf',
+  centre: { x: 200, y: 1200, z: 600 },
+  size: { x: 2000, y: 400, z: 18 },
+  axes: axis6('-y', '-x', '-z'),
+  surfaces: ['raw', 'raw', 'band', 'raw', 'laminate', 'laminate'],
+};
+
 it('zachowuje mesha przy edycji, skaluje mm na metry i zwalnia zasoby', () => {
   const builder = new FurnitureBuilder();
-  const panel: SceneBox = {
-    id: 'panel',
-    partKey: 'panel',
-    leafId: 'leaf',
-    centre: { x: 200, y: 1200, z: 600 },
-    size: { x: 2000, y: 400, z: 18 },
-    axes: axis6('-y', '-x', '-z'),
-    surfaces: ['raw', 'raw', 'band', 'raw', 'laminate', 'laminate'],
-  };
   builder.update({ panels: [panel], profiles: [], leaves: [] });
   const mesh = builder.group.children[0] as Mesh;
   expect(mesh.position.toArray()).toEqual([0.2, 1.2, 0.6]);
@@ -36,4 +37,19 @@ it('zachowuje mesha przy edycji, skaluje mm na metry i zwalnia zasoby', () => {
   builder.dispose();
   expect(builder.group.children).toHaveLength(0);
   expect(geometryDispose).toHaveBeenCalledOnce();
+});
+
+it('podświetla wszystkie formatki diagnostyki bez zmiany zaznaczenia', () => {
+  const builder = new FurnitureBuilder();
+  const panels = ['warn-1', 'warn-2', 'selected', 'hover'].map((key) => ({ ...panel, id: key, partKey: key }));
+  builder.update({ panels, profiles: [], leaves: [] });
+  const orders = () => builder.group.children.map(({ children }) => children[0]?.renderOrder);
+  const visibility = () => builder.group.children.map(({ children }) => children[0]?.visible);
+
+  builder.highlight('hover', 'selected', ['warn-1', 'warn-2']);
+  expect(visibility()).toEqual([true, true, true, true]);
+  expect(orders()).toEqual([3, 3, 2, 1]);
+  builder.highlight(null, 'selected');
+  expect(visibility()).toEqual([false, false, true, false]);
+  builder.dispose();
 });

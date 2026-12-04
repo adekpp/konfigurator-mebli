@@ -11,6 +11,7 @@ const presets: readonly { readonly id: CameraPreset; readonly label: string; rea
   { id: 'front', label: 'Na wprost', name: 'Kamera z przodu' },
   { id: 'side', label: 'Z boku', name: 'Kamera z boku' },
 ];
+const EMPTY_HIGHLIGHTS: readonly PartKey[] = [];
 
 const roleLabels: Readonly<Record<string, string>> = {
   sideLeft: 'Bok lewy',
@@ -55,14 +56,18 @@ export default function SceneViewport({
   onSelect,
   partLabel,
   initialCamera = 'iso',
+  highlightedKeys = EMPTY_HIGHLIGHTS,
+  focus,
 }: Viewport3DProps) {
   const model = useMemo(() => buildSceneModel(result, catalog), [result, catalog]);
   const [view, setView] = useState<{ readonly preset: CameraPreset }>({ preset: initialCamera });
+  const [resetAfterFocus, setResetAfterFocus] = useState<number>();
   const [hoveredKey, setHoveredKey] = useState<PartKey | null>(null);
   const [slide, setSlide] = useState<LeafAction | null>(null);
   const selectId = useId();
   const selectedLeaf = model.leaves.find((leaf) => leaf.partKey === selectedKey);
   const selection = result.panels.some((panel) => panel.key === selectedKey) ? selectedKey : null;
+  const activeFocus = focus?.id !== resetAfterFocus ? focus : undefined;
 
   function activate(leafId: string, pointer: boolean) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -97,12 +102,13 @@ export default function SceneViewport({
             onPointerMissed={() => onSelect(null)}
           >
             <StudioLight />
-            <CameraRig bounds={model.bounds} view={view} />
+            <CameraRig bounds={model.bounds} view={view} focus={activeFocus} />
             <Furniture
               model={model}
               action={slide}
               selectedKey={selection}
               hoveredKey={hoveredKey}
+              highlightedKeys={highlightedKeys}
               onHover={setHoveredKey}
               onClick={pick}
             />
@@ -120,7 +126,10 @@ export default function SceneViewport({
               variant={view.preset === id ? 'secondary' : 'ghost'}
               aria-label={name}
               aria-pressed={view.preset === id}
-              onClick={() => setView({ preset: id })}
+              onClick={() => {
+                setResetAfterFocus(focus?.id);
+                setView({ preset: id });
+              }}
             >
               {label}
             </Button>
