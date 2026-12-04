@@ -1,13 +1,13 @@
 {
   "format": "konfigurator-mebli/projekt",
   "schemaVersion": 3,
-  "catalogVersion": "2026.12.13",
+  "catalogVersion": "2026.12.14",
   "appVersion": "0.0.0",
   "project": {
     "schemaVersion": 3,
     "id": "wzorzec-r1a",
     "name": "R1a — szafa przesuwna, 2 skrzydła",
-    "catalogVersion": "2026.12.13",
+    "catalogVersion": "2026.12.14",
     "cuttingService": {
       "presetId": "hurtownia-ogolna",
       "name": "Hurtownia — profil ogólny",

@@ -83,7 +83,7 @@ referencje projektów TS (`tsconfig.pure.json` bez typów DOM) i reguły Biome `
 
 **Katalog** — wzory jako TypeScript, dane (dekory, obrzeża) jako JSON walidowany zod; każdy wpis ma
 `{maker, verified, sources[{url}]}`. Interfejsy: `Board` (tNom/tAct, arkusz, słoje, E, kg/m²), `EdgeBand`,
-`ConnectorSystem` (konfirmat 7×50, Minifix 15), `HingeSystem` (Blum CLIP top 110°, GTV 110°), `DrawerSystem`
+`ConnectorSystem` (konfirmat 7×50, Minifix 15), `HingeSystem` (Blum CLIP top 110°, GTV PRESTIGE ECHC 102°), `DrawerSystem`
 (GTV H45, Blum TANDEMBOX antaro), `SlidingDoorSystem` (Sevroll Gemini 18, Laguna RAMA/GAMA, Komandor Kallisto 29),
 `RailSystem`, `ShelfPinSystem`, `LegSystem`, `CuttingServiceProfile` (arkusz, okrawanie, rzaz, min. formatka,
 dokładność, usługi, format eksportu). Nowy producent = jeden plik implementujący interfejs + testy z jego PDF.
@@ -479,7 +479,7 @@ orientację elementu (np. strona z otworami lub obrzeżem).
 Pełny raport ze źródłami trafi do repo jako `docs/research/03-okucia.md`. Oznaczenia: KB = szerokość korpusu,
 KD = grubość boku, LW = szerokość wewnętrzna, NL = długość nominalna prowadnicy, S/H = światło otworu.
 
-**Zawiasy puszkowe** (Blum CLIP top BLUMOTION 110° jako premium, GTV 110° z cichym domykiem jako budżet; Hettich Sensys jako alternatywa):
+**Zawiasy puszkowe** (Blum CLIP top BLUMOTION 110° i GTV PRESTIGE ECHC 102° według rysunku produktu, Hettich Sensys jako alternatywa):
 - Puszka Ø35, głębokość 13 (Blum) / 12,8 (Sensys); odległość krawędzi puszki od krawędzi drzwi B = 3–7
   → środek puszki = B + 17,5 (usługa hurtowni zwykle 22,5 mm, czyli B = 5). Prowadnik na linii 37 mm, otwory co 32 mm.
 - Nakładanie (Blum): **FA = X + B − H**, X = 11 (nakładany), 1,5 (półnakładany), −7 (wpuszczany); H = podkładka 0/3/6/9.
@@ -487,8 +487,8 @@ KD = grubość boku, LW = szerokość wewnętrzna, NL = długość nominalna pro
   wpuszczany ze szczeliną r → B = 7 − r. Różnice rzędu 0,5 mm kasuje regulacja boczna ±2 mm.
 - Fronty (praktyka PL, zgodna z minimalnymi szczelinami Blum dla T ≤ 22): pojedyncze drzwi = KB − 3 × KH − 3;
   para drzwi = (KB − 6)/2 każde (1,5 mm na zewnątrz + 3 mm w środku).
-- Liczba zawiasów (Blum, przy szer. 600): ≤ 700 mm → 2 szt. (4–6 kg); ≤ 1500 → 3 (6–12 kg); ≤ 2200 → 4 (12–17 kg);
-  ≤ 2500 → 5 (≤ 22 kg); 6 → ≤ 27 kg; 7 → ≤ 32 kg; drzwi ~650 mm szerokości: +1 zawias. GTV: progi 800/1500/2000/2500.
+- Liczba zawiasów dla rzeczywistych SKU z M6 przy szerokości do 600 mm wynika z wyższego wymagania masy i wysokości.
+  Wykresy Blum i GTV Ø35 wskazują poziomy ok. 750/1500/2100/2500 mm dla 2/3/4/5 sztuk. Do 650 mm Blum przewiduje dodatkowy zawias. [Dokumentacja SKU i wykresy producentów](fixtures/R3.md)
   Waga z materiału (wiórowa 18 mm ≈ 13 kg/m², przyjmujemy wartość zawyżoną dla bezpieczeństwa). Maks. szerokość drzwi
   uchylnych 600 (650 z dodatkowym zawiasem). Zawiasy 100 mm od góry i dołu, reszta równo; rozstaw skrajnych > szerokość
   drzwi; przesunięcie o 20–40 mm, gdy koliduje z półką, drążkiem lub przegrodą.
