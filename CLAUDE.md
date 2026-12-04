@@ -46,6 +46,9 @@ w tych trzech miejscach. Komponenty shadcn/ui dodawane przez CLI importują paki
   interfejsy są w `src/core/catalog/types.ts`. Katalog jest wstrzykiwany do `build(project, catalog)`.
 - `src/nesting`, `src/i18n`, `src/drawings`, `src/render/scene` — również czyste (bez DOM).
 - `src/render/three`, `src/export`, `src/workers`, `src/persistence`, `src/state`, `src/ui` — warstwa aplikacji.
+- `src/export` i `src/workers` działają w workerze eksportu (comlink): `tsconfig.worker.json` (lib WebWorker)
+  i Biome (`noRestrictedGlobals`: `window`, `document`) — bez DOM. PDF: pdfmake (build przeglądarkowy, też w testach
+  Node), czcionka Roboto z `src/export/pdf/fonts/`, wymiary przez `mmToPt` (mm·72/25,4).
 - Jedno źródło prawdy: 3D, listy, rysunki i instrukcja czytają ten sam `BuildResult`. Nie liczyć wymiarów w UI.
 - Granice importów pilnują referencje projektów TS i reguły Biome — nie obchodzić ich.
 
