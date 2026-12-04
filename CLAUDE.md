@@ -24,10 +24,13 @@ pnpm format         # biome format --write
 pnpm typecheck      # tsc -b (TypeScript 7, tylko sprawdzanie typów)
 pnpm test           # vitest run (jednostkowe, własności, granice architektury, wyniki złote)
 pnpm build          # vite build
-pnpm e2e            # playwright test (od issue #12)
+pnpm size:check     # budżet rozmiaru paczki po buildzie (scripts/check-bundle-size.ts)
+pnpm licenses:check # licencje zależności produkcyjnych (scripts/check-licenses.ts)
+pnpm e2e            # playwright test: build + vite preview + smoke (najpierw: pnpm exec playwright install chromium)
 ```
 
-Przed PR: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+Przed PR: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm size:check && pnpm licenses:check && pnpm e2e`.
+CI (`.github/workflows/ci.yml`) robi to samo na każdym PR; `nightly.yml` co noc także na Windows.
 
 Granice modułów czystych pilnują trzy warstwy: `tsconfig.pure.json` (bez typów DOM), reguły Biome
 (`noRestrictedImports`, `noRestrictedGlobals`) i test `tests/architecture/boundaries.test.ts` (kierunek importów
@@ -81,4 +84,7 @@ w tych trzech miejscach. Komponenty shadcn/ui dodawane przez CLI importują paki
 
 - Nie kopiować kodu ani danych z projektów GPL/AGPL/SSPL ani bez licencji (np. OpenCutList, master-robe-builder).
 - Kod MIT (np. `furniture-designer`, `wood-cutting-optimizer`) — tylko z atrybucją w `THIRD_PARTY_NOTICES.md`.
+- Zależności produkcyjne: tylko licencje z listy `ALLOWED_LICENSES` w `scripts/check-licenses.ts`; GPL/LGPL/AGPL/SSPL
+  i licencje nieznane blokuje CI. Odstępstwo dla pakietu — wyłącznie wpis z uzasadnieniem w
+  `scripts/license-exceptions.json`, przeglądany w PR.
 - Bez zdjęć dekorów i rysunków okuć producentów: tekstury CC0, własne symbole. Bez zasobów z CDN.

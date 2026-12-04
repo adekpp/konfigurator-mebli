@@ -1,0 +1,25 @@
+[
+  {
+    "id": "system-32-podporki-d5",
+    "name": "Otwory System 32 pod podpórki Ø5",
+    "maker": "standard System 32",
+    "verified": false,
+    "remarks": "Głębokość 12 mm przyjęta z opisu standardu (12–14 mm), bez karty producenta podpórek.",
+    "pinItemId": "podporka-polki-d5",
+    "holeDia": 5,
+    "holeDepth": 12,
+    "pitch": 32,
+    "rowOffset": { "front": 37, "back": 37 },
+    "pinsPerShelf": 4,
+    "sources": [
+      {
+        "url": "https://en.wikipedia.org/wiki/32_mm_cabinetmaking_system",
+        "note": "System 32: otwory Ø5, głębokość 12–14 mm, raster 32 mm, rzędy 37 mm od przedniej krawędzi i 37 mm od tylnej krawędzi lub lica pleców (research 02, [W32])"
+      },
+      {
+        "url": "https://s3.amazonaws.com/s3-absupply-net/pdf/hafele/001-24-426-connectors-and-shelf-supports-connectors-s11-16-s11-17-s11-31-s12-93.pdf",
+        "note": "Häfele: wiertło Ø5 (001.20.505); łącznik Rafix 20 na linii 37 mm zaczepia w otworze Ø5 Systemu 32 (research 02, [HUS])"
+      }
+    ]
+  }
+]
