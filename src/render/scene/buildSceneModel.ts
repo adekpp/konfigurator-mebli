@@ -66,11 +66,33 @@ function panelBox(panel: Panel, catalog?: SceneCatalog, leafId?: string): SceneB
 }
 
 /** Reprezentacja w milimetrach, bez zależności od renderera lub przeglądarki. */
-export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>, catalog?: SceneCatalog): SceneModel {
+export function buildSceneModel(
+  result: Pick<BuildResult, 'panels' | 'sliding'> & Partial<Pick<BuildResult, 'interiors'>>,
+  catalog?: SceneCatalog,
+): SceneModel {
   const leafByPanel = new Map<PartKey, string>();
   const panelByKey = new Map(result.panels.map((panel) => [panel.key, panel]));
   const leaves: SceneLeaf[] = [];
   const profiles: SceneBox[] = [];
+
+  for (const interior of result.interiors ?? []) {
+    for (const drawer of interior.drawers) {
+      for (const key of [drawer.left, drawer.right]) {
+        const side = panelByKey.get(key);
+        if (!side) continue;
+        const box = panelWorldBox(side.placement, side);
+        const x = key === drawer.left ? box.min.x - drawer.sideClearance / 2 : box.max.x + drawer.sideClearance / 2;
+        profiles.push({
+          id: `${key}/runner`,
+          partKey: key,
+          centre: { x, y: drawer.runnerY, z: (box.min.z + box.max.z) / 2 },
+          size: { x: drawer.sideClearance, y: drawer.runnerHeight, z: drawer.nl },
+          axes: IDENTITY_AXES,
+          surfaces: metalSurfaces,
+        });
+      }
+    }
+  }
 
   for (const front of result.sliding) {
     front.leaves.forEach((leaf, index) => {

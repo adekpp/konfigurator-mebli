@@ -33,6 +33,10 @@ export function assemblyIcon(symbol: keyof typeof paths, size: number): Content 
 }
 
 export function hardwareGauge(item: ManualHardware): Content {
+  if (item.kind === 'drawerRunnerPair')
+    return { text: 'Para prowadnic bocznych. Sprawdź symbol i długość na opakowaniu.', fontSize: 8 };
+  if (item.kind === 'drawerMountingFixings')
+    return { text: 'Dobierz osobno do kupionej pary, podparcia i grubości płyt.', fontSize: 8 };
   if (!item.gauge) {
     const type =
       item.kind === 'slidingKit'

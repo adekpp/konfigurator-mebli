@@ -5,6 +5,7 @@ import { approxEq } from '@/core/numeric/tolerance';
 import { buildOutputs } from '@/core/outputs';
 import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
+import { buildDrawerInserts } from './layout/drawers';
 import { attachRailSupports } from './layout/rail';
 import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
@@ -95,6 +96,18 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
     else diagnostics.push(error(unit, `back.${back.reason}`));
   }
   panels.push(...interior.panels, ...(doors?.panels ?? []));
+  const drawers = buildDrawerInserts({
+    prefix,
+    unit,
+    tier,
+    catalog,
+    precision,
+    nodes: interior.nodes,
+    panels,
+    front: doors?.layout,
+  });
+  panels.push(...drawers.panels);
+  diagnostics.push(...drawers.diagnostics);
   const joinery = buildJoinery({
     unit,
     panels: applyMaterialOverrides(panels, unit, catalog, diagnostics),
@@ -107,10 +120,17 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
     panels: joinery.panels,
     diagnostics: [...diagnostics, ...joinery.diagnostics],
     sliding: doors?.layout ? [doors.layout] : [],
-    hardware: [...(doors?.hardware ?? []), ...interiorHardware, ...joinery.hardware],
+    hardware: [...(doors?.hardware ?? []), ...interiorHardware, ...joinery.hardware, ...drawers.hardware],
     linear: [...(doors?.linear ?? []), ...interior.linear],
     interiors: [
-      { unitId: unit.id, tierId: tier.id, nodes: interior.nodes, dividers: interior.dividers, rails: interior.rails },
+      {
+        unitId: unit.id,
+        tierId: tier.id,
+        nodes: interior.nodes,
+        dividers: interior.dividers,
+        rails: interior.rails,
+        drawers: drawers.drawers,
+      },
     ],
   };
 }

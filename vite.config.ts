@@ -8,7 +8,7 @@ export default defineConfig({
   // Eksport działa jako worker modułowy. Skład instrukcji pobieramy dopiero na żądanie.
   worker: { format: 'es' },
   // Zależności workerów muszą być gotowe przed pierwszym kliknięciem eksportu w trybie dev.
-  optimizeDeps: { include: ['comlink', 'fflate', 'pdfmake/build/pdfmake.js', 'write-excel-file/universal'] },
+  optimizeDeps: { include: ['comlink', 'fflate', 'pdfmake/build/pdfmake.min.js', 'write-excel-file/universal'] },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

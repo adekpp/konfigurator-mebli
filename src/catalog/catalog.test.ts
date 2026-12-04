@@ -45,6 +45,7 @@ describe('katalog — zasady ADR 0005', () => {
       'egger-u708-st9-18',
       'egger-u708-st9-25',
       'gemini-18-zestaw', // #43 — skład zestawu na skrzydło
+      'gtv-h45-mocowanie', // #94 — wkręty do płyty i rzeczywistego okucia
       'gwozdz-1.2x16', // #57 — rozmiar i rozstaw gwoździ pleców
       'hdf-3-bialy', // #57 — masa powierzchniowa z poradnika
       'hurtownia-ogolna', // #58 — parametry do potwierdzenia po wyborze hurtowni
