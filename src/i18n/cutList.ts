@@ -2,6 +2,8 @@ export const cutListCopy = {
   exportHeading: 'Lista formatek',
   downloadCsv: 'Pobierz CSV',
   downloadXlsx: 'Pobierz XLSX',
+  downloadLabels: 'Pobierz etykiety PDF',
+  creatingLabels: 'Przygotowywanie etykiet…',
   creating: 'Przygotowywanie XLSX…',
   empty: 'Lista będzie dostępna po obliczeniu formatek.',
   blocked: 'Popraw błędy projektu, aby pobrać listę formatek.',

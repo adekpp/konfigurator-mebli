@@ -17,9 +17,8 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 - Epiki: #1 (M0) … #10 (M9); zadania są ich natywnymi sub-issues
 - Ukończone są **M0 Fundament** (epik #1), **M1 Szafa przesuwna — silnik i podgląd** (epik #2) oraz
   **M2 Edytor wnętrza i drzwi** (epik #3).
-- Następny jest **M3 Dokumentacja produkcyjna** (epik #4). Start po przeglądzie M2 przez użytkownika.
-- Do przeglądu M2 uruchom `pnpm dev` i wybierz „Pusta szafa” lub R1a/R1b. Sprawdź edycję wnętrza i drzwi,
-  materiały, przybliżanie i naprawę ostrzeżeń oraz zapis i ponowne otwarcie projektu z JSON lub linku.
+- Trwa **M3 Dokumentacja produkcyjna** (epik #4). Pierwsze zadanie (#34) obejmuje orientacyjny rozkrój płyt
+  i etykiety formatek. Postępy i kolejne zadania są w [epiku M3](https://github.com/adekpp/konfigurator-mebli/issues/4).
 - Weryfikacja danych przed produkcją pozostaje w zgłoszeniach #43, #44, #56, #57, #58 i #76. Aplikacja oznacza użyte
   pozycje niezweryfikowane w diagnostyce.
 

@@ -10,6 +10,7 @@ import { presets } from '@/state/presets';
 import { restoreSession } from '@/state/session';
 import { type AppStore, createDesignSelector } from '@/state/store';
 import { diagnosticTargets, type ViewFocus } from '@/ui/diagnosticTargets';
+import { useNesting } from '@/ui/exports/useNesting';
 import { ProjectTransfer } from '@/ui/projects/ProjectTransfer';
 import { type EditorSelection, selectedPart, selectPart } from '@/ui/selection';
 import { InspectorPanel } from '@/ui/shell/InspectorPanel';
@@ -34,6 +35,7 @@ export function App() {
 function Editor({ store }: { store: AppStore }) {
   const { project, ui, dispatch, dispatchMany, replaceProject, setStep, setViewMode } = useStore(store);
   const design = useStore(store, selectDesign);
+  const nesting = useNesting(design.cutList, defaultCatalog, project.cuttingService);
   const canUndo = useStore(store.temporal, (state) => state.pastStates.length > 0);
   const canRedo = useStore(store.temporal, (state) => state.futureStates.length > 0);
   const { undo, redo } = store.temporal.getState();
@@ -79,6 +81,7 @@ function Editor({ store }: { store: AppStore }) {
         projectActions={<ProjectTransfer project={project} onOpenCopy={replaceProject} />}
         onExport={() => {
           setStep('export');
+          setViewMode('nesting');
           document.getElementById('project-inspector')?.scrollIntoView({ block: 'nearest' });
         }}
       />
@@ -89,9 +92,11 @@ function Editor({ store }: { store: AppStore }) {
           onSelect={(step) => {
             setStep(step);
             if (step === 'interior') setViewMode('interior');
+            if (step === 'export') setViewMode('nesting');
           }}
         />
         <Viewport
+          nesting={nesting}
           key={project.id}
           design={design}
           catalog={defaultCatalog}
@@ -127,6 +132,7 @@ function Editor({ store }: { store: AppStore }) {
         />
       </div>
       <StatusBar
+        layouts={nesting.layouts}
         diagnostics={active}
         onDiagnostics={() => {
           setStep('summary');

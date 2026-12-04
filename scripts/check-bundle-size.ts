@@ -21,10 +21,12 @@ import { gzipSync } from 'node:zlib';
  * Edytor z widokami: 102,11 kB startowego i 398,12 kB łącznie, w tym osobne 249,26 kB podglądu 3D.
  * Po dodaniu eksportu #24: 103,79 kB startowego i 429,71 kB łącznie. XLSX to osobny chunk 19,36 kB,
  * pobierany przy eksporcie. Budżet startowy pozostaje bez zmian.
+ * Rozkrój i etykiety (#34): pierwszy używany przez UI worker PDF (pdfmake, ok. 342 kB gzip)
+ * jest pobierany po wybraniu eksportu etykiet. Z nim i workerem rozkroju suma to ok. 796 kB.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  totalJsGzip: 450_000,
+  totalJsGzip: 800_000,
 };
 
 export interface BundleBudgets {

@@ -126,7 +126,13 @@ export function InspectorPanel({
       )}
       {step === 'export' && (
         <div className="grid gap-5">
-          <CutListExport rows={design.cutList} project={project} catalog={catalog} diagnostics={design.diagnostics} />
+          <CutListExport
+            rows={design.cutList}
+            panels={design.panels}
+            project={project}
+            catalog={catalog}
+            diagnostics={design.diagnostics}
+          />
           <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
         </div>
       )}
