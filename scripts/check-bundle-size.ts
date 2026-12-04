@@ -17,13 +17,13 @@ import { gzipSync } from 'node:zlib';
 /**
  * Budżety w bajtach po gzip. Zmiana budżetu to świadoma decyzja: nowa wartość i pomiar w opisie PR.
  *
- * Pomiar 2026-12-04 (scaffold M0: React 19.3, Radix, lucide-react): chunk wejściowy 83,75 kB (jedyny plik JS),
- * stąd zapas ok. 40% na resztę M0. W M1 dojdą three.js, @react-three/fiber i drei — budżet zostanie wtedy
- * podniesiony w PR, który je dodaje, z pomiarem przed i po.
+ * M0 przed #26: 112,92 kB JS startowego i łącznie. Pomiar powłoki z podglądem R1b w #26: 115,61 kB
+ * JS startowego i 379,92 kB w sumie, w tym 249,36 kB ładowane dopiero dla R3F i three.js.
+ * Budżet startowy pozostaje bez zmian. Suma obejmuje osobny chunk 3D z zapasem na pozostałe widoki M1.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  totalJsGzip: 200_000,
+  totalJsGzip: 420_000,
 };
 
 export interface BundleBudgets {

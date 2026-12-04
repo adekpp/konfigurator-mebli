@@ -1,0 +1,189 @@
+import { type ThreeEvent, useFrame, useThree } from '@react-three/fiber';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { MathUtils, type PerspectiveCamera, PMREMGenerator, Vector3 } from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import type { PartKey } from '@/core/engine/types';
+import type { Box3 } from '@/core/geometry/vec';
+import type { SceneModel } from '@/render/scene/buildSceneModel';
+import { slidingTarget, slidingTravel } from '@/render/scene/slidingTravel';
+import { FurnitureBuilder, MM_TO_METRES } from '@/render/three/FurnitureBuilder';
+
+export type CameraPreset = 'iso' | 'front' | 'side';
+
+interface CameraView {
+  readonly preset: CameraPreset;
+}
+
+const directions = {
+  iso: [0.85, 0.46, 1.12],
+  front: [0, 0, 1],
+  side: [1, 0, 0],
+} as const;
+
+export function CameraRig({ bounds, view }: { readonly bounds: Box3; readonly view: CameraView }) {
+  const camera = useThree((state) => state.camera) as PerspectiveCamera;
+  const canvas = useThree((state) => state.gl.domElement);
+  const size = useThree((state) => state.size);
+  const invalidate = useThree((state) => state.invalidate);
+  const controls = useMemo(() => new OrbitControls(camera), [camera]);
+  const { min, max } = bounds;
+
+  useLayoutEffect(() => {
+    canvas.tabIndex = 0;
+    canvas.setAttribute('aria-label', 'Model 3D. Klawisze strzałek przesuwają kamerę.');
+    controls.connect(canvas);
+    controls.listenToKeyEvents(canvas);
+    const requestFrame = () => invalidate();
+    controls.addEventListener('change', requestFrame);
+    return () => {
+      controls.removeEventListener('change', requestFrame);
+      controls.dispose();
+    };
+  }, [canvas, controls, invalidate]);
+
+  useLayoutEffect(() => {
+    const target = new Vector3((min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2).multiplyScalar(
+      MM_TO_METRES,
+    );
+    const half = new Vector3(max.x - min.x, max.y - min.y, max.z - min.z).multiplyScalar(MM_TO_METRES / 2);
+    const direction = new Vector3(...directions[view.preset]).normalize();
+    const right = new Vector3().crossVectors(camera.up, direction).normalize();
+    const up = new Vector3().crossVectors(direction, right);
+    const extent = (axis: Vector3) => Math.abs(axis.x) * half.x + Math.abs(axis.y) * half.y + Math.abs(axis.z) * half.z;
+    const tanV = Math.tan(MathUtils.degToRad(camera.fov) / 2);
+    const tanH = tanV * Math.max(0.1, size.width / Math.max(1, size.height));
+    const radius = Math.max(0.1, half.length());
+    const distance = extent(direction) + 1.16 * Math.max(0.1, extent(right) / tanH, extent(up) / tanV);
+    camera.position.copy(target).addScaledVector(direction, distance);
+    camera.near = Math.max(0.01, radius * 0.01);
+    camera.far = Math.max(50, distance + radius * 12);
+    camera.updateProjectionMatrix();
+    controls.target.copy(target);
+    controls.minDistance = radius * 0.3;
+    controls.maxDistance = Math.max(radius * 10, distance * 1.5);
+    controls.update();
+    invalidate();
+  }, [camera, controls, invalidate, min.x, min.y, min.z, max.x, max.y, max.z, size.width, size.height, view]);
+
+  return null;
+}
+
+export function StudioLight() {
+  const { gl, scene, invalidate } = useThree();
+  useLayoutEffect(() => {
+    const environment = new RoomEnvironment();
+    const pmrem = new PMREMGenerator(gl);
+    const original = scene.environment;
+    const target = pmrem.fromScene(environment, 0.04);
+    scene.environment = target.texture;
+    environment.dispose();
+    pmrem.dispose();
+    invalidate();
+    return () => {
+      if (scene.environment === target.texture) scene.environment = original;
+      target.dispose();
+    };
+  }, [gl, scene, invalidate]);
+  return <hemisphereLight args={['#fff9ef', '#85867e', 0.55]} />;
+}
+
+export interface LeafAction {
+  readonly id: string;
+  readonly animate: boolean;
+}
+
+interface Motion {
+  readonly id: string;
+  readonly from: number;
+  readonly to: number;
+  readonly start: number;
+}
+
+interface FurnitureProps {
+  readonly model: SceneModel;
+  readonly action: LeafAction | null;
+  readonly selectedKey: PartKey | null;
+  readonly hoveredKey: PartKey | null;
+  readonly onHover: (key: PartKey | null) => void;
+  readonly onClick: (key: PartKey, leafId: string | undefined) => void;
+}
+
+const SLIDE_DURATION = 250;
+
+export function Furniture({ model, action, selectedKey, hoveredKey, onHover, onClick }: FurnitureProps) {
+  const [builder] = useState(() => new FurnitureBuilder());
+  const offsets = useRef(new Map<string, number>());
+  const motion = useRef<Motion | null>(null);
+  const handled = useRef<LeafAction | null>(null);
+  const invalidate = useThree((state) => state.invalidate);
+
+  useLayoutEffect(() => () => builder.dispose(), [builder]);
+
+  useLayoutEffect(() => {
+    builder.update(model);
+    motion.current = null;
+    offsets.current.clear();
+    for (const leaf of model.leaves) builder.setLeafOffset(leaf.id, 0);
+    invalidate();
+  }, [builder, invalidate, model]);
+
+  useLayoutEffect(() => {
+    builder.highlight(hoveredKey, selectedKey);
+    invalidate();
+  }, [builder, hoveredKey, invalidate, selectedKey]);
+
+  useLayoutEffect(() => {
+    if (!action || handled.current === action) return;
+    handled.current = action;
+    const leaf = model.leaves.find((candidate) => candidate.id === action.id);
+    if (!leaf) return;
+    const from = offsets.current.get(leaf.id) ?? 0;
+    const active = motion.current;
+    const goal = active?.id === leaf.id ? active.to : from;
+    const stops = slidingTravel(leaf, model.leaves, offsets.current);
+    // Nawet minimalne przesunięcie pod innym skrzydłem może być granicą zamknięcia.
+    const closed = Math.max(stops.min, Math.min(0, stops.max));
+    const to = slidingTarget(leaf, model.leaves, offsets.current, Math.abs(goal - closed) > 1e-6);
+    motion.current = action.animate && from !== to ? { id: leaf.id, from, to, start: performance.now() } : null;
+    if (!motion.current) {
+      offsets.current.set(leaf.id, to);
+      builder.setLeafOffset(leaf.id, to);
+    }
+    invalidate();
+  }, [action, builder, invalidate, model]);
+
+  useFrame(() => {
+    const active = motion.current;
+    if (!active) return;
+    const progress = (performance.now() - active.start) / SLIDE_DURATION;
+    const position = MathUtils.lerp(active.from, active.to, MathUtils.smoothstep(progress, 0, 1));
+    offsets.current.set(active.id, position);
+    builder.setLeafOffset(active.id, position);
+    if (progress >= 1) motion.current = null;
+    else invalidate();
+  });
+
+  function hover(event: ThreeEvent<PointerEvent>) {
+    event.stopPropagation();
+    onHover((event.object.userData.partKey as PartKey | undefined) ?? null);
+  }
+
+  function click(event: ThreeEvent<MouseEvent>) {
+    if (event.delta > 5) return;
+    event.stopPropagation();
+    const { partKey, leafId } = event.object.userData as { partKey?: PartKey; leafId?: string };
+    if (partKey !== undefined) onClick(partKey, leafId);
+  }
+
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: R3F raycasting; the native controls below the canvas are keyboard accessible.
+    <primitive
+      object={builder.group}
+      dispose={null}
+      onClick={click}
+      onPointerMove={hover}
+      onPointerOut={() => onHover(null)}
+    />
+  );
+}

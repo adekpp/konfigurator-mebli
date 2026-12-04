@@ -1,0 +1,28 @@
+import { lazy, Suspense } from 'react';
+import type { BuildResult, PartKey } from '@/core/engine/types';
+import type { SceneCatalog } from '@/render/scene/buildSceneModel';
+
+const SceneViewport = lazy(() => import('./SceneViewport'));
+
+export interface Viewport3DProps {
+  readonly result: BuildResult;
+  readonly catalog?: SceneCatalog;
+  readonly selectedKey: PartKey | null;
+  readonly onSelect: (key: PartKey | null) => void;
+  readonly partLabel?: (key: PartKey) => string;
+}
+
+/** Three.js i renderer są pobierane dopiero po wejściu w tryb 3D. */
+export function Viewport3D(props: Viewport3DProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="grid min-h-60 flex-1 place-items-center text-muted-foreground text-sm" role="status">
+          Ładowanie widoku 3D…
+        </div>
+      }
+    >
+      <SceneViewport {...props} />
+    </Suspense>
+  );
+}
