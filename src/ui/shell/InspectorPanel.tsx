@@ -84,7 +84,12 @@ export function InspectorPanel({
       )}
       {step === 'slidingDoors' &&
         (unit ? (
-          <SlidingDoorsForm unit={unit} catalog={catalog} dispatch={dispatch} />
+          <SlidingDoorsForm
+            unit={unit}
+            catalog={catalog}
+            dispatch={dispatch}
+            layout={design.sliding.find(({ tierId }) => tierId === unit.bodies[0]?.tiers[0]?.id)}
+          />
         ) : (
           <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>
         ))}
