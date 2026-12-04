@@ -156,11 +156,7 @@ export function buildFrontView(
         surface: 'board',
         part: { key: facade.key, label: facade.label },
       });
-      frontLeaves.push({
-        ...rectangle(facade.handle),
-        surface: 'profile',
-        part: { key: facade.key, label: facade.label },
-      });
+      frontLeaves.push({ ...rectangle(facade.handle), surface: 'profile' });
     }
   const clearModules = new Set(
     doors.filter((door) => door.fillings?.some((f) => f.kind === 'glass')).map((door) => door.modulePrefix),
@@ -188,7 +184,13 @@ export function buildFrontView(
   }
 
   return {
-    title: doorsVisible ? pl.drawing.frontWithDoors : pl.drawing.frontWithoutDoors,
+    title: input.facades?.length
+      ? showDoors
+        ? 'Rzut z frontami'
+        : 'Rzut wnętrza'
+      : doorsVisible
+        ? pl.drawing.frontWithDoors
+        : pl.drawing.frontWithoutDoors,
     bounds: {
       min: { x: min.x - size * 2.55, y: min.y - size * 0.55 },
       max: { x: max.x + size * 0.65, y: max.y + size * (modular ? 3.6 : 3.2) },

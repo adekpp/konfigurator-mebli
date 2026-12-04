@@ -1,0 +1,33 @@
+﻿Lista formatek;R6 — Komoda z czterema szufladami
+Data eksportu;2026-12-04T00:00:00.000Z
+Profil hurtowni;Hurtownia — profil ogólny
+Jednostka;mm
+Wymiar gotowy zawiera obrzeża. Długość jest wzdłuż słojów. D1 to krawędź przednia.
+Wymiar do cięcia = wymiar gotowy pomniejszony o grubość obrzeży po przeciwnych stronach.
+Tolerancja wymiaru (± mm);1
+
+Materiał;Płyta wiórowa laminowana 18 mm, biała (uni) – 18 mm
+Lp;Etykieta;Nazwa;Moduł;Materiał;Gr;Dł. gotowa;Szer. gotowa;Ilość;Słoje (1/0);D1;D2;S1;S2;Legenda obrzeży;Dł. cięcia;Szer. cięcia;Obróbki;Uwagi
+1;KM1-BL, KM1-BP;Bok;KM1;Płyta wiórowa laminowana 18 mm, biała (uni);18;700;429;2;0;abs-22x0.8-bialy;;abs-22x0.8-bialy;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;699,2;428,2;;
+2;KM1-WG, KM1-WD;Wieniec;KM1;Płyta wiórowa laminowana 18 mm, biała (uni);18;964;429;2;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;964;428,2;;
+5;KM1-SF1-FZ, KM1-SF4-FZ;Front zewnętrzny szuflady;KM1;Płyta wiórowa laminowana 18 mm, biała (uni);18;996;181;2;0;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;994,4;179,4;;
+6;KM1-SF2-FZ, KM1-SF3-FZ;Front zewnętrzny szuflady;KM1;Płyta wiórowa laminowana 18 mm, biała (uni);18;996;164;2;0;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;994,4;162,4;;
+
+Powierzchnia gotowa (m²);2,114952
+Obrzeże (mb, z naddatkiem);abs-22x0.8-bialy;14,194
+Szacunek liczby arkuszy z powierzchni (bez rozkroju);1
+
+Materiał;Płyta HDF 3 mm, lakierowana na biało (plecy) – 3 mm
+Lp;Etykieta;Nazwa;Moduł;Materiał;Gr;Dł. gotowa;Szer. gotowa;Ilość;Słoje (1/0);D1;D2;S1;S2;Legenda obrzeży;Dł. cięcia;Szer. cięcia;Obróbki;Uwagi
+3;KM1-PL;Plecy;KM1;Płyta HDF 3 mm, lakierowana na biało (plecy);3;696;996;1;0;;;;;;696;996;;
+
+Powierzchnia gotowa (m²);0,693216
+Szacunek liczby arkuszy z powierzchni (bez rozkroju);1
+
+Materiał;Kronospan 8685 SM Biel Alpejska 16 mm – 16 mm
+Lp;Etykieta;Nazwa;Moduł;Materiał;Gr;Dł. gotowa;Szer. gotowa;Ilość;Słoje (1/0);D1;D2;S1;S2;Legenda obrzeży;Dł. cięcia;Szer. cięcia;Obróbki;Uwagi
+4;KM1-SF1-TY, KM1-SF2-TY, KM1-SF3-TY, KM1-SF4-TY;Tył szuflady;KM1;Kronospan 8685 SM Biel Alpejska 16 mm;16;877;116;4;0;;;;;;877;116;;
+7;KM1-SF1-DN, KM1-SF2-DN, KM1-SF3-DN, KM1-SF4-DN;Dno szuflady;KM1;Kronospan 8685 SM Biel Alpejska 16 mm;16;376;889;4;0;;;;;;376;889;;
+
+Powierzchnia gotowa (m²);1,743984
+Szacunek liczby arkuszy z powierzchni (bez rozkroju);1

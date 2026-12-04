@@ -1,7 +1,7 @@
 import type { HardwareItem } from '@/core/catalog/types';
 import { faceTowards, panelWorldBox } from '@/core/geometry/panelFrame';
 import { EPS } from '@/core/numeric/tolerance';
-import { drill } from '../joints/holes';
+import { canDrill, drill } from '../joints/holes';
 import type { HardwarePlacement, Hole, InteriorLeg, Panel } from '../types';
 
 export type FurnitureLeg = Extract<HardwareItem, { kind: 'furnitureLeg' }>;
@@ -22,15 +22,18 @@ export function buildFurnitureLegs(bottom: Panel, parts: readonly Panel[], spec:
     if (Math.abs(bounds.min.y - box.max.y) < EPS && x > left && x < right) axes.push(x);
   }
   axes.sort((a, b) => a - b);
-  const supports = [left];
-  for (const axis of axes.slice(1)) {
-    const prev = supports.at(-1) ?? left;
-    if (axis - prev < spec.plateSize) continue;
-    const spans = Math.ceil((axis - prev) / 600);
-    for (let i = 1; i <= spans; i++) supports.push(prev + (i * (axis - prev)) / spans);
+  // Blisko skrajnego boku obie podpory mogą dzielić jedną parę. Skrajne osie mają pierwszeństwo.
+  const primary = [left];
+  for (const x of axes.slice(1, -1)) {
+    if (x - (primary.at(-1) ?? left) >= spec.plateSize && right - x >= spec.plateSize) primary.push(x);
   }
-  // Zachowaj podparcie przy skrajnym boku również wtedy, gdy podziały są bliżej niż szerokość stopy.
-  if ((supports.at(-1) ?? left) < right) supports[supports.length - 1] = right;
+  primary.push(right);
+  const supports = [left];
+  for (const x of primary.slice(1)) {
+    const prev = supports.at(-1) ?? left;
+    const spans = Math.ceil((x - prev) / 600);
+    for (let i = 1; i <= spans; i++) supports.push(prev + ((x - prev) * i) / spans);
+  }
   const legs: InteriorLeg[] = [];
   const holes: Hole[] = [];
   const hardware: HardwarePlacement[] = [];
@@ -53,10 +56,12 @@ export function buildFurnitureLegs(bottom: Panel, parts: readonly Panel[], spec:
       for (const dx of [-1, 1])
         for (const dz of [-1, 1]) {
           const position = { x: x + (dx * spec.holePitch) / 2, y: box.min.y, z: z + (dz * spec.holePitch) / 2 };
-          holes.push({
+          const hole = {
             ...drill(bottom, down, position, { dia: 2, depth: 2, purpose: 'legMark' }),
             fastener: { dia: 4, depth: 16 },
-          });
+          };
+          if (!canDrill(bottom, hole, bottom.machining)) return undefined;
+          holes.push(hole);
           hardware.push({ itemId: 'klimas-kmh-4x16', position, assembly });
         }
     }

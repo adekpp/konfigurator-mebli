@@ -274,9 +274,11 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
     case 'leg.height':
       return `Ustaw wysokość nóżek od ${mm('min')} do ${mm('max')}.`;
     case 'leg.space':
-      return 'Brakuje miejsca na płytki mocujące nóżki lub na ich wkręty. Sprawdź wymiary wieńca dolnego i grubość płyty.';
+      return 'Brakuje miejsca na płytki mocujące nóżki lub na ich wkręty. Sprawdź wymiary i grubość wieńca dolnego oraz położenie rowka pleców.';
     case 'leg.load':
       return `Sprawdź dopuszczalne obciążenie nóżek ${text('name')} dla masy mebla z zawartością.`;
+    case 'drawer.facadeCollision':
+      return 'Sąsiednie fronty szuflad stykają się lub zachodzą na siebie podczas wysuwu. Zwiększ szczelinę pomiędzy frontami lub przy krawędzi modułu.';
     case 'drawer.facadeFit':
       return 'Sprawdź wymiary frontu, szczeliny, grubość płyty i mocowanie uchwytu.';
     case 'drawer.unknownSystem':

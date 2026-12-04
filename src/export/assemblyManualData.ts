@@ -102,6 +102,16 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
               })) ?? [],
         ),
       ),
+      ...design.interiors.flatMap((layout) =>
+        (layout.legs ?? []).map((leg) => ({
+          key: leg.key,
+          label: design.partLabels[leg.key] ?? leg.key,
+          name: catalog.item(leg.itemId)?.name ?? leg.itemId,
+          dimensions: dimension(leg.height, leg.plateSize),
+          length: leg.height,
+          width: leg.plateSize,
+        })),
+      ),
       ...design.panels.map((p) => ({
         key: p.key,
         label: design.partLabels[p.key] ?? p.key,
@@ -172,6 +182,13 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
     steps,
     ...(frameManuals.length ? { frameManuals } : {}),
     warnings: [
+      ...new Set(
+        design.diagnostics
+          .filter((d) => d.key === 'leg.load')
+          .map(
+            (d) => `${d.params.name} — potwierdź dopuszczalne obciążenie i mocowanie w wybranym wieńcu przed użyciem.`,
+          ),
+      ),
       ...new Set(
         design.diagnostics
           .filter((d) => d.key === 'catalog.unverified')

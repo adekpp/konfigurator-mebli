@@ -63,11 +63,11 @@ export function buildDrawerFacade(input: Input) {
   const front = input.boxPanels.find((p) => p.role === 'drawerFront');
   const jointHoles: Hole[] = [];
   const hardware: HardwarePlacement[] = [];
-  const at = (itemId: string, x: number, py: number) =>
+  const at = (itemId: string, x: number, py: number, attachedTo?: string) =>
     hardware.push({
       itemId,
       position: { x, y: py, z: min.z },
-      assembly: { action: 'drawerFacade', parts: [key, ...(front ? [front.key] : [drawer.left, drawer.right])] },
+      assembly: { action: 'drawerFacade', parts: attachedTo ? [key, attachedTo] : [key] },
     });
   const faceHole = (x: number, py: number, dia: number, depth: Hole['depth'], purpose: string) =>
     facadeHoles.push(drill(panel, facadeSide, { x, y: py, z: min.z }, { dia, depth, purpose }));
@@ -79,13 +79,18 @@ export function buildDrawerFacade(input: Input) {
     // Blum s. 7 / 11: osie od wewnętrznych ścian i dolnego punktu profilu prowadnicy; dolna min. 47,5 od brzegu.
     const bottomAxis = drawer.runnerY - 33 + 47.5;
     if (bottomAxis - min.y < 47.5 - EPS) return undefined;
-    for (const x of [bounds.min.x + drawer.leftSpacer + 15.5, bounds.max.x - drawer.rightSpacer - 15.5]) {
+    for (const [partKey, x] of [
+      [drawer.left, bounds.min.x + drawer.leftSpacer + 15.5],
+      [drawer.right, bounds.max.x - drawer.rightSpacer - 15.5],
+    ] as const) {
       for (let i = 0; i < (drawer.metal.heightClass === 'M' ? 2 : 3); i++)
         faceHole(x, bottomAxis + i * 32, 10, 12, 'blumInserta');
-      at('blum-zsf39a2', x, bottomAxis);
+      at('blum-zsf39a2', x, bottomAxis, partKey);
     }
     // Blum s. 45. KB to światło prowadnic z grubością obu ścian nośnych.
     const kb = bounds.max.x - bounds.min.x - drawer.leftSpacer - drawer.rightSpacer + hosts[0].t + hosts[1].t;
+    // Zakres KB 275–1200 mm w broszurze TANDEMBOX. Szerszą komorę należy podzielić.
+    if (kb < 275 || kb > 1200) return undefined;
     const count = w < 300 ? (kb > 900 ? 1 : 0) : kb > 900 ? 3 : kb >= 450 ? 2 : 1;
     if (count && !catalog.item('blum-z9610e1')) return undefined;
     const left = bounds.min.x + drawer.leftSpacer + 15.5;
@@ -95,7 +100,7 @@ export function buildDrawerFacade(input: Input) {
       const py = bottomAxis - 39.5;
       if (x - 16 - left < 105 - EPS || right - x - 16 < 105 - EPS) return undefined;
       for (const pin of [x - 16, x + 16]) faceHole(pin, py, 10, 10, 'blumExpando');
-      at('blum-z9610e1', x, py);
+      at('blum-z9610e1', x, py, drawer.bottom);
       stabilizers.push({ x, y: py, z: min.z });
     }
   } else if (front) {
@@ -116,7 +121,7 @@ export function buildDrawerFacade(input: Input) {
         if (!canDrill(front, hole, [...front.machining, ...jointHoles])) return undefined;
         jointHoles.push(hole);
         faceHole(x, py, 2, 2, 'facadePilot');
-        at(screw.id, x, py);
+        at(screw.id, x, py, front.key);
       }
   } else return undefined;
   if (facadeHoles.some((h, i) => !canDrill(panel, h, facadeHoles.slice(0, i)))) return undefined;

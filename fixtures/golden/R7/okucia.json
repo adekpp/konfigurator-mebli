@@ -1,0 +1,97 @@
+{
+  "hardware": [
+    {
+      "itemId": "gtv-h45-mocowanie",
+      "name": "Wkręty do zamocowania pary prowadnic H45 i jej dystansów",
+      "verified": false,
+      "unit": "kpl",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "gtv-h45-prestige-350",
+      "name": "Prowadnice kulkowe H45 PRESTIGE 350 mm (para)",
+      "verified": true,
+      "unit": "kpl",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "gtv-ray-128",
+      "name": "Uchwyt RAY 128 mm, czarny mat, ze śrubami M4 × 22",
+      "verified": true,
+      "unit": "szt",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "gtv-sqa100-01",
+      "name": "Nóżka kwadratowa SQA 100–110 mm, chrom",
+      "verified": true,
+      "unit": "szt",
+      "qty": 10,
+      "purchaseQty": 10
+    },
+    {
+      "itemId": "gwozdz-1.2x16",
+      "name": "Gwóźdź 1,2×16 (do pleców HDF)",
+      "verified": false,
+      "unit": "szt",
+      "qty": 92,
+      "purchaseQty": 92
+    },
+    {
+      "itemId": "katownik-meblowy",
+      "name": "Kątownik do mocowania mebla do ściany",
+      "verified": false,
+      "unit": "szt",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "klimas-kmh-4x16",
+      "name": "Wkręt do płyty Ø4 × 16 mm, łeb stożkowy PZ",
+      "verified": true,
+      "unit": "szt",
+      "qty": 40,
+      "purchaseQty": 40
+    },
+    {
+      "itemId": "klimas-kmh-4x30",
+      "name": "Wkręt do płyty Ø4 × 30 mm, łeb stożkowy PZ",
+      "verified": true,
+      "unit": "szt",
+      "qty": 8,
+      "purchaseQty": 8
+    },
+    {
+      "itemId": "wkret-konfirmat-7x50",
+      "name": "Wkręt meblowy konfirmat 7×50",
+      "verified": true,
+      "unit": "szt",
+      "qty": 40,
+      "purchaseQty": 40
+    },
+    {
+      "itemId": "zaslepka-konfirmatu-biala",
+      "name": "Zaślepka łba konfirmatu, biała",
+      "verified": false,
+      "unit": "szt",
+      "qty": 18,
+      "purchaseQty": 18
+    }
+  ],
+  "linear": [],
+  "edgeBands": [
+    {
+      "itemId": "abs-22x0.8-bialy",
+      "name": "Obrzeże ABS 22×0,8 mm, białe",
+      "verified": true,
+      "edges": 24,
+      "lengthMm": 11050,
+      "allowanceMm": 720,
+      "totalLengthMm": 11770,
+      "metres": 11.77
+    }
+  ]
+}

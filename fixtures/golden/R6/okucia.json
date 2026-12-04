@@ -1,0 +1,129 @@
+{
+  "hardware": [
+    {
+      "itemId": "blum-378-k-400",
+      "name": "Komplet stalowych boków TANDEMBOX K, 400 mm, z zaślepkami",
+      "verified": true,
+      "unit": "kpl",
+      "qty": 4,
+      "purchaseQty": 4
+    },
+    {
+      "itemId": "blum-578-400",
+      "name": "Prowadnice TANDEMBOX BLUMOTION 30 kg, L/P, 400 mm",
+      "verified": true,
+      "unit": "kpl",
+      "qty": 4,
+      "purchaseQty": 4
+    },
+    {
+      "itemId": "blum-antaro-mocowania",
+      "name": "Mocowania drewnianego tyłu, dna i ewentualnych dystansów TANDEMBOX",
+      "verified": false,
+      "unit": "kpl",
+      "qty": 4,
+      "purchaseQty": 4
+    },
+    {
+      "itemId": "blum-z30-k",
+      "name": "Uchwyty tylnej ścianki K, para lewy/prawy",
+      "verified": true,
+      "unit": "kpl",
+      "qty": 4,
+      "purchaseQty": 4
+    },
+    {
+      "itemId": "blum-z9610e1",
+      "name": "Stabilizacja frontu i dna TANDEMBOX EXPANDO",
+      "verified": true,
+      "unit": "szt",
+      "qty": 4,
+      "purchaseQty": 4
+    },
+    {
+      "itemId": "blum-zsf39a2",
+      "name": "Mocowanie frontu zewnętrznego TANDEMBOX INSERTA",
+      "verified": true,
+      "unit": "szt",
+      "qty": 8,
+      "purchaseQty": 8
+    },
+    {
+      "itemId": "gtv-bd867-100",
+      "name": "Nóżka okrągła BD-867 100 mm, aluminium",
+      "verified": true,
+      "unit": "szt",
+      "qty": 6,
+      "purchaseQty": 6
+    },
+    {
+      "itemId": "gtv-ray-128",
+      "name": "Uchwyt RAY 128 mm, czarny mat, ze śrubami M4 × 22",
+      "verified": true,
+      "unit": "szt",
+      "qty": 4,
+      "purchaseQty": 4
+    },
+    {
+      "itemId": "gwozdz-1.2x16",
+      "name": "Gwóźdź 1,2×16 (do pleców HDF)",
+      "verified": false,
+      "unit": "szt",
+      "qty": 38,
+      "purchaseQty": 38
+    },
+    {
+      "itemId": "katownik-meblowy",
+      "name": "Kątownik do mocowania mebla do ściany",
+      "verified": false,
+      "unit": "szt",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "klimas-kmh-4x16",
+      "name": "Wkręt do płyty Ø4 × 16 mm, łeb stożkowy PZ",
+      "verified": true,
+      "unit": "szt",
+      "qty": 24,
+      "purchaseQty": 24
+    },
+    {
+      "itemId": "wkret-4x15-tandembox",
+      "name": "Wkręt do płyty do mocowania prowadnicy 578M, Ø4 × 15 mm",
+      "verified": true,
+      "unit": "szt",
+      "qty": 24,
+      "purchaseQty": 24
+    },
+    {
+      "itemId": "wkret-konfirmat-7x50",
+      "name": "Wkręt meblowy konfirmat 7×50",
+      "verified": true,
+      "unit": "szt",
+      "qty": 12,
+      "purchaseQty": 12
+    },
+    {
+      "itemId": "zaslepka-konfirmatu-biala",
+      "name": "Zaślepka łba konfirmatu, biała",
+      "verified": false,
+      "unit": "szt",
+      "qty": 12,
+      "purchaseQty": 12
+    }
+  ],
+  "linear": [],
+  "edgeBands": [
+    {
+      "itemId": "abs-22x0.8-bialy",
+      "name": "Obrzeże ABS 22×0,8 mm, białe",
+      "verified": true,
+      "edges": 22,
+      "lengthMm": 13534,
+      "allowanceMm": 660,
+      "totalLengthMm": 14194,
+      "metres": 14.194
+    }
+  ]
+}
