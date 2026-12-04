@@ -3,7 +3,7 @@
 **W skrócie:**
 - Aplikacja webowa (React 19.3 + TypeScript 7 + three.js), UI po polsku; działa lokalnie, bez serwera.
 - Rdzeń to czysta funkcja `build(projekt, katalog)`. Z jednego modelu powstają: model 3D, lista formatek (wymiar gotowy
-  i do cięcia, obrzeża D1/D2/S1/S2, słoje), lista okuć, obróbki każdej formatki, rozkrój, cena i plan montażu.
+  i do cięcia, obrzeża D1/D2/S1/S2, słoje), lista okuć, obróbki każdej formatki, rozkrój i plan montażu.
 - Każda liczba w katalogu (płyty, złącza, zawiasy, szuflady, systemy drzwi) pochodzi z dokumentacji producenta lub
   praktyki rynkowej, ma źródło i flagę `verified`.
 - Wynik dla użytkownika to paczka ZIP: pliki dla hurtowni, lista okuć, karty wierceń, szablony 1:1, DXF, instrukcja PDF
@@ -42,7 +42,7 @@ Project (JSON, zod, schemaVersion)          build(project, catalog)  — czysta,
   fronts[] (uchylne / przesuwne)                                         panels[]  formatki: rama lokalna, obrzeża, obróbki
   construction, materials, overrides                                     hardware[] + linear[]  okucia, drążki, profile, tory
                                                                          diagnostics[]  reguły + poprawki (EditCommand)
-UI ── EditCommand ──▶ core/edit (reducery, undo) ──▶ Project             cutList, bom, machining, nestingInput, price
+UI ── EditCommand ──▶ core/edit (reducery, undo) ──▶ Project             cutList, bom, machining, nestingInput
 3D / 2D / listy / PDF / ZIP  ◀── wszystko czyta te same płaskie tablice   assemblyPlan  kroki + wskazówki kamery
 ```
 
@@ -65,7 +65,7 @@ referencje projektów TS (`tsconfig.pure.json` bez typów DOM) i reguły Biome `
   „Krawędź D1 do siebie, S1 po lewej, lico A do góry”. Eksport CNC (MPR) = obrót 0°/180° wokół z.
 
 **Model danych** (tylko wybory użytkownika, nic wyliczonego; schematy zod + łańcuch migracji)
-- `Project {schemaVersion, catalogVersion, cuttingServiceId, priceListId?, room.ceilingH?, units[], nextId}`.
+- `Project {schemaVersion, catalogVersion, cuttingServiceId, room.ceilingH?, units[], nextId}`.
 - `FurnitureUnit {code 'SZ1'|'RG1'|'KM1'|'RTV1', type: wardrobe|builtIn|shelving|chest|tvUnit, dims, niche?
   (3 pomiary szerokości i wysokości, pion ścian), construction (wieńce między/na bokach, plecy wpust/przybite/brak,
   cokół/nóżki/brak, złącze, polityka obrzeży, szczeliny frontów, mocowanie do ściany), materials, bodies[], fronts[],
@@ -81,12 +81,12 @@ referencje projektów TS (`tsconfig.pure.json` bez typów DOM) i reguły Biome `
   wyliczane z sąsiedztwa (sąsiad z frontem → półnakładany do osi przegrody); `sliding {system, leafCount|auto,
   mount: inCarcass|niche, leaves[].fillings[] (płyta/lustro/szkło), softClose}`.
 
-**Katalog** — wzory jako TypeScript, dane (dekory, ceny) jako JSON walidowany zod; każdy wpis ma
+**Katalog** — wzory jako TypeScript, dane (dekory, obrzeża) jako JSON walidowany zod; każdy wpis ma
 `{maker, verified, sources[{url}]}`. Interfejsy: `Board` (tNom/tAct, arkusz, słoje, E, kg/m²), `EdgeBand`,
 `ConnectorSystem` (konfirmat 7×50, Minifix 15), `HingeSystem` (Blum CLIP top 110°, GTV 110°), `DrawerSystem`
 (GTV H45, Blum TANDEMBOX antaro), `SlidingDoorSystem` (Sevroll Gemini 18, Laguna RAMA/GAMA, Komandor Kallisto 29),
 `RailSystem`, `ShelfPinSystem`, `LegSystem`, `CuttingServiceProfile` (arkusz, okrawanie, rzaz, min. formatka,
-dokładność, usługi, ceny, format eksportu). Nowy producent = jeden plik implementujący interfejs + testy z jego PDF.
+dokładność, usługi, format eksportu). Nowy producent = jeden plik implementujący interfejs + testy z jego PDF.
 
 **Potok `build()`** (deterministyczny, memoizowany per bryła):
 1. `normalize` — migracja i walidacja, scalanie domyślnych (typ ← profil hurtowni ← użytkownik), wnęka → wymiary,
@@ -139,8 +139,7 @@ serviceOps, notes}` (cięcie = gotowy − grubości obrzeży); eksportery (uniwe
 Forpłyt, eRozrys, OpenCutList) tylko mapują wiersze. Lista frontów (z pozycjami puszek dla hurtowni; przy drzwiach
 przesuwnych **zamówienie na wymiar** + **lista cięć profili, wypełnień i torów**). BOM: agregacja, zaokrąglenie do
 opakowań, obrzeża w mb z naddatkiem, profile i tory dopasowane do długości handlowych. Rozkrój: `Nester`
-(gilotyna, first-fit-decreasing, rzaz, okrawanie, blokada słojów; wymienny na WASM w workerze). Cena: płyta / cięcie /
-oklejanie / usługi / okucia.
+(gilotyna, first-fit-decreasing, rzaz, okrawanie, blokada słojów; wymienny na WASM w workerze).
 
 **Planer montażu** (oddzielony od prezentera obrazów): generatory emitują fakty (`premount`, `join`, `subassembly`,
 `install`, `adjust`, `finish`), planer układa je w fazy P0–P11: inwentarz → wiercenia DIY (pogrupowane wg przyrządu)
@@ -191,7 +190,7 @@ spadają poniżej minimum); rozmiary flex metodą największych reszt; otwory 0,
   prowadzi, ale nie blokuje (odznaki ✓/⚠/⛔): *1 Wymiary i korpus · 2 Wnętrze · 3 Drzwi przesuwne · 4 Materiały ·
   5 Okucia · 6 Podsumowanie · 7 Eksport* (później *0 Wnęka* i *Fronty*) · środek: tryby **3D | Przód | Wnętrze | Drzwi |
   Formatka** + przełączniki (drzwi otwarte, rozłożenie, otwory, obrzeża, wymiary, ubrania) i presety kamer ·
-  prawy inspektor kontekstowy · dolny pasek: ⛔/⚠/ℹ, liczba arkuszy i wykorzystanie, cena.
+  prawy inspektor kontekstowy · dolny pasek: ⛔/⚠/ℹ, liczba arkuszy i ich wykorzystanie.
   Start: krótki kreator *Typ → Wymiary → Układ startowy (preset)*, potem swobodna edycja.
 - **Edytor wnętrza (2D SVG, wspólne zaznaczenie z 3D):** podziel pionowo/poziomo, scal, przeciągnij dzielnik (na żywo
   światła), zawartość komórki (pusta, półki ×n, drążek, szuflady wewn. ×n, półka na buty, spodniarka, winda).
@@ -206,8 +205,7 @@ spadają poniżej minimum); rozmiary flex metodą największych reszt; otwory 0,
 - **Materiały:** próbki wg roli (korpus, wypełnienia, plecy, półki), filtry (producent, typ, grubość, dostępne
   obrzeże), szukanie po kodzie dekoru, nadpisanie per formatka i przełącznik słojów w inspektorze.
 - **Ostrzeżenia:** najechanie podświetla elementy, „Pokaż” przybliża, „Napraw” = jedna cofalna komenda,
-  „Ignoruj” zapisuje świadomą akceptację. **Cena:** płyty / obrzeża / usługi / okucia / drzwi przesuwne,
-  netto i brutto; cennik edytowalny w profilu hurtowni.
+  „Ignoruj” zapisuje świadomą akceptację.
 - **Centrum eksportu** (paczka jak w Meble BIS; nazwy plików ASCII):
   ```
   00_PRZECZYTAJ_MNIE.txt   co komu zanieść, drukuj w 100%, pozycje niezweryfikowane
@@ -258,7 +256,7 @@ public/             fonts/  textures/ (CC0)
 scripts/            check-licenses.ts  check-bundle-size.ts  verify.ts  gen-font-metrics.ts
 e2e/                specs/  __screenshots__/
 src/core/           model/ edit/ geometry/ numeric/ formulas/ engine/ validation/ outputs/ assembly/ testing/
-src/catalog/        płyty, obrzeża, okucia (verified + źródła), systemy drzwi, profile hurtowni, cenniki
+src/catalog/        płyty, obrzeża, okucia (verified + źródła), systemy drzwi, profile hurtowni
 src/nesting/        interfejs Nester, adaptery, vendor/wood-cutting-optimizer/
 src/i18n/           pl.ts (komunikaty, liczba mnoga Intl.PluralRules, formatowanie długości)
 src/drawings/       ir/ svg/ dxf/ dims/ sheets/ templates/ symbols/ metrics/
@@ -267,7 +265,7 @@ src/export/         csv/ xlsx/ pdf/ zip/ readme/ package.ts
 src/workers/        export.worker.ts  nesting.worker.ts
 src/persistence/    IndexedDB, koperta pliku + migracje, kodek linku
 src/state/          store, slices, commands/, selectors
-src/ui/             shell, steps/, inspector/, viewport3d/, viewport2d/, warnings/, price/, export-center/, components/ui/
+src/ui/             shell, steps/, inspector/, viewport3d/, viewport2d/, warnings/, export-center/, components/ui/
 ```
 
 Kierunek importów: `core` → nic; `catalog`, `nesting` → `core`; `i18n` → `core`, `catalog`; `drawings`,
@@ -311,7 +309,7 @@ lustra) dochodzi w M5 — to tylko nowy wpis katalogu za tym samym interfejsem.
 | **M0 Fundament** | bootstrap GitHub (niżej); scaffold Vite/React/TS 7/Tailwind/shadcn; Biome + referencje TS (granice); Vitest, fast-check, Playwright, CI, kontrola licencji; dokumenty (CLAUDE.md, PROJECT_STATE, research, ADR, słownik PL–EN); szkielet rdzenia: geometria (`Axis6`, `panelFrame`), `q()`, model v1 (zod, zalążek migracji), komendy edycji + alokator ID, typy katalogu + minimalny katalog (płyta 18 mm z `tAct`, HDF 3 mm, ABS 22×0,8, konfirmat 7×50 + zaślepki, podpórki Ø5, drążek owalny 30×15 ze wspornikami, zestaw i tory Gemini 18, wkręty 3,5×16, gwoździe 1,2×16, kątowniki ścienne, preset profilu hurtowni); harness wyników złotych; spike pdfmake w workerze; R1a/R1b z ręcznym wyliczeniem | `pnpm dev` pokazuje pustą powłokę; CI zielone; wzorce opisane |
 | **M1 Szafa przesuwna — silnik i podgląd** | silnik: korpus (boki do podłogi, wieńce między bokami, cokół CK + listwa tylna CKT, HDF przybity z podziałem), światło S×H, `SevrollGemini18.derive` (N, skrzydła, wypełnienia, tory z długości handlowych, wkręty torów), strefa frontu, drzewo podziałów z przegrodami przypiętymi do zakładek, półki stałe i ruchome, drążki (wyśrodkowane w gł. użytkowej, 40–60 mm pod półką), konfirmat + System 32 (przedni rząd 37 mm za strefą frontu), polityka obrzeży, ID i etykiety, lista formatek, BOM, obróbki, reguły pierwszego przebiegu; aplikacja: powłoka z krokami, store z undo, autosave, widok 3D (formatki, skrzydła, przesuwanie), widok 2D z wymiarami, formularz wymiarów i ustawień drzwi; eksport: uniwersalny CSV/XLSX + edytor profilu hurtowni | R1a i R1b konfigurowalne w UI, widoczne w 3D, poprawny CSV; testy własności przechodzą |
 | **M2 Edytor wnętrza i drzwi** | edytor wnętrza 2D (podział, scalanie, przeciąganie, przyciąganie do System 32, zakładek i wysokości ergonomicznych), inspektor, panel ostrzeżeń z „Napraw”/„Ignoruj”; edytor drzwi przesuwnych (liczba skrzydeł, uchwyt, tory, materiał wypełnienia), materiały i dekory; zapis pliku JSON i link udostępniania | wnętrze i drzwi R1a/R1b składane myszą, ostrzeżenia działają |
-| **M3 Dokumentacja produkcyjna** | rozkrój w workerze + podgląd arkuszy i etykiety; cennik i cena; pełna lista okuć; drzwi: (a) zamówienie na wymiar, (b) lista cięć profili, torów i wypełnień z rozkrojem 1D; karty wierceń PDF, szablony 1:1, DXF; centrum eksportu + ZIP z README | paczka R1a kompletna (bez instrukcji) |
+| **M3 Dokumentacja produkcyjna** | rozkrój w workerze + podgląd arkuszy i etykiety; pełna lista okuć; drzwi: (a) zamówienie na wymiar, (b) lista cięć profili, torów i wypełnień z rozkrojem 1D; karty wierceń PDF, szablony 1:1, DXF; centrum eksportu + ZIP z README | paczka R1a kompletna (bez instrukcji) |
 | **M4 Instrukcja montażu** | planer (P0–P11; szablon „na leżąco”: lewy bok → wieńce i półki kol. 1 → przegrody → … → prawy bok; plecy po sprawdzeniu przekątnych, także do krawędzi przegród; cokół, postawienie we 2 osoby, poziomowanie; kątowniki; podpórki, półki, drążki; **tory dopiero w P9**, bo w P5 korpus leży frontem w dół; skrzydła: najpierw tylny tor; regulacja wózków, domykacze, szczotki; zaślepki), renderer kroków, PDF instrukcji; zatwierdzenie wyników złotych; pełny E2E | **pierwsza szafa przesuwna gotowa do zamówienia i montażu** — przegląd z użytkownikiem i test rzeczywisty |
 | **M5 Kompletna szafa** | szuflady wewnętrzne GTV H45 (fronty za strefą torów, szerokość ≤ światło skrzydła, automatyczne dystanse), Blum TANDEMBOX; Laguna RAMA/GAMA (podziały, lustra, lista dla szklarza); wiele brył i nadstawki; szablon montażu „na stojąco”; plecy we wpuście; Minifix + kołki; półka na buty, spodniarka, winda; wzorzec R2 (dwie bryły z nadstawkami i szufladami) | szafa przesuwna w pełnej konfiguracji |
 | **M6 Drzwi uchylne** | silnik frontów (szczeliny, nakładanie z sąsiedztwa), `HingeSystem` (Blum CLIP top, GTV): liczba, solver nakładania, omijanie półek i przegród, puszki i prowadniki, opcja puszek wierconych w hurtowni; reguła szuflad za zawiasami; edytor frontów („malowanie” drzwi na komórki); wzorzec R3 | szafa z drzwiami uchylnymi |
@@ -389,7 +387,7 @@ nad korpusem (u nas tory są pod wieńcem, więc H + 10 — wartość „+ 40 mm
 - Ekosystem TS 7 jest młody (JS API dopiero w 7.1) → Biome; awaryjnie alias `@typescript/typescript6` dla narzędzi.
 - Optymalizator Nagatani jest młody → kod skopiowany, izolowany, z własnymi testami; awaryjnie własna heurystyka.
 - Determinizm zrzutów WebGL → wzorce tylko z obrazu Docker (Linux).
-- Rozkrój w aplikacji jest orientacyjny (liczba arkuszy → cena); hurtownia i tak optymalizuje po swojemu.
+- Liczba arkuszy i układ formatek są orientacyjne. Hurtownia przygotowuje własny rozkrój.
 
 ## Załącznik A — konfiguratory, programy, formaty hurtowni (wnioski z researchu)
 
@@ -406,14 +404,14 @@ nad korpusem (u nas tory są pod wieńcem, więc H + 10 — wartość „+ 40 mm
 - Programy profesjonalne: PRO100 (lista formatek, notacja `-` / `=` przy wymiarze = 1 lub 2 obrzeża),
   Polyboard (reguły okuć i obróbek, OptiCut CSV z wymiarem netto), OpenCutList (kolumny `edge_xmin/xmax/ymin/ymax`).
 
-**15 pomysłów do skopiowania (priorytet):** 1) edytor wnętrza jako siatka komórek z łączeniem i dzieleniem
+**14 pomysłów do skopiowania (priorytet):** 1) edytor wnętrza jako siatka komórek z łączeniem i dzieleniem
 oraz „malowaniem” elementów; 2) silnik reguł z ostrzeżeniami i podpowiedziami naprawy; 3) start od wnęki
 z automatycznym luzem montażowym; 4) przeszkody i wcięcia; 5) otwieranie drzwi i wysuwanie szuflad kliknięciem;
-6) widok 2D z wymiarami; 7) gotowe układy (presety); 8) cena rozbita na płytę, okucia i usługi; 9) podgląd ubrań
-i oświetlenia; 10) zapis bez konta (link w URL + localStorage); 11) instrukcja tworzona dla konkretnego mebla,
-z ponumerowanymi elementami; 12) paczka plików z opisem, który plik trafia do której hurtowni; 13) sprawdzanie
-reguł hurtowni przed eksportem (min./max. wymiar, obrzeża); 14) widok obrzeży i kierunku słojów;
-15) moduł drzwi przesuwnych (1–6 skrzydeł, wymiary skrzydeł, długość szyn, szprosy i wypełnienia, limity systemu).
+6) widok 2D z wymiarami; 7) gotowe układy (presety); 8) podgląd ubrań
+i oświetlenia; 9) zapis bez konta (link w URL + localStorage); 10) instrukcja tworzona dla konkretnego mebla,
+z ponumerowanymi elementami; 11) paczka plików z opisem, który plik trafia do której hurtowni; 12) sprawdzanie
+reguł hurtowni przed eksportem (min./max. wymiar, obrzeża); 13) widok obrzeży i kierunku słojów;
+14) moduł drzwi przesuwnych (1–6 skrzydeł, wymiary skrzydeł, długość szyn, szprosy i wypełnienia, limity systemu).
 
 **Format listy formatek (do implementacji):**
 - Hurtownie oczekują **wymiaru gotowego (z obrzeżem)**; pierwszy wymiar = **Długość wzdłuż słojów**; flaga ważności
@@ -427,8 +425,6 @@ reguł hurtowni przed eksportem (min./max. wymiar, obrzeża); 14) widok obrzeży
 - Parametry hurtowni: arkusz 2800×2070, okrawanie 15 mm na krawędź (meble.pl), tolerancja ±1 mm,
   min. formatka np. 100×240 (meble.pl), rzaz konfigurowalny (2,8–4,4 mm). Usługi: puszki Ø35 (np. X 22,5 / Y 100 / Z 13),
   rowek pod HDF, kołki, mimośrody, System 32.
-- Ceny orientacyjne (netto): cięcie ~3 zł/mb lub ~5 zł/formatka, obrzeże 22/1 ~3–5 zł/mb, 42/2 ~6–9 zł/mb,
-  puszka 2,5–6 zł, rowek HDF 5–7 zł/mb, otwór kołek 2 zł → domyślny edytowalny cennik.
 
 **Open source do wykorzystania (licencje pozwalające):**
 - `Manwe-777/furniture-designer` (MIT, TS + three.js) — wzorzec architektury: wszystkie widoki z jednej płaskiej

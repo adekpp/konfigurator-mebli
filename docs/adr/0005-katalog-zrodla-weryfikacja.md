@@ -10,7 +10,7 @@ a niektórych nie udało się znaleźć (np. wzory GTV Axis Pro, długości prof
 
 - Każdy wpis katalogu ma metadane `{ id, name, maker, verified, sources: [{ url, note? }] }`.
 - Wzory systemów (zawiasy, szuflady, drzwi przesuwne, złącza) to funkcje TypeScript implementujące interfejsy
-  z `src/core/catalog/types.ts`; dane tabelaryczne (dekory, obrzeża, ceny, presety hurtowni) to JSON walidowany zod.
+  z `src/core/catalog/types.ts`; dane tabelaryczne (dekory, obrzeża, presety hurtowni) to JSON walidowany zod.
 - Wartość bez potwierdzenia producenta ma `verified: false`. Aplikacja pokazuje diagnostykę `catalog.unverified`
   (info), a README paczki eksportu wymienia takie pozycje. Testy takich wartości mają prefiks `assumption:`.
 - Dla każdej niezweryfikowanej wartości istnieje issue z etykietą `needs-verification`.

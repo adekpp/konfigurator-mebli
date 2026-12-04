@@ -1,5 +1,5 @@
 ﻿/**
- * Model projektu v1 (ADR 0002): wyłącznie wybory użytkownika, bez wartości wyliczanych (formatek, okuć, cen).
+ * Model projektu (ADR 0002) przechowuje wybory użytkownika. Silnik wylicza formatki i ilości okuć.
  * Schematy zod są źródłem prawdy dla typów, pliku zapisu, linku udostępniania i komend edycji.
  *
  * Konwencje:
@@ -340,6 +340,7 @@ const ProjectBaseSchema = z.strictObject({
   catalogVersion: z.string().min(1).max(50),
   /** Edytowalna kopia profilu hurtowni (ADR 0004). */
   cuttingService: CuttingServiceProfileSchema,
+  /** Pole historyczne zachowane dla zgodności z zapisanymi projektami. */
   priceListId: CatalogIdSchema.exactOptional(),
   room: z.strictObject({ ceilingH: z.int().min(1500).max(6000).exactOptional() }).exactOptional(),
   units: z.array(FurnitureUnitSchema).max(MAX_UNITS),

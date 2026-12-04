@@ -20,7 +20,7 @@ Użytkownik nie wybrał jeszcze hurtowni. Na rynku nie ma jednej konwencji: wię
   Legenda obrzeży; Dł. cięcia; Szer. cięcia; Obróbki; Uwagi`.
 - `CuttingServiceProfile` jest edytowalną kopią presetu zapisaną w projekcie: arkusz (domyślnie 2800×2070), rzaz
   (4,4), okrawanie (10 mm na krawędź), min. formatka (240 × 100), dokładność (1 / 0,5 / 0,1), tolerancja (±1),
-  naddatek obrzeża, usługi (puszki, rowek) i ceny. Walidacja i rozkrój korzystają z profilu.
+  naddatek obrzeża i usługi (puszki, rowek). Walidacja i rozkrój korzystają z profilu.
 - Eksportery konkretnych hurtowni (meble.pl, Forpłyt, eRozrys, PRO100) to cienkie mapowania tych samych wierszy —
   dodawane, gdy użytkownik wybierze hurtownię.
 

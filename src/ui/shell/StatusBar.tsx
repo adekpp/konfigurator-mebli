@@ -55,9 +55,6 @@ export function StatusBar({ diagnostics, layouts, onDiagnostics }: StatusBarProp
         {totalArea > 0 && ` · wykorzystanie ${formatNumber((100 * usedArea) / totalArea)}%`}
         {unplaced > 0 && ` · poza arkuszami: ${unplaced}`}
       </span>
-      <span>
-        {pl.shell.price}: {pl.shell.notAvailable}
-      </span>
     </footer>
   );
 }
