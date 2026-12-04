@@ -1,0 +1,4 @@
+{
+  "$comment": "Wyjątki od kontroli licencji (scripts/check-licenses.ts, issue #12). Wpis: { \"name\": nazwa pakietu, \"license\": dokładny tekst licencji z `pnpm licenses list --prod`, \"reason\": uzasadnienie po polsku — co sprawdzono (np. plik LICENSE), kto zaakceptował, link do issue/PR }. Zmiana licencji pakietu unieważnia wyjątek. Każdy nowy wyjątek wymaga przeglądu w PR.",
+  "exceptions": []
+}
