@@ -16,7 +16,7 @@ import slidingSystems from './data/slidingSystems.json';
 import wallFixings from './data/wallFixings.json';
 
 /** Wersja katalogu; zmiana wartości lub pozycji podnosi wersję (projekt zapisuje ją jako `catalogVersion`). */
-export const CATALOG_VERSION = '2026.12.0';
+export const CATALOG_VERSION = '2026.12.1';
 
 /** Preset profilu hurtowni dla nowych projektów. */
 export const DEFAULT_CUTTING_SERVICE_ID = 'hurtownia-ogolna';

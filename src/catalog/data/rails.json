@@ -4,7 +4,7 @@
     "name": "Drążek owalny 30×15 na wspornikach końcowych",
     "maker": "dowolny producent (podpora środkowa Hettich)",
     "verified": false,
-    "remarks": "Podpora środkowa powyżej 1000 mm to praktyka sklepowa; naddatek długości (światło − 2…4 mm) zależy od wsporników; znaczenie odstępu 41 mm (oś czy górna krawędź drążka) do potwierdzenia.",
+    "remarks": "Podpora środkowa powyżej 1000 mm to praktyka sklepowa; naddatek długości (światło − 2…4 mm) zależy od wsporników; znaczenie odstępu 41 mm (oś czy górna krawędź drążka) i montaż rury owalnej pionowo (30 mm w pionie) do potwierdzenia.",
     "profileItemId": "rura-drazka-owalna-30x15",
     "endSupportItemId": "wspornik-drazka-koncowy-30x15",
     "centreSupportItemId": "podpora-drazka-srodkowa-hettich-41",
