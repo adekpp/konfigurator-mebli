@@ -61,7 +61,11 @@ export async function projectPreviewPng(project: Project, design: BuildResult): 
     ctx.font = 'bold 28px Arial, sans-serif';
     ctx.fillText(unit.code, x, y + 42);
     ctx.font = '19px Arial, sans-serif';
-    ctx.fillText(`Szer. ${unit.dims.w} × wys. ${unit.dims.h} × gł. ${unit.dims.d} mm`, x, y + 73);
+    const dims = input.niche?.dims ?? unit.dims;
+    const sizes = input.niche
+      ? `Korpusy ${dims.w} × ${dims.h} × ${dims.d} mm · głębokość wnęki ${input.niche.opening.zFront} mm`
+      : `Szer. ${dims.w} × wys. ${dims.h} × gł. ${dims.d} mm`;
+    ctx.fillText(sizes, x, y + 73);
     const viewWidth = (inside - (views.length - 1) * 32) / views.length;
     for (const [index, doors] of views.entries()) {
       const drawing = buildFrontView(input, doors);
