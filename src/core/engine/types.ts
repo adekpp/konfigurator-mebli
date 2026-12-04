@@ -15,7 +15,8 @@ export interface Hole {
   readonly z: number;
   readonly dia: number;
   readonly depth: number | 'through';
-  readonly cb?: { readonly dia: number; readonly depth: number };
+  /** Przy pogłębieniu pod łeb głębokość może zależeć od wybranego wkrętu. */
+  readonly cb?: { readonly dia: number; readonly depth?: number };
   readonly purpose: string;
   readonly by: 'service' | 'diy';
 }
