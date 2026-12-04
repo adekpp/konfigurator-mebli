@@ -137,6 +137,13 @@ powyżej 1000 mm (szafy przesuwne są zwykle jedną szeroką bryłą) [D], mocow
 
 ## Wyniki złote — procedura
 
+Oba rzuty SVG powstają z tego samego wyniku silnika co rysunek w aplikacji.
+W rzucie R1a początki skrzydeł są na 19,5 i 791,5 mm. W R1b tylne skrzydła zaczynają się na 20 i 1582 mm,
+a przednie na 801 mm. Rzut wnętrza R1b ma światła kolumn 782,5 / 763 / 782,5 mm i osie trzech drążków
+na wysokościach 1863, 1150 i 2241 mm. Ręczne wyprowadzenia znajdują się w sekcjach 2–5 obu wzorców.
+Porównanie położenia części i okuć sprawdza wynik dla opisanej wersji katalogu. Parametry systemu Gemini 18,
+które wymagają potwierdzenia przed zamówieniem, śledzimy w [zgłoszeniu #43](https://github.com/adekpp/konfigurator-mebli/issues/43).
+
 1. Test porównuje wynik z plikiem `fixtures/golden/<wzorzec>/<plik>` bajt po bajcie
    (`tests/golden/harness.ts`).
 2. Przy różnicy albo braku wzorca test zapisuje `<plik>.actual` obok wzorca (git go ignoruje) i kończy się błędem.
