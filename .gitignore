@@ -12,6 +12,7 @@ blob-report/
 test-results/
 e2e/__screenshots__/**/*-actual.png
 e2e/__screenshots__/**/*-diff.png
+fixtures/golden/**/*.actual
 
 # Środowisko i lokalne ustawienia
 .env

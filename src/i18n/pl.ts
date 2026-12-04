@@ -4,6 +4,9 @@
  * Moduł czysty (bez DOM): używany przez UI, walidację i eksport. Komunikaty diagnostyk
  * dojdą tutaj w M1 (plan, „Walidacja”).
  */
+import type { EditRefusal, EditRefusalCode } from '@/core/edit/commands';
+import type { DecodeError } from '@/core/model/file';
+import { formatIssues } from '@/core/model/validate';
 
 /** Formy liczby mnogiej wg reguł CLDR dla języka polskiego. */
 export interface PluralForms {
@@ -90,8 +93,75 @@ export const pl = {
   units: {
     panels: { one: 'formatka', few: 'formatki', many: 'formatek', other: 'formatki' },
     warnings: { one: 'ostrzeżenie', few: 'ostrzeżenia', many: 'ostrzeżeń', other: 'ostrzeżenia' },
+    sizes: { one: 'rozmiar', few: 'rozmiary', many: 'rozmiarów', other: 'rozmiaru' },
   },
 } as const;
 
 export type StepKey = keyof typeof pl.steps;
 export type ViewModeKey = keyof typeof pl.viewModes;
+
+type Params = EditRefusal['params'];
+
+function num(params: Params, key: string): number {
+  const value = params[key];
+  return typeof value === 'number' ? value : Number(value);
+}
+
+function str(params: Params, key: string): string {
+  return String(params[key] ?? '');
+}
+
+/** Komunikaty odmowy wykonania komendy edycji (pokazywane np. w powiadomieniu). */
+const EDIT_REFUSALS: Readonly<Record<EditRefusalCode, (p: Params) => string>> = {
+  invalidCommand: (p) => `Niepoprawne dane polecenia: ${str(p, 'details')}`,
+  unitNotFound: (p) => `Nie znaleziono mebla „${str(p, 'unitId')}”.`,
+  nodeNotFound: (p) => `Nie znaleziono elementu układu „${str(p, 'nodeId')}”.`,
+  tierNotFound: (p) => `Nie znaleziono poziomu bryły „${str(p, 'tierId')}”.`,
+  frontNotFound: (p) => `Nie znaleziono frontu „${str(p, 'frontId')}”.`,
+  notCell: () => 'Ten obszar jest już podzielony — wybierz pojedynczą komórkę.',
+  notSplit: () => 'Ten obszar nie jest podzielony.',
+  notSlidingFront: () => 'Ten front nie jest drzwiami przesuwnymi.',
+  dividerKindMismatch: (p) =>
+    str(p, 'axis') === 'x'
+      ? 'Kolumny rozdziela przegroda (albo dzielnik wirtualny), nie półka.'
+      : 'Komórkę w pionie dzieli półka (albo dzielnik wirtualny), nie przegroda.',
+  dividerIndexOutOfRange: (p) => `Nie ma dzielnika nr ${num(p, 'index') + 1} (dzielników: ${num(p, 'count')}).`,
+  sizesCountMismatch: (p) =>
+    `Podaj ${countOf(num(p, 'expected'), pl.units.sizes)} (podano ${formatNumber(num(p, 'actual'))}).`,
+  mergeNeedsCells: () => 'Scalić można tylko dwie sąsiednie komórki, które nie są dalej podzielone.',
+  mergeBothHaveInserts: () => 'Obie komórki mają wyposażenie — usuń je z jednej z nich przed scaleniem.',
+  nodeHasFront: () => 'Tę komórkę zakrywa front — najpierw usuń albo przenieś front.',
+  anchorNotAllowed: () => 'Do zakładki skrzydeł można przypiąć tylko przegrodę w głównym podziale kolumn.',
+  anchorTaken: (p) => `Do zakładki ${num(p, 'index') + 1} jest już przypięta przegroda.`,
+  tierHasSlidingFront: () => 'Ten poziom bryły ma już drzwi przesuwne.',
+  tooDeep: (p) => `Za dużo zagnieżdżonych podziałów (maks. ${num(p, 'max')} poziomów).`,
+  limitReached: (p) => `Osiągnięto limit (${num(p, 'limit')}).`,
+};
+
+export function editRefusalMessage(refusal: EditRefusal): string {
+  return EDIT_REFUSALS[refusal.code](refusal.params);
+}
+
+/** Komunikat błędu odczytu pliku projektu: tytuł i szczegóły (np. ścieżki błędów schematu). */
+export function decodeErrorMessage(error: DecodeError): { title: string; details: string[] } {
+  switch (error.kind) {
+    case 'notJson':
+      return { title: 'Plik nie jest poprawnym plikiem JSON.', details: [] };
+    case 'notProjectFile':
+      return { title: 'To nie jest plik projektu konfiguratora mebli.', details: formatIssues(error.issues) };
+    case 'newerVersion':
+      return {
+        title: `Plik zapisano w nowszej wersji aplikacji (schemat ${error.version}, obsługiwany ${error.supported}). Zaktualizuj aplikację.`,
+        details: [],
+      };
+    case 'missingStep':
+      return {
+        title: `Brak migracji projektu z wersji ${error.from} — plik jest zbyt stary albo uszkodzony.`,
+        details: [],
+      };
+    case 'stepFailed':
+      return { title: `Migracja projektu z wersji ${error.from} nie powiodła się.`, details: [error.message] };
+    case 'invalidProject':
+      return { title: 'Plik projektu jest uszkodzony.', details: formatIssues(error.issues) };
+  }
+}

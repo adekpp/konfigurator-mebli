@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countOf, formatMm, formatNumber, pl, plural } from './pl';
+import { countOf, decodeErrorMessage, editRefusalMessage, formatMm, formatNumber, pl, plural } from './pl';
 
 const NBSP = ' ';
 
@@ -38,5 +38,35 @@ describe('formatowanie liczb i długości', () => {
   it('obcina do zadanej liczby miejsc po przecinku', () => {
     expect(formatMm(788.96)).toBe(`789${NBSP}mm`);
     expect(formatMm(141.732, 2)).toBe(`141,73${NBSP}mm`);
+  });
+});
+
+describe('komunikaty edycji i odczytu pliku', () => {
+  it.each([
+    [2, 5, 'Podaj 2 rozmiary (podano 5).'],
+    [5, 2, 'Podaj 5 rozmiarów (podano 2).'],
+  ])('sizesCountMismatch: oczekiwano %d', (expected, actual, message) => {
+    expect(editRefusalMessage({ code: 'sizesCountMismatch', params: { expected, actual } })).toBe(message);
+  });
+
+  it('komunikat zależy od osi podziału', () => {
+    expect(editRefusalMessage({ code: 'dividerKindMismatch', params: { kind: 'adjShelf', axis: 'x' } })).toBe(
+      'Kolumny rozdziela przegroda (albo dzielnik wirtualny), nie półka.',
+    );
+  });
+
+  it('numeruje zakładki i dzielniki od 1', () => {
+    expect(editRefusalMessage({ code: 'anchorTaken', params: { index: 0 } })).toBe(
+      'Do zakładki 1 jest już przypięta przegroda.',
+    );
+  });
+
+  it('błąd pliku podaje ścieżki uszkodzonych pól', () => {
+    expect(
+      decodeErrorMessage({
+        kind: 'invalidProject',
+        issues: [{ path: 'units[0].dims.w', message: 'Wartość musi być ≥ 100' }],
+      }),
+    ).toEqual({ title: 'Plik projektu jest uszkodzony.', details: ['units[0].dims.w: Wartość musi być ≥ 100'] });
   });
 });

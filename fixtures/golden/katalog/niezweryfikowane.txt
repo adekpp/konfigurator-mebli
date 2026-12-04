@@ -1,0 +1,24 @@
+Pozycje katalogu bez potwierdzenia producenta (verified: false)
+
+drazek-owalny-30x15 [rails] Drążek owalny 30×15 na wspornikach końcowych
+  Podpora środkowa powyżej 1000 mm to praktyka sklepowa; naddatek długości (światło − 2…4 mm) zależy od wsporników; znaczenie odstępu 41 mm (oś czy górna krawędź drążka) i montaż rury owalnej pionowo (30 mm w pionie) do potwierdzenia.
+gemini-18-zestaw [hardware] Sevroll Gemini 18 — zestaw okuć jednego skrzydła
+  Skład zestawu (wózki, prowadniki, ograniczniki) i sposób sprzedaży (komplet na skrzydło) do potwierdzenia u dystrybutora.
+gwozdz-1.2x16 [hardware] Gwóźdź 1,2×16 (do pleców HDF)
+  Rozmiar gwoździ i rozstaw ok. 100 mm to praktyka bez źródła producenta.
+hdf-3-bialy [boards] Płyta HDF 3 mm, lakierowana na biało (plecy)
+  Masa powierzchniowa wyliczona z gęstości > 900 kg/m³ podanej w poradniku, nie w karcie producenta.
+hurtownia-ogolna [cuttingServices] Hurtownia — profil ogólny
+  Ustaw rzaz, okrawanie, minimalną formatkę i naddatek obrzeża zgodnie z cennikiem wybranej hurtowni.
+katownik-meblowy [hardware] Kątownik do mocowania mebla do ściany
+  Model kątownika i wkręty do korpusu do ustalenia; kołki do ściany dobiera się do rodzaju ściany.
+konfirmat-7x50 [connectors] Złącze konfirmat 7×50
+  Rozstaw (pierwszy łącznik 37 mm od końca, kolejne co ≤ 224 mm) i głębokość otworu w czole 35 mm wynikają z wyliczenia i liczb łączników z poradników, nie z karty producenta.
+mocowanie-scienne-2-katowniki [wallFixings] Mocowanie do ściany: 2 kątowniki u góry
+  Kołki dobiera się do rodzaju ściany (nie ma ich w zestawie). Model kątownika i wkręty do korpusu do ustalenia.
+sevroll-gemini-18 [slidingSystems] Sevroll Gemini 18 z uchwytem Linia
+  Głębokość strefy torów (80 mm) przyjęta dla toru podwójnego z praktyki, a wypełnienie bez obrzeża (krawędzie chowają się w profilach) z projektu silnika (research 04) — oba do potwierdzenia w karcie technicznej Sevroll przed zamówieniem drzwi.
+system-32-podporki-d5 [shelfPins] Otwory System 32 pod podpórki Ø5
+  Głębokość 12 mm przyjęta z opisu standardu (12–14 mm), bez karty producenta podpórek.
+zaslepka-konfirmatu-biala [hardware] Zaślepka łba konfirmatu, biała
+  Konkretny model zaślepki (wciskana albo samoprzylepna) do ustalenia — musi pasować do łba Ø10.

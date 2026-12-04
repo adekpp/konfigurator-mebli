@@ -57,17 +57,17 @@ w kodzie (typ, rola, pole) albo skrót etykiety formatki.
 
 | Polski | Angielski | Kod |
 |---|---|---|
-| konfirmat | confirmat screw | `confirmat7x50` |
+| konfirmat | confirmat screw | `ConnectorSystem` (`kind: 'confirmat'`), wpis `konfirmat-7x50` |
 | złącze mimośrodowe (mimośród), trzpień | cam connector, cam bolt | `minifix15` |
 | kołek meblowy | dowel | `dowel8x35` |
 | kołek rozporowy | wall plug | — |
-| podpórka (wspornik) półki | shelf support pin | `ShelfPinSystem` |
-| System 32 (raster 32 mm, linia 37 mm) | 32 mm system | `system32` |
+| podpórka (wspornik) półki | shelf support pin | `kind: 'shelfPin'` |
+| System 32 (raster 32 mm, linia 37 mm) | 32 mm system | `ShelfPinSystem`, wpis `system-32-podporki-d5` |
 | otwór na wylot / nieprzelotowy | through / blind hole | `depth: 'through'` |
 | pogłębienie | counterbore / countersink | `cb` |
 | wiertło stopniowe, Forstner | stepped drill, Forstner bit | `ToolId` |
-| zaślepka | cover cap | — |
-| kątownik (mocowanie do ściany) | angle bracket (wall fixing) | `wall` |
+| zaślepka | cover cap | `kind: 'cap'` |
+| kątownik (mocowanie do ściany) | angle bracket (wall fixing) | `WallFixing`, `kind: 'bracket'` |
 
 ## Okucia
 
@@ -80,11 +80,13 @@ w kodzie (typ, rola, pole) albo skrót etykiety formatki.
 | szczelina, fuga | gap, reveal | `gap` |
 | prowadnica (kulkowa, pełnego wysuwu) | runner (ball-bearing, full extension) | `DrawerSystem` |
 | szuflada wewnętrzna / zewnętrzna | internal / external drawer | `placement` |
-| drążek (owalny / okrągły), wspornik | hanging rail (oval / round), support | `RailSystem`, `rail` |
+| drążek (owalny / okrągły), wspornik (końcowy / środkowy) | hanging rail (oval / round), support (end / centre) | `RailSystem`, `kind: 'railProfile'` / `'railSupport'` |
 | winda ubraniowa, pantograf | wardrobe lift | `lift` |
 | spodniarka, krawaciarka | trouser rack, tie rack | `trouserRack` |
 | półka na buty | shoe shelf | `shoeRack` |
-| tor górny / dolny | top / bottom track | `TG` / `TD` |
+| tor górny / dolny | top / bottom track | `kind: 'track'`, etykiety `TG` / `TD` |
+| długości handlowe (torów, profili) | stock lengths | `stockLengths` |
+| zestaw okuć skrzydła | sliding leaf kit | `kind: 'slidingKit'` |
 | wózek, prowadnik (drzwi przesuwnych) | carriage, guide | — |
 | zakładka (skrzydeł) | leaf overlap | `overlap` |
 | profil, uchwyt (rączka), ramiak | profile, handle profile, top/bottom rail | `PRF` |
@@ -96,6 +98,39 @@ w kodzie (typ, rola, pole) albo skrót etykiety formatki.
 | Polski | Angielski | Kod |
 |---|---|---|
 | hurtownia, usługa rozkroju i oklejania | cutting & edge-banding service | `CuttingServiceProfile` |
+| preset profilu hurtowni | cutting service preset | `CuttingServicePreset`, `presetId` |
 | wiercenie puszek (pod zawiasy) | hinge-cup drilling | `services.cups` |
 | zamówienie drzwi na wymiar | made-to-measure door order | ścieżka (a) |
 | lista cięć profili i wypełnień | profile and infill cut list | ścieżka (b) |
+
+## Katalog
+
+| Polski | Angielski | Kod |
+|---|---|---|
+| katalog (wstrzykiwany do silnika) | catalog | `Catalog`, `build(project, catalog)` |
+| pozycja katalogu | catalog entry | `CatalogMeta` (`id`, `name`, `maker`) |
+| źródło (URL + opis) | source | `sources[]` |
+| pozycja zweryfikowana / niezweryfikowana | verified / unverified entry | `verified: true` / `false` |
+| uwagi dla użytkownika | remarks | `remarks` |
+| wersja katalogu | catalog version | `CATALOG_VERSION`, `catalogVersion` w projekcie |
+| pozycja okuć | hardware item | `HardwareItem` (`kind`) |
+| jednostka (szt., mb, kpl.) | unit (piece, running metre, set) | `unit: 'szt' \| 'mb' \| 'kpl'` |
+| opakowanie | pack size | `pack` |
+| wkręt, gwóźdź | screw, nail | `kind: 'fastener'`, `fastener: 'screw' \| 'confirmat' \| 'nail'` |
+| system drzwi przesuwnych, wzory producenta | sliding door system, manufacturer formulas | `SlidingDoorSystem`, `derive()` |
+
+## Model projektu i edycja
+
+| Polski | Angielski | Kod |
+|---|---|---|
+| mebel (w projekcie) | furniture unit | `FurnitureUnit`, kod `SZ1` / `RG1` / `KM1` / `RTV1` |
+| poziom bryły (korpus główny, nadstawka) | tier | `Tier` |
+| drzewo podziałów, podział, komórka | layout tree, split, cell | `LayoutNode`, `SplitNode`, `CellNode` |
+| dzielnik (przegroda, półka, wirtualny) | divider | `Divider`, `partition` / `fixedShelf` / `adjShelf` / `virtual` |
+| rozmiar stały / udział | fixed size / flex share | `{ mm }` / `{ flex }` |
+| wyposażenie komórki (wkład) | cell insert | `Insert` |
+| przegroda przypięta do zakładki | overlap anchor | `anchor: { to: 'slidingOverlap', index }` |
+| klucz formatki | part key | `PartKey`, np. `n1/n2.n3/side:L` |
+| nadpisanie formatki | part override | `PartOverride` |
+| komenda edycji, odmowa | edit command, refusal | `EditCommand`, `EditRefusal` |
+| plik projektu (koperta), migracja | project file (envelope), migration | `ProjectFile`, `migrate()` |
