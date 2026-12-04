@@ -14,6 +14,9 @@ export const PANEL_ROLES = {
   plinthRear: axis6('-x', '-y', '+z'),
   back: axis6('-y', '+x', '+z'),
   slidingFilling: axis6('-y', '-x', '-z'),
+  partition: axis6('+y', '-z', '-x'),
+  fixedShelf: axis6('-x', '-z', '-y'),
+  adjShelf: axis6('-x', '-z', '-y'),
 } satisfies Record<string, Axis6>;
 
 export type PanelRole = keyof typeof PANEL_ROLES;
