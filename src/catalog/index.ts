@@ -3,7 +3,7 @@
  * zod przy ładowaniu; każda pozycja ma źródła i flagę `verified` (ADR 0005).
  */
 import { createCatalog, parseCatalogData } from '@/core/catalog/catalog';
-import type { Catalog } from '@/core/catalog/types';
+import type { Catalog, SlidingDoorSystem } from '@/core/catalog/types';
 import { formatIssues } from '@/core/model/validate';
 import boards from './data/boards.json';
 import connectors from './data/connectors.json';
@@ -14,12 +14,15 @@ import rails from './data/rails.json';
 import shelfPins from './data/shelfPins.json';
 import slidingSystems from './data/slidingSystems.json';
 import wallFixings from './data/wallFixings.json';
+import { deriveSevrollGemini18 } from './sliding/sevrollGemini18';
 
 /** Wersja katalogu; zmiana wartości lub pozycji podnosi wersję (projekt zapisuje ją jako `catalogVersion`). */
 export const CATALOG_VERSION = '2026.12.1';
 
 /** Preset profilu hurtowni dla nowych projektów. */
 export const DEFAULT_CUTTING_SERVICE_ID = 'hurtownia-ogolna';
+
+const slidingRegistry = new Map<string, SlidingDoorSystem['derive']>([['sevroll-gemini-18', deriveSevrollGemini18]]);
 
 /** Surowe dane katalogu (przed walidacją). */
 export const CATALOG_DATA: unknown = {
@@ -39,7 +42,7 @@ export const CATALOG_DATA: unknown = {
 export function loadCatalog(raw: unknown = CATALOG_DATA): Catalog {
   const parsed = parseCatalogData(raw);
   if (!parsed.ok) throw new Error(`Katalog jest niepoprawny:\n${formatIssues(parsed.issues).join('\n')}`);
-  return createCatalog(parsed.value);
+  return createCatalog(parsed.value, slidingRegistry);
 }
 
 export const defaultCatalog: Catalog = loadCatalog();

@@ -12,6 +12,7 @@ import {
   type CatalogSection,
   type HardwareItem,
   type HardwareKind,
+  type SlidingDoorSystem,
 } from './types';
 
 type Path = (string | number)[];
@@ -131,7 +132,10 @@ export function parseCatalogData(input: unknown): ParseResult<CatalogData> {
 }
 
 /** Buduje indeks katalogu (dane muszą przejść `parseCatalogData`). */
-export function createCatalog(data: CatalogData): Catalog {
+export function createCatalog(
+  data: CatalogData,
+  slidingRegistry?: ReadonlyMap<string, SlidingDoorSystem['derive']>,
+): Catalog {
   const index = new Map<string, { section: CatalogSection; entry: CatalogMeta }>();
   for (const section of CATALOG_SECTIONS) {
     for (const entry of data[section]) index.set(entry.id, { section, entry });
@@ -143,6 +147,8 @@ export function createCatalog(data: CatalogData): Catalog {
   const unverified = CATALOG_SECTIONS.flatMap((section) =>
     (data[section] as readonly CatalogMeta[]).filter((e) => !e.verified).map((e) => e.id),
   ).sort();
+  const slidingSystem = byId(data.slidingSystems);
+  const slidingDeriveById = new Map(slidingRegistry);
 
   return {
     version: data.version,
@@ -154,7 +160,8 @@ export function createCatalog(data: CatalogData): Catalog {
     connector: byId(data.connectors),
     shelfPinSystem: byId(data.shelfPins),
     rail: byId(data.rails),
-    slidingSystem: byId(data.slidingSystems),
+    slidingSystem,
+    deriveSlidingSystem: (id, input) => (slidingSystem(id) ? slidingDeriveById.get(id)?.(input) : undefined),
     wallFixing: byId(data.wallFixings),
     cuttingService: byId(data.cuttingServices),
     unverified: () => [...unverified],

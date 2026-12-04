@@ -6,7 +6,7 @@
  * producenta → `verified: false` + issue z etykietą `needs-verification`.
  */
 import { z } from 'zod';
-import { CuttingServiceProfileSchema } from '@/core/model/cuttingService';
+import { CuttingServiceProfileSchema, type Precision } from '@/core/model/cuttingService';
 import { CatalogIdSchema } from '@/core/model/schema';
 
 export const SourceSchema = z.strictObject({
@@ -187,7 +187,7 @@ export const SlidingDoorSystemDataSchema = z.strictObject({
 });
 export type SlidingDoorSystemData = z.infer<typeof SlidingDoorSystemDataSchema>;
 
-/** Wejście wzorów systemu przesuwnego: światło otworu i ustawienia frontu (szkic — dopracowanie w M1). */
+/** Wejście wzorów systemu przesuwnego: światło otworu i ustawienia frontu. */
 export interface SlidingDeriveInput {
   /** Światło otworu: szerokość S i wysokość H (mm). */
   readonly s: number;
@@ -195,9 +195,11 @@ export interface SlidingDeriveInput {
   /** Liczba skrzydeł. */
   readonly n: number;
   readonly softClose: boolean;
+  /** Dokładność profilu hurtowni. Domyślnie 1 mm. */
+  readonly precision?: Precision;
 }
 
-/** Wynik wzorów systemu przesuwnego (szkic — dopracowanie w M1). */
+/** Wynik wzorów systemu przesuwnego. */
 export interface SlidingDeriveResult {
   readonly leafW: number;
   readonly leafH: number;
@@ -211,7 +213,8 @@ export interface SlidingDeriveResult {
 
 /** System przesuwny = dane + wzory producenta. */
 export interface SlidingDoorSystem extends SlidingDoorSystemData {
-  derive(input: SlidingDeriveInput): SlidingDeriveResult;
+  /** Brak wyniku, gdy w świetle otworu nie mieści się zadany układ skrzydeł. */
+  derive(input: SlidingDeriveInput): SlidingDeriveResult | undefined;
 }
 
 /** Mocowanie mebla do ściany. */
@@ -272,6 +275,8 @@ export interface Catalog {
   shelfPinSystem(id: string): ShelfPinSystem | undefined;
   rail(id: string): RailSystem | undefined;
   slidingSystem(id: string): SlidingDoorSystemData | undefined;
+  /** Brak wyniku oznacza nieznany system, brak wzoru w katalogu albo niewykonalne wymiary. */
+  deriveSlidingSystem(id: string, input: SlidingDeriveInput): SlidingDeriveResult | undefined;
   wallFixing(id: string): WallFixing | undefined;
   cuttingService(id: string): CuttingServicePreset | undefined;
   /** Identyfikatory pozycji z `verified: false`, posortowane. */
