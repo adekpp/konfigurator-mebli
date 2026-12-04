@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { countOf, decodeErrorMessage, editRefusalMessage, formatMm, formatNumber, pl, plural } from './pl';
+﻿import { describe, expect, it } from 'vitest';
+import {
+  countOf,
+  decodeErrorMessage,
+  editRefusalMessage,
+  formatBuildDiagnostic,
+  formatMm,
+  formatNumber,
+  pl,
+  plural,
+} from './pl';
 
 const NBSP = ' ';
 
@@ -78,5 +87,27 @@ describe('teksty arkusza kalibracyjnego PDF', () => {
     expect(t.squareCheck(50)).toBe(`Sprawdź: po wydruku w skali 100% bok kwadratu ma 50${NBSP}mm`);
     expect(t.squareLabel(50)).toBe(`50 × 50${NBSP}mm`);
     expect(t.rulerCaption(100, 10)).toBe(`Linijka kontrolna 100${NBSP}mm, podziałka co 10${NBSP}mm`);
+  });
+});
+
+describe('komunikaty diagnostyk silnika', () => {
+  it('podaje zmierzoną wysokość sufitu i wymaganą wysokość montażu', () => {
+    const params = { ceiling: 2300, required: 2415.1, maxHeight: 2179 };
+    expect(formatBuildDiagnostic('standUp', params)).toContain(`2415,1${NBSP}mm, a sufit ma 2300${NBSP}mm`);
+    expect(formatBuildDiagnostic('standUp.lower', params)).toBe(`Obniż szafę do 2179${NBSP}mm`);
+  });
+
+  it('używa nazw katalogowych i rozróżnia jedną brakującą przegrodę od kilku', () => {
+    expect(formatBuildDiagnostic('catalog.unverified', { id: 'kit', name: 'Okucia skrzydła' })).toContain(
+      'potwierdź u dostawcy dane pozycji „Okucia skrzydła”',
+    );
+    expect(formatBuildDiagnostic('partition.underOverlap', { count: 1 })).toContain('Pod jedną zakładką');
+    expect(formatBuildDiagnostic('partition.underOverlap', { count: 3 })).toContain('Pod 3 zakładkami');
+  });
+
+  it('podaje wymiar do cięcia po odjęciu grubości obrzeży i używa polskiego przecinka', () => {
+    expect(formatBuildDiagnostic('part.minSize', { l: 211.2, w: 105, long: 240, short: 100 })).toBe(
+      `Formatka do cięcia ma 211,2 × 105${NBSP}mm. Minimalny wymiar w profilu hurtowni to 240 × 100${NBSP}mm.`,
+    );
   });
 });

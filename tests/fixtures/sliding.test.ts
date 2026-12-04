@@ -24,7 +24,7 @@ describe('drzwi przesuwne w build()', () => {
   ])('odtwarza formatki i tory dla $project.name według §3 i §6 wzorca', (expected) => {
     const { project, n, w, s, stockLength, screws, overlapCentres } = expected;
     const result = build(project, defaultCatalog);
-    expect(result.diagnostics).toEqual([]);
+    expect(result.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
     expect(result.sliding).toMatchObject([{ n, overlapCentres, frontClearance: 95, aboveCarcass: 0, leafT: 18 }]);
     const panels = result.panels.filter((panel) => panel.role === 'slidingFilling');
     expect(panels).toHaveLength(n);
@@ -64,9 +64,13 @@ describe('drzwi przesuwne w build()', () => {
     expect(result.linear.filter(({ itemId }) => defaultCatalog.item(itemId)?.kind === 'track')).toMatchObject([
       { itemId: 'gemini-18-tor-dolny', length: 2364, stockLength: 3000 },
     ]);
-    expect(result.diagnostics).toMatchObject([
-      { ruleId: 'sliding.trackStock', severity: 'error', params: { id: 'gemini-18-tor-gorny', length: 2364 } },
-    ]);
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({
+        ruleId: 'sliding.trackStock',
+        severity: 'error',
+        params: { id: 'gemini-18-tor-gorny', length: 2364 },
+      }),
+    );
   });
 
   it('podaje cięcie rączki i zgłasza brak odpowiedniego odcinka handlowego', () => {

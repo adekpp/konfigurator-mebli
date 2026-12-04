@@ -98,6 +98,7 @@ export const EditCommandSchema = z.discriminatedUnion('type', [
     index: z.int().min(0),
     patch: DividerPatchSchema,
   }),
+  z.strictObject({ type: z.literal('syncPartitionsToLeaves'), nodeId: IdSchema, leafCount: z.int().min(2).max(12) }),
   z.strictObject({ type: z.literal('setCellInsert'), nodeId: IdSchema, insert: InsertInputSchema.nullable() }),
   z.strictObject({
     type: z.literal('addSlidingFront'),

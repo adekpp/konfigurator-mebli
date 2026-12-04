@@ -136,6 +136,9 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
     case 'setDivider':
       return setDivider(project, cmd);
 
+    case 'syncPartitionsToLeaves':
+      return syncPartitionsToLeaves(project, cmd.nodeId, cmd.leafCount);
+
     case 'setCellInsert': {
       const loc = findNode(project, cmd.nodeId);
       if (!loc) return refuse('nodeNotFound', { nodeId: cmd.nodeId });
@@ -201,6 +204,47 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
       );
     }
   }
+}
+
+/** Dopasowuje główny podział do drzwi. Usunąć można tylko puste komórki na końcu. */
+function syncPartitionsToLeaves(project: Project, nodeId: string, count: number): ApplyResult {
+  const loc = findNode(project, nodeId);
+  if (!loc) return refuse('nodeNotFound', { nodeId });
+  if (loc.parent !== null || (loc.node.kind === 'split' && loc.node.axis !== 'x')) return refuse('anchorNotAllowed');
+
+  const unit = project.units[loc.unitIndex];
+  if (!unit) return refuse('nodeNotFound', { nodeId });
+  const root = loc.node;
+  const ids = createIdAllocator(project.nextId);
+  const children: LayoutNode[] = root.kind === 'split' ? root.children.slice(0, count) : [{ ...root, id: ids.next() }];
+  const existingDividers = root.kind === 'split' ? root.dividers : [];
+  if (root.kind === 'split') {
+    for (const child of root.children.slice(count)) {
+      if (child.kind !== 'cell' || child.insert) return refuse('mergeNeedsCells');
+      if (unit.fronts.some((front) => front.kind === 'hinged' && front.covers === child.id)) {
+        return refuse('nodeHasFront', { nodeId: child.id });
+      }
+    }
+  }
+  while (children.length < count) children.push({ kind: 'cell', id: ids.next() });
+  const dividers: Divider[] = Array.from({ length: count - 1 }, (_, index) => {
+    const previous = existingDividers[index];
+    return {
+      ...previous,
+      id: previous?.id ?? ids.next(),
+      kind: 'partition',
+      anchor: { to: 'slidingOverlap', index },
+    };
+  });
+  const split: SplitNode = {
+    kind: 'split',
+    id: root.id,
+    axis: 'x',
+    children,
+    sizes: children.map(() => ({ flex: 1 })),
+    dividers,
+  };
+  return ok({ ...updateNode(project, loc, () => split), nextId: ids.nextId });
 }
 
 /** Stosuje komendy po kolei; zatrzymuje się na pierwszej odmowie. */
