@@ -47,7 +47,7 @@ describe('korpus szafy przesuwnej', () => {
   // Ręczne wymiary gotowe i położenia: docs/fixtures/R1a.md oraz R1b.md, §2, §5 i §6.
   it('buduje siedem formatek R1a', () => {
     const result = build(r1a, defaultCatalog);
-    expect(result.diagnostics).toEqual([]);
+    expect(result.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
     expect(extents(result.panels)).toEqual([
       ['n1/n2.n3/side:L', 2300, 647, 18, { x: 0, y: 0, z: 3 }],
       ['n1/n2.n3/side:R', 2300, 647, 18, { x: 1582, y: 0, z: 3 }],
@@ -61,7 +61,7 @@ describe('korpus szafy przesuwnej', () => {
 
   it('dzieli plecy R1b na pierwszej z dwóch jednakowo bliskich przegród', () => {
     const result = build(r1b, defaultCatalog);
-    expect(result.diagnostics).toEqual([]);
+    expect(result.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
     expect(extents(result.panels)).toEqual([
       ['n1/n2.n3/side:L', 2300, 647, 18, { x: 0, y: 0, z: 3 }],
       ['n1/n2.n3/side:R', 2300, 647, 18, { x: 2382, y: 0, z: 3 }],

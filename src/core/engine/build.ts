@@ -2,6 +2,7 @@ import type { Catalog } from '@/core/catalog/types';
 import type { Body, FurnitureUnit, Project, Size, Tier } from '@/core/model/schema';
 import { approxEq } from '@/core/numeric/tolerance';
 import { type BuildOutputs, buildOutputs } from '@/core/outputs';
+import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
 import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
@@ -173,5 +174,9 @@ export function build(project: Project, catalog: Catalog): BuildResult {
     interiors.push(...result.interiors);
   }
   const result = { panels, hardware, linear, sliding, interiors, diagnostics };
-  return { ...result, ...buildOutputs(project, catalog, result) };
+  return {
+    ...result,
+    diagnostics: [...diagnostics, ...validateBuild({ project, catalog, result })],
+    ...buildOutputs(project, catalog, result),
+  };
 }
