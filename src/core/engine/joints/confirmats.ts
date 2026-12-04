@@ -116,9 +116,12 @@ export function placeConfirmats(
     const seats = makeSeats(contact, system, shifted);
     if (!trySeats(contact, seats, hostHoles, guestHoles)) continue;
 
-    return seats.flatMap(({ position }) => {
-      const screw = { itemId: system.screwItemId, position };
-      return contact.host.panel.role === 'bottom' ? [screw] : [screw, { itemId: system.capItemId, position }];
+    const parts = [contact.host.panel.key, contact.guest.panel.key];
+    return seats.flatMap<HardwarePlacement>(({ position }) => {
+      const screw: HardwarePlacement = { itemId: system.screwItemId, position, assembly: { action: 'join', parts } };
+      return contact.host.panel.role === 'bottom'
+        ? [screw]
+        : [screw, { itemId: system.capItemId, position, assembly: { action: 'finish', parts } }];
     });
   }
 }

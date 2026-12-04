@@ -11,7 +11,7 @@ export type { BillOfMaterials, BuildOutputs, CutListRow, PanelMachining } from '
 
 interface OutputParts {
   readonly panels: readonly Panel[];
-  readonly hardware: readonly HardwarePlacement[];
+  readonly hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId'>>;
   readonly linear: readonly LinearPart[];
 }
 

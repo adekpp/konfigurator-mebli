@@ -13,8 +13,8 @@ export function placeBackNails(panels: readonly PlacedPanel[], catalog: Catalog)
   const backs = panels.filter(({ panel }) => panel.role === 'back');
   const hosts = panels.filter(({ panel }) => NAIL_HOST_ROLES.has(panel.role));
   const hardware: HardwarePlacement[] = [];
-  for (const { box: back } of backs) {
-    for (const { box: host } of hosts) {
+  for (const { box: back, panel: backPanel } of backs) {
+    for (const { box: host, panel: hostPanel } of hosts) {
       if (Math.abs(host.min.z - back.max.z) > CONTACT_TOL) continue;
       const start = { x: Math.max(back.min.x, host.min.x), y: Math.max(back.min.y, host.min.y) };
       const end = { x: Math.min(back.max.x, host.max.x), y: Math.min(back.max.y, host.max.y) };
@@ -26,7 +26,11 @@ export function placeBackNails(panels: readonly PlacedPanel[], catalog: Catalog)
         const position = { x: 0, y: 0, z: back.min.z };
         position[run] = at;
         position[other] = (end[other] + start[other]) / 2;
-        hardware.push({ itemId: NAIL_ID, position });
+        hardware.push({
+          itemId: NAIL_ID,
+          position,
+          assembly: { action: 'back', parts: [backPanel.key, hostPanel.key] },
+        });
       }
     }
   }
@@ -42,6 +46,7 @@ export function placeWallBrackets(panels: readonly PlacedPanel[], catalog: Catal
     const fraction = (index + 1) / (system.perUnit + 1);
     return {
       itemId: system.bracketItemId,
+      assembly: { action: 'anchor', parts: [top.panel.key] },
       position: { x: min.x + fraction * (max.x - min.x), y: max.y, z: min.z },
     };
   });

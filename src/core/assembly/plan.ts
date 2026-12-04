@@ -1,0 +1,157 @@
+import type { Catalog } from '@/core/catalog/types';
+import type { BuildGeometry, Diagnostic } from '@/core/engine/types';
+import type { FurnitureUnit, Project } from '@/core/model/schema';
+import { iterateUnitNodes } from '@/core/model/traverse';
+import { planCarcass, planInterior } from './carcass';
+import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
+import { planDrilling, planPremount } from './preparation';
+import { UnitSteps } from './steps';
+import type { AssemblyBlocker, AssemblyPlan, AssemblyStep } from './types';
+
+function unitDiagnostics(unit: FurnitureUnit, result: BuildGeometry): Diagnostic[] {
+  const nodes = new Set([unit.id, ...unit.fronts.map((front) => front.id)]);
+  for (const body of unit.bodies) {
+    nodes.add(body.id);
+    for (const tier of body.tiers) nodes.add(tier.id);
+  }
+  for (const node of iterateUnitNodes(unit)) {
+    nodes.add(node.id);
+    if (node.kind === 'split') for (const divider of node.dividers) nodes.add(divider.id);
+    else if (node.insert) nodes.add(node.insert.id);
+  }
+  return result.diagnostics.filter(
+    ({ targets }) =>
+      (!targets.parts?.length && !targets.nodes?.length) ||
+      targets.nodes?.some((key) => nodes.has(key)) ||
+      targets.parts?.some((key) => key.startsWith(`${unit.id}/`)),
+  );
+}
+
+function blocker(
+  unit: FurnitureUnit,
+  reason: AssemblyBlocker['reason'],
+  diagnosticKeys: readonly string[],
+  message: string,
+): AssemblyBlocker {
+  return { unitId: unit.id, reason, diagnosticKeys, message };
+}
+
+function planUnit(
+  unit: FurnitureUnit,
+  ceiling: number | undefined,
+  catalog: Catalog,
+  result: BuildGeometry,
+  labels: Readonly<Record<string, string>>,
+): AssemblyStep[] | AssemblyBlocker {
+  const diagnostics = unitDiagnostics(unit, result);
+  const low = diagnostics.find((d) => d.ruleId === 'standUp');
+  if (low) {
+    return blocker(
+      unit,
+      'standUp',
+      [low.key],
+      `Przy wysokości sufitu ${low.params.ceiling} mm postawienie korpusu wymaga ${Math.ceil(Number(low.params.required))} mm. Obniż szafę lub przygotuj osobno rozwiązanie montażu na stojąco.`,
+    );
+  }
+  const errors = [...new Set(diagnostics.filter((d) => d.severity === 'error').map((d) => d.key))];
+  if (errors.length)
+    return blocker(unit, 'buildError', errors, 'Przed montażem rozwiąż błędy projektu przypisane do tego mebla.');
+  const ceilingKnown = ceiling !== undefined;
+  // W P5 korpus obraca się wokół osi wysokości, dopiero w P6 wokół osi szerokości (reguła standUp).
+  const turnClearance = Math.hypot(unit.dims.w, unit.dims.d);
+  if (ceiling !== undefined && turnClearance > ceiling) {
+    return blocker(
+      unit,
+      'standUp',
+      ['assembly.turnClearance'],
+      `Obrót korpusu z lewego boku na front wymaga co najmniej ${Math.ceil(turnClearance)} mm. Wysokość pomieszczenia wynosi ${ceiling} mm. Zmień wymiary lub dobierz inną metodę montażu.`,
+    );
+  }
+  const unsupported = (message: string) => blocker(unit, 'unsupported', [], message);
+  if (
+    unit.fronts.some((front) => front.kind !== 'sliding' || front.mount !== 'inCarcass') ||
+    [...iterateUnitNodes(unit)].some((node) => node.kind === 'cell' && node.insert && node.insert.kind !== 'rail')
+  ) {
+    return unsupported(
+      'Instrukcja obejmuje korpus szafy, półki, drążki i drzwi przesuwne w korpusie. Wybrane wyposażenie wymaga odrębnego planu.',
+    );
+  }
+  const prefix = `${unit.id}/`;
+  const panels = result.panels.filter((panel) => panel.key.startsWith(prefix));
+  const linear = result.linear.filter((part) => part.key.startsWith(prefix));
+  const hardware = result.hardware.filter(({ assembly }) => assembly.parts[0]?.startsWith(prefix));
+  const plan = new UnitSteps(unit.id, catalog, panels, linear, hardware, labels);
+  const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
+  const fronts = collectFronts(plan, layouts, linear);
+  if (!fronts || fronts.length !== unit.fronts.length) return unsupported('Brakuje pełnych danych montażowych frontu.');
+  if (
+    plan.facts('rail').some(({ itemId, assembly }) => {
+      const item = catalog.item(itemId);
+      return item?.kind === 'railSupport' && item.position === 'end' && !plan.panels.has(assembly.parts[1] ?? '');
+    })
+  )
+    return unsupported('Do końcowego gniazda drążka potrzebna jest fizyczna płyta nośna.');
+  const warnings: AssemblyStep['warnings'][number][] = [];
+  if (!ceilingKnown) warnings.push('ceiling');
+  if (unit.construction.wallFixing === false) warnings.push('wallFixing');
+  plan.add('P0', {
+    key: 'inventory',
+    action: 'inventory',
+    title: `Sprawdź części i miejsce montażu ${unit.code}`,
+    instruction: [
+      'Porównaj etykiety, formatki, odcinki i ilości okuć z listami projektu. Przygotuj zabezpieczone podłoże, stabilne podpory i miejsce na obrót korpusu.',
+      !ceilingKnown &&
+        'Zmierz wysokość pomieszczenia i wpisz ją w projekcie, aby sprawdzić prześwit przed rozpoczęciem montażu.',
+      unit.construction.wallFixing === false &&
+        'W projekcie wyłączono mocowanie do ściany. Przed użytkowaniem uzgodnij sposób zabezpieczenia mebla przed przewróceniem.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+    context: [...panels, ...linear].map((part) => part.key),
+    tools: ['tape'],
+    warnings,
+  });
+  planDrilling(plan);
+  planLeaves(plan, fronts);
+  planPremount(plan);
+  const rails = result.interiors
+    .filter((layout) => layout.unitId === unit.id)
+    .flatMap(({ rails }) => rails.map((rail) => rail.key));
+  if (!planCarcass(plan, unit, ceilingKnown) || !planInterior(plan, rails)) {
+    return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
+  }
+  planFrontInstallation(plan, fronts);
+  const caps = plan.facts('finish');
+  if (caps.length) {
+    plan.add('P11', {
+      key: 'caps',
+      action: 'finish',
+      title: 'Załóż zaślepki konfirmatów',
+      instruction: 'Po sprawdzeniu połączeń załóż zaślepki na pokazane łby konfirmatów.',
+      context: caps.flatMap(({ assembly }) => assembly.parts),
+      facts: caps,
+      view: 'detail',
+    });
+  }
+  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length) {
+    return unsupported('Nie wszystkie fizyczne elementy mają przypisaną obsługiwaną czynność montażową.');
+  }
+  return plan.steps;
+}
+
+/** Czysty plan, oddzielny dla każdego mebla. Blokada jednej szafy nie usuwa kroków pozostałych szaf. */
+export function buildAssemblyPlan(
+  project: Project,
+  catalog: Catalog,
+  result: BuildGeometry,
+  labels: Readonly<Record<string, string>>,
+): AssemblyPlan {
+  const steps: AssemblyStep[] = [];
+  const blockers: AssemblyBlocker[] = [];
+  for (const unit of project.units) {
+    const plan = planUnit(unit, project.room?.ceilingH, catalog, result, labels);
+    if (Array.isArray(plan)) steps.push(...plan);
+    else blockers.push(plan);
+  }
+  return { steps, blockers };
+}

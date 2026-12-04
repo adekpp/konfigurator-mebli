@@ -1,0 +1,32 @@
+P0 | inventory
+P1 | drill | wiercenia: SZ1-BL ×16, SZ1-BP ×12, SZ1-PZ1 ×4, SZ1-WD ×4, SZ1-WG ×4
+P1 | drill | wiercenia: SZ1-BP ×56, SZ1-PZ1 ×54
+P1 | drill | wiercenia: SZ1-CK ×4, SZ1-CKT ×4, SZ1-K1-PS1 ×8, SZ1-PZ1 ×8, SZ1-WD ×8, SZ1-WG ×8
+P2 | assembleLeaf | ×2 | nowe: SZ1-SK1-KD, SZ1-SK1-PRF:L, SZ1-SK1-PRF:R, SZ1-SK1-WP, SZ1-SK2-KD, SZ1-SK2-PRF:L, SZ1-SK2-PRF:R, SZ1-SK2-WP | okucia: gemini-18-zestaw ×2
+P3 | railSockets | kontekst: SZ1-BL | okucia: wspornik-drazka-koncowy-30x15 ×1
+P3 | railSockets | kontekst: SZ1-PZ1 | okucia: wspornik-drazka-koncowy-30x15 ×1
+P4 | layLeft | nowe: SZ1-BL
+P4 | attachPanel | nowe: SZ1-WD | okucia: wkret-konfirmat-7x50 ×4
+P4 | attachPanel | nowe: SZ1-K1-PS1 | okucia: wkret-konfirmat-7x50 ×4
+P4 | attachPanel | nowe: SZ1-WG | okucia: wkret-konfirmat-7x50 ×4
+P4 | attachPanel | nowe: SZ1-PZ1 | okucia: wkret-konfirmat-7x50 ×12
+P4 | attachPanel | nowe: SZ1-BP | okucia: wkret-konfirmat-7x50 ×8
+P5 | frontDown
+P5 | diagonals
+P5 | nailBack | nowe: SZ1-PL | okucia: gwozdz-1.2x16 ×103
+P6 | attachPanel | nowe: SZ1-CK | okucia: wkret-konfirmat-7x50 ×4
+P6 | attachPanel | nowe: SZ1-CKT | okucia: wkret-konfirmat-7x50 ×4
+P6 | raise
+P6 | level
+P7 | anchor | okucia: katownik-meblowy ×2
+P8 | shelf | nowe: SZ1-K2-PR1 | okucia: podporka-polki-d5 ×4
+P8 | shelf | nowe: SZ1-K2-PR2 | okucia: podporka-polki-d5 ×4
+P8 | shelf | nowe: SZ1-K2-PR3 | okucia: podporka-polki-d5 ×4
+P8 | shelf | nowe: SZ1-K2-PR4 | okucia: podporka-polki-d5 ×4
+P8 | rail | nowe: SZ1-DR1
+P9 | track | nowe: SZ1-TG | okucia: wkret-3.5x16 ×9
+P9 | track | nowe: SZ1-TD | okucia: wkret-3.5x16 ×5
+P9 | hangLeaf | kontekst: SZ1-SK1-KD, SZ1-SK1-PRF:L, SZ1-SK1-PRF:R, SZ1-SK1-WP, SZ1-TD, SZ1-TG
+P9 | hangLeaf | kontekst: SZ1-SK2-KD, SZ1-SK2-PRF:L, SZ1-SK2-PRF:R, SZ1-SK2-WP, SZ1-TD, SZ1-TG
+P10 | adjustLeaf
+P11 | caps | okucia: zaslepka-konfirmatu-biala ×36

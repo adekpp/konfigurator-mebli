@@ -231,6 +231,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `W katalogu brakuje systemu drążka „${text('id')}”.`;
     case 'layout.missingRailProfile':
       return `W katalogu brakuje profilu drążka „${text('id')}”.`;
+    case 'layout.railSupport':
+      return 'Gniazdo drążka wymaga mocowania do boku lub pełnej przegrody. Sprawdź podział komórki i głębokość przegrody.';
     case 'layout.railDimensions':
       return 'Drążek nie mieści się w tej komórce. Sprawdź jej wymiary i położenie drążka pod półką.';
     case 'joint.minConnectors':

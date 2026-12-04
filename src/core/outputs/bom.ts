@@ -19,7 +19,10 @@ function itemDetails(itemId: string, item: HardwareItem | undefined) {
   } as const;
 }
 
-function hardwareRows(hardware: readonly HardwarePlacement[], catalog: Catalog): readonly BomHardwareRow[] {
+function hardwareRows(
+  hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId'>>,
+  catalog: Catalog,
+): readonly BomHardwareRow[] {
   const counts = new Map<string, number>();
   for (const { itemId } of hardware) counts.set(itemId, (counts.get(itemId) ?? 0) + 1);
   return [...counts.keys()].sort().map((itemId) => {
@@ -114,7 +117,7 @@ function edgeBandRows(panels: readonly Panel[], catalog: Catalog, allowance: num
 
 export function buildBom(input: {
   readonly panels: readonly Panel[];
-  readonly hardware: readonly HardwarePlacement[];
+  readonly hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId'>>;
   readonly linear: readonly LinearPart[];
   readonly catalog: Catalog;
   readonly bandAllowance: number;

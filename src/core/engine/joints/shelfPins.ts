@@ -89,7 +89,11 @@ export function placeShelfPins(
     for (const { seat, hole, existing } of holes) {
       accepted.push(seat);
       addHole(existing, hole);
-      hardware.push({ itemId: system.pinItemId, position: { x: seat.x, y: seat.y, z: seat.z } });
+      hardware.push({
+        itemId: system.pinItemId,
+        position: { x: seat.x, y: seat.y, z: seat.z },
+        assembly: { action: 'shelf', parts: [shelf.panel.key, seat.host.panel.key] },
+      });
     }
   }
 
