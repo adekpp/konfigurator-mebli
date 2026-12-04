@@ -32,6 +32,23 @@ test('przełącza regał i szafkę RTV, zachowuje wnętrze przy zmianie typu i p
   await expect(open).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('zmienia zabudowę z trzema korpusami na regał i przywraca pomiary oraz wspólne drzwi', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Wzorzec szafy').selectOption('r4');
+  const nav = page.getByRole('navigation', { name: 'Kroki' });
+  await nav.getByRole('button', { name: 'Wymiary i korpus' }).click();
+  const kind = page.getByLabel('Rodzaj mebla');
+  await expect(kind).toHaveValue('builtIn');
+  await kind.selectOption('shelving');
+  await expect(kind).toHaveValue('shelving');
+  await nav.getByRole('button', { name: 'Drzwi przesuwne' }).click();
+  await expect(page.getByLabel('Liczba skrzydeł')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cofnij', exact: true }).click();
+  await expect(page.getByLabel('Liczba skrzydeł')).toHaveValue('3');
+  await nav.getByRole('button', { name: 'Wnęka' }).click();
+  await expect(page.getByLabel('Szerokość przy podłodze')).toHaveValue('2400');
+});
+
 test('zapisuje zmiany komody i zamawia dopasowane fronty, mocowania i nóżki', async ({ page }, testInfo) => {
   test.setTimeout(120000);
   await page.goto('/');

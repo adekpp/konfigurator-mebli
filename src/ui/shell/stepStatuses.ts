@@ -6,6 +6,7 @@ export type StepStatus = 'done' | 'warning' | 'error';
 export type StepStatuses = Partial<Record<StepKey, StepStatus>>;
 
 const STEPS_BY_AREA: Readonly<Record<string, StepKey>> = {
+  niche: 'niche',
   carcass: 'dimensions',
   leg: 'dimensions',
   drawer: 'interior',

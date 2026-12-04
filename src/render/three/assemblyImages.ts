@@ -144,7 +144,7 @@ async function stepFrame(
     hint = 'Nóżki odsunięto, aby pokazać punkty wkrętów';
   } else if (step.titleKey === 'assembly.drawerFacade' && sample) {
     boxes = boxes.filter((b) => b.partKey === sample.key);
-    axes = loosePanelView(sample, dirOf(sample.placement.axes.n), false);
+    axes = { direction: new Vector3(0, 0.12, -1).normalize(), up: new Vector3(0, 1, 0) };
     marks = sample.machining.map((h) => toWorld(sample.placement, h));
     caption = `${design.partLabels[sample.key]} · wewnętrzne lico frontu`;
     hint = 'Współrzędne i głębokości na karcie wierceń';

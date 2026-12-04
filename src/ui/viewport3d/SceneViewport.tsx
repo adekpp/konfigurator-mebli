@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { Component, type ReactNode, useId, useMemo, useState } from 'react';
+import type { NicheLayout } from '@/core/engine/layout/niche';
 import type { PartKey } from '@/core/engine/types';
 import { buildSceneModel } from '@/render/scene/buildSceneModel';
 import { Button } from '@/ui/components/ui/button';
@@ -13,6 +14,35 @@ const presets: readonly { readonly id: CameraPreset; readonly label: string; rea
   { id: 'side', label: 'Z boku', name: 'Kamera z boku' },
 ];
 const EMPTY_HIGHLIGHTS: readonly PartKey[] = [];
+
+function NicheOutline({ niche }: { niche: NicheLayout }) {
+  const positions = useMemo(() => {
+    const points: number[] = [];
+    const depth = niche.opening.zFront;
+    for (const [i, point] of niche.survey.entries()) {
+      const previous = niche.survey[i - 1];
+      if (previous) for (const z of [0, depth]) points.push(previous.x, previous.y, z, point.x, point.y, z);
+      points.push(point.x, point.y, 0, point.x, point.y, depth);
+    }
+    return new Float32Array(points);
+  }, [niche]);
+  return (
+    <group scale={0.001}>
+      <lineSegments>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial color="#6d756e" />
+      </lineSegments>
+      {niche.obstacles.map(({ bounds: { min, max }, id }) => (
+        <mesh key={id} position={[(min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2]}>
+          <boxGeometry args={[max.x - min.x, max.y - min.y, max.z - min.z]} />
+          <meshBasicMaterial color="#b46535" transparent opacity={0.42} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
 
 const roleLabels: Readonly<Record<string, string>> = {
   sideLeft: 'Bok lewy',
@@ -127,6 +157,9 @@ export default function SceneViewport({
             onPointerMissed={() => onSelect(null)}
           >
             <StudioLight />
+            {result.niches?.map((niche) => (
+              <NicheOutline key={niche.unitId} niche={niche} />
+            ))}
             <CameraRig bounds={model.bounds} view={view} focus={activeFocus} />
             <Furniture
               key={active ?? 'normal'}

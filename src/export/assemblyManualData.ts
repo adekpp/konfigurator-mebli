@@ -76,14 +76,19 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
   });
   return {
     name: project.name,
-    furniture: project.units.map(({ id, code, dims, construction }) => {
+    furniture: project.units.map(({ id, code, dims: nominal, construction }) => {
+      const niche = design.niches?.find((n) => n.unitId === id);
+      const dims = niche?.dims ?? nominal;
+      const ceiling = Math.min(niche?.topMin ?? Infinity, project.room?.ceilingH ?? Infinity);
       const a = construction.assembly;
       return {
         id,
         code,
-        dimensions: dimension(dims.w, dims.h, dims.d),
+        dimensions: niche
+          ? `Korpusy ${dimension(dims.w, dims.h, dims.d)} · światło frontu ${dimension(niche.opening.x1 - niche.opening.x0, niche.opening.y1)}`
+          : dimension(dims.w, dims.h, dims.d),
         ...(a?.mode === 'upright' && {
-          uprightStation: `${code} · sufit ${project.room?.ceilingH} mm, wolne z lewej ${a.leftSpace} mm, z prawej ${a.rightSpace} mm, z tyłu ${a.rearSpace} mm (potrzebne ${a.rearWorkingDepth} mm). Podparcie ${a.supportHeight ?? 0} mm nad posadzką. Wkręcanie łącznika wymaga ${a.toolSpace} mm, mocowanie kątownika nad wieńcem ${a.anchorSpace} mm.${a.liftOverhead === undefined ? '' : ` Osprzęt nad nadstawką ${a.liftOverhead} mm.`}`,
+          uprightStation: `${code} · sufit ${ceiling} mm, wolne z lewej ${a.leftSpace} mm, z prawej ${a.rightSpace} mm, z tyłu ${a.rearSpace} mm (potrzebne ${a.rearWorkingDepth} mm). Podparcie ${a.supportHeight ?? 0} mm nad posadzką. Wkręcanie łącznika wymaga ${a.toolSpace} mm, mocowanie kątownika nad wieńcem ${a.anchorSpace} mm.${a.liftOverhead === undefined ? '' : ` Osprzęt nad nadstawką ${a.liftOverhead} mm.`}`,
         }),
       };
     }),

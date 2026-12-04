@@ -20,6 +20,9 @@ import { DimensionsForm } from '@/ui/forms/DimensionsForm';
 import { MaterialsForm, PanelMaterialForm } from '@/ui/forms/MaterialsForm';
 import { ModulesForm } from '@/ui/forms/ModulesForm';
 import { fieldClass } from '@/ui/forms/NumberField';
+
+const NicheForm = lazy(() => import('@/ui/forms/NicheForm'));
+
 import { InteriorActions } from '@/ui/interior/InteriorActions';
 import type { EditorModule } from '@/ui/modules';
 import type { EditorSelection } from '@/ui/selection';
@@ -82,6 +85,15 @@ export function InspectorPanel({
       className="min-h-0 border-t bg-card p-4 lg:overflow-y-auto lg:border-t-0 lg:border-l"
     >
       <h2 className="mb-4 font-semibold text-base tracking-tight">{pl.steps[step]}</h2>
+      {step === 'niche' && unit?.niche && (
+        <Suspense fallback={<p>Wczytywanie pomiarów…</p>}>
+          <NicheForm
+            value={unit.niche}
+            layout={design.niches?.find((n) => n.unitId === unit.id)}
+            onChange={(niche) => dispatch({ type: 'setNiche', unitId: unit.id, niche })}
+          />
+        </Suspense>
+      )}
       {step === 'dimensions' && (
         <div className="grid gap-5">
           <label className="grid gap-1 font-medium text-sm">
@@ -143,7 +155,10 @@ export function InspectorPanel({
               tierId={activeModule.tier.id}
               catalog={catalog}
               dispatch={dispatch}
-              layout={design.sliding.find(({ tierId }) => tierId === activeModule.tier.id)}
+              layout={design.sliding.find(
+                ({ tierId }) =>
+                  tierId === (activeModule.unit.type === 'builtIn' ? activeModule.unit.id : activeModule.tier.id),
+              )}
             />
           </Suspense>
         ) : (

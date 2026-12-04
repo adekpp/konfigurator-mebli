@@ -11,6 +11,8 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 
 ## Śledzenie
 
+W M7 krokiem **Wnęka** można wprowadzić pomiary, przeszkody i mocowania oraz wyprowadzić wspólne drzwi i paczkę produkcyjną dla kilku korpusów. [Wzorzec R4 i zakres sprawdzenia na miejscu](fixtures/R4.md)
+
 - Repozytorium: https://github.com/adekpp/konfigurator-mebli (prywatne)
 - GitHub Project: https://github.com/users/adekpp/projects/1 („Konfigurator mebli”, pola Status i Priority)
 - Kamienie milowe: M0–M9 (opis rezultatu w każdym milestonie; szczegóły w `docs/plan-wdrozenia.md`)

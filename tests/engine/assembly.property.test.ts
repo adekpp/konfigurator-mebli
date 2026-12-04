@@ -102,6 +102,7 @@ function checkPlan(built: BuildResult) {
               leg: 'P4',
               drawerBottom: 'P2',
               drawerRunner: 'P8',
+              nicheTrim: 'P7',
               hinge: 'P2',
               hingePlate: 'P9',
               frontPull: 'P2',

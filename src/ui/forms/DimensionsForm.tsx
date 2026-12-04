@@ -1,9 +1,11 @@
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
+import { initialNiche } from '@/core/engine/layout/niche';
 import { DEFAULT_BACK_GROOVE } from '@/core/engine/parts/groovedBack';
 import { type Construction, DimsSchema, type FurnitureUnit } from '@/core/model/schema';
 import { iterateNodes } from '@/core/model/traverse';
 import { pl } from '@/i18n/pl';
+import { Button } from '@/ui/components/ui/button';
 import { fieldClass, NumberField } from './NumberField';
 
 interface DimensionsFormProps {
@@ -71,23 +73,41 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
               if (unitType) dispatch({ type: 'setUnitType', unitId: unit.id, unitType });
             }}
           >
-            {Object.entries(typeNames).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
+            {Object.entries(typeNames)
+              .filter(([key]) => key !== 'builtIn' || unit.type === 'builtIn')
+              .map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
           </select>
         </label>
-        {DIMENSIONS.map((axis) => (
-          <NumberField
-            key={axis}
-            label={copy.dimension[axis]}
-            value={unit.dims[axis]}
-            min={DimsSchema.shape[axis].minValue ?? 100}
-            max={DimsSchema.shape[axis].maxValue ?? 12000}
-            onCommit={(value) => dispatch({ type: 'setUnitDims', unitId: unit.id, dims: { [axis]: value } })}
-          />
-        ))}
+        {unit.type === 'builtIn' && (
+          <p className="text-sm">
+            Wymiary korpusów wynikają z pomiarów w kroku Wnęka. Zmiana rodzaju mebla usuwa pomiary, blendy i wspólne
+            drzwi wnęki z torami. Możesz ją cofnąć.
+          </p>
+        )}
+        {(unit.type === 'wardrobe' || (unit.type === 'builtIn' && !unit.niche)) && (
+          <Button
+            variant="outline"
+            type="button"
+            onClick={() => dispatch({ type: 'setNiche', unitId: unit.id, niche: initialNiche(unit.dims) })}
+          >
+            Dopasuj tę szafę do wnęki
+          </Button>
+        )}
+        {unit.type !== 'builtIn' &&
+          DIMENSIONS.map((axis) => (
+            <NumberField
+              key={axis}
+              label={copy.dimension[axis]}
+              value={unit.dims[axis]}
+              min={DimsSchema.shape[axis].minValue ?? 100}
+              max={DimsSchema.shape[axis].maxValue ?? 12000}
+              onCommit={(value) => dispatch({ type: 'setUnitDims', unitId: unit.id, dims: { [axis]: value } })}
+            />
+          ))}
         <NumberField
           label={copy.ceiling}
           value={ceilingH}

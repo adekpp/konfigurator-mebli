@@ -1,0 +1,192 @@
+{
+  "format": "konfigurator-mebli/projekt",
+  "schemaVersion": 3,
+  "catalogVersion": "2026.12.16",
+  "appVersion": "0.0.0",
+  "project": {
+    "schemaVersion": 3,
+    "id": "r4-zabudowa",
+    "name": "R4 – zabudowa nierównej wnęki",
+    "catalogVersion": "2026.12.16",
+    "cuttingService": {
+      "presetId": "hurtownia-ogolna",
+      "name": "Hurtownia — profil ogólny",
+      "sheet": {
+        "l": 2800,
+        "w": 2070
+      },
+      "kerf": 4.4,
+      "trim": 10,
+      "minPart": {
+        "long": 240,
+        "short": 100
+      },
+      "precision": 1,
+      "tolerance": 1,
+      "bandAllowance": 30,
+      "services": {
+        "cups": false,
+        "groove": false
+      }
+    },
+    "room": {
+      "ceilingH": 2480
+    },
+    "units": [
+      {
+        "id": "n1",
+        "code": "SZ1",
+        "type": "builtIn",
+        "dims": {
+          "w": 2300,
+          "h": 2390,
+          "d": 730
+        },
+        "construction": {
+          "top": "between",
+          "bottom": "between",
+          "back": {
+            "kind": "nailed"
+          },
+          "base": {
+            "kind": "plinth",
+            "h": 100,
+            "setback": 0
+          },
+          "connector": {
+            "systemId": "minifix-15-m200",
+            "autoSwitch": true
+          },
+          "wallFixing": true,
+          "assembly": {
+            "mode": "upright",
+            "leftSpace": 500,
+            "rightSpace": 500,
+            "frontSpace": 2600,
+            "rearSpace": 700,
+            "rearWorkingDepth": 600,
+            "toolSpace": 75,
+            "anchorSpace": 75,
+            "supportHeight": 0,
+            "siteReady": true
+          }
+        },
+        "materials": {
+          "carcass": "plyta-wiorowa-18-biala",
+          "back": "hdf-3-bialy",
+          "edgeThin": "abs-22x0.8-bialy",
+          "fronts": "plyta-wiorowa-18-biala"
+        },
+        "bodies": [
+          {
+            "id": "n2",
+            "width": {
+              "flex": 1
+            },
+            "tiers": [
+              {
+                "id": "n3",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "kind": "cell",
+                  "id": "n4",
+                  "insert": {
+                    "kind": "rail",
+                    "id": "n5",
+                    "systemId": "drazek-owalny-30x15"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "n8",
+            "width": {
+              "flex": 1
+            },
+            "tiers": [
+              {
+                "id": "n9",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "kind": "cell",
+                  "id": "n10"
+                }
+              }
+            ]
+          },
+          {
+            "id": "n14",
+            "width": {
+              "flex": 1
+            },
+            "tiers": [
+              {
+                "id": "n15",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "kind": "cell",
+                  "id": "n16"
+                }
+              }
+            ]
+          }
+        ],
+        "fronts": [
+          {
+            "id": "n21",
+            "kind": "sliding",
+            "systemId": "sevroll-gemini-18",
+            "mount": "niche",
+            "leafCount": 3,
+            "softClose": false,
+            "leaves": []
+          }
+        ],
+        "niche": {
+          "w": [
+            2410,
+            2405,
+            2400
+          ],
+          "h": [
+            2490,
+            2480,
+            2485
+          ],
+          "d": 730,
+          "plumb": {
+            "l": 4,
+            "r": 6
+          },
+          "clearance": {
+            "side": 50,
+            "top": 90
+          },
+          "scribeAllowance": 50,
+          "topTrack": "header",
+          "floorFixing": "Beton, fischer SX Plus 6×30 S z wkrętem 4,5×40. Sprawdź łeb w otworze toru",
+          "obstacles": [
+            {
+              "id": 1,
+              "name": "Listwa przy lewej ścianie",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "w": 15,
+              "h": 70,
+              "d": 420
+            }
+          ]
+        }
+      }
+    ],
+    "nextId": 31
+  }
+}
