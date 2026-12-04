@@ -25,6 +25,12 @@ function variant(changes: Partial<HingedFront>, cups = false, b?: number) {
   );
 }
 describe('R3 – skrzydła, okucia i obróbka', () => {
+  it('assumption: szczeliny projektu wynoszą 1,5 mm przy zewnętrznych bokach oraz 3 mm między skrzydłami', () => {
+    const [left, right] = variant({}).interiors[0]?.hinged ?? [];
+    expect(left?.bounds.min.x).toBe(1.5);
+    expect(1000 - (right?.bounds.max.x ?? 0)).toBe(1.5);
+    expect((right?.bounds.min.x ?? 0) - (left?.bounds.max.x ?? 0)).toBe(3);
+  });
   it('zamyka wszystkie dwa skrzydła na czterech rzeczywistych zawiasach każde i zachowuje dostęp do dwóch szuflad', () => {
     const r = variant({});
     expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
