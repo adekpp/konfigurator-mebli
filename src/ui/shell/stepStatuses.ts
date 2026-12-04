@@ -10,6 +10,7 @@ const STEPS_BY_AREA: Readonly<Record<string, StepKey>> = {
   back: 'dimensions',
   body: 'dimensions',
   standUp: 'dimensions',
+  'upright.height': 'dimensions',
   sliding: 'slidingDoors',
   layout: 'interior',
   shelf: 'interior',

@@ -74,6 +74,7 @@ describe('pliki wzorców w fixtures/projects', () => {
   it('są wzorce R1a, R1b i układ dwóch brył z nadstawkami', () => {
     expect(FILES).toEqual([
       'M5-korpusy-2x2.json',
+      'M5-montaz-pionowy.json',
       'R1a-szafa-przesuwna-2s.json',
       'R1b-szafa-przesuwna-3s.json',
       'R2-bryly-z-szufladami.json',

@@ -1,20 +1,32 @@
 import type { CarcassModule, HardwarePlacement, Panel } from '@/core/engine/types';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
+import type { Box3 } from '@/core/geometry/vec';
 import type { FurnitureUnit } from '@/core/model/schema';
 import { CONTACT_TOL } from '@/core/numeric/tolerance';
 import { PANEL_NAMES } from '@/core/outputs/labels';
 import type { UnitSteps } from './steps';
+import type { AssemblyBlocker } from './types';
+import { screwAccess, uprightBlock } from './upright';
 
 function jointParts(facts: readonly HardwarePlacement[]): string[] {
   return facts.flatMap((fact) => fact.assembly.parts);
 }
 
-function attach(plan: UnitSteps, panel: Panel, phase: 'P4' | 'P6'): boolean {
-  const facts = plan.facts(
+function joints(plan: UnitSteps, panel: Panel) {
+  return plan.facts(
     'join',
     ({ assembly: { parts } }) =>
       parts.includes(panel.key) && parts.every((key) => key === panel.key || plan.fitted.has(key)),
   );
+}
+
+function attach(
+  plan: UnitSteps,
+  panel: Panel,
+  phase: 'P4' | 'P6',
+  upright = false,
+  facts = joints(plan, panel),
+): boolean {
   if (!facts.length) return false;
   const rightSide = panel.role === 'sideRight';
   const name = `${PANEL_NAMES[panel.role].toLowerCase()} ${plan.labels[panel.key]}`;
@@ -23,14 +35,17 @@ function attach(plan: UnitSteps, panel: Panel, phase: 'P4' | 'P6'): boolean {
     token: panel.key,
     action: 'attach',
     title: rightSide ? `Zamknij korpus prawym bokiem ${plan.labels[panel.key]}` : `Połączenie konfirmatowe — ${name}`,
-    instruction: rightSide
-      ? 'Przyłóż prawy bok licem A do wnętrza. Zgraj otwory, podtrzymaj połączenia i wkręć konfirmaty.'
-      : 'Ustaw element zgodnie z etykietą i otworami. Podeprzyj wolny koniec i skręć pokazane styki konfirmatami. Sprawdź stronę z pogłębieniem przed wkręceniem.',
+    instruction: upright
+      ? 'Podtrzymuj element do skręcenia wszystkich oznaczonych styków. Płyty pionowe wprowadzaj pionowo, poziome na podporach na ich docelowej wysokości. Wkręcaj od strony pogłębienia na karcie. Utrzymuj stężenia i pozostaw wolną drogę do kolejnych łbów.'
+      : rightSide
+        ? 'Przyłóż prawy bok licem A do wnętrza. Zgraj otwory, podtrzymaj połączenia i wkręć konfirmaty.'
+        : 'Ustaw element zgodnie z etykietą i otworami. Podeprzyj wolny koniec i skręć pokazane styki konfirmatami. Sprawdź stronę z pogłębieniem przed wkręceniem.',
     add: [panel.key],
     context: jointParts(facts),
     facts,
     tools: ['driver'],
-    explode: phase === 'P6' ? '-y' : '+x',
+    ...(upright && panel.role === 'plinthRear' && { view: 'rear' as const }),
+    explode: upright ? (rightSide ? '+x' : panel.role === 'plinthRear' ? '-z' : '+z') : phase === 'P6' ? '-y' : '+x',
   });
   return true;
 }
@@ -39,9 +54,10 @@ function attach(plan: UnitSteps, panel: Panel, phase: 'P4' | 'P6'): boolean {
 export function planCarcass(
   plan: UnitSteps,
   unit: FurnitureUnit,
-  ceilingKnown: boolean,
+  ceiling: number | undefined,
   module?: CarcassModule,
-): boolean {
+): boolean | AssemblyBlocker {
+  const upright = unit.construction.assembly?.mode === 'upright' ? unit.construction.assembly : undefined;
   const panels = [...plan.panels.values()];
   const left = panels.find((p) => p.role === 'sideLeft');
   const right = panels.find((p) => p.role === 'sideRight');
@@ -49,31 +65,59 @@ export function planCarcass(
   const structure = panels.filter(({ role }) => ['top', 'bottom', 'fixedShelf', 'partition'].includes(role));
   const located = structure.map((panel) => ({ panel, min: panelWorldBox(panel.placement, panel).min }));
   located.sort((a, b) => (Math.abs(a.min.x - b.min.x) > CONTACT_TOL ? a.min.x - b.min.x : a.min.y - b.min.y));
-  plan.pose = 'lyingOnLeft';
-  plan.add('P4', {
-    key: 'layLeft',
-    action: 'lay',
-    title: 'Połóż lewy bok licem A do góry',
-    instruction:
-      'Oprzyj lewy bok na stabilnych, wyściełanych podporach. Sprawdź, czy korpus zmieści się nad podporami. Pozostaw od spodu dostęp do otworów na konfirmaty. Skieruj krawędź D1 do przodu szafy i podeprzyj montowane części.',
-    add: [left.key],
-    warnings: ['orientation'],
-  });
-  for (const { panel } of located) if (!attach(plan, panel, 'P4')) return false;
-  if (!attach(plan, right, 'P4')) return false;
+  if (upright && (!module || ceiling === undefined))
+    return uprightBlock(unit.id, 'geometry', 'Brakuje wysokości stanowiska lub obwiedni korpusu.');
+  if (upright) {
+    plan.pose = 'standing';
+    plan.add('P4', {
+      key: 'standLeft',
+      action: 'assemble',
+      title: 'Ustaw i ustabilizuj lewy bok w pionie',
+      instruction: `Ustaw lewy bok pionowo na nośnym stanowisku, ${upright.supportHeight ?? 0} mm nad posadzką. Przygotuj podparcie dolnego wieńca i niezależne stężenia zabezpieczające bok w obu kierunkach. Nie puszczaj płyty przed ustabilizowaniem. Zapewnij dostęp po obu bokach i od tyłu.`,
+      add: [left.key],
+      tools: ['handling', 'level'],
+      warnings: ['twoPersons', 'orientation'],
+    });
+  } else {
+    plan.pose = 'lyingOnLeft';
+    plan.add('P4', {
+      key: 'layLeft',
+      action: 'lay',
+      title: 'Połóż lewy bok licem A do góry',
+      instruction:
+        'Oprzyj lewy bok na stabilnych, wyściełanych podporach. Sprawdź, czy korpus zmieści się nad podporami. Pozostaw od spodu dostęp do otworów na konfirmaty. Skieruj krawędź D1 do przodu szafy i podeprzyj montowane części.',
+      add: [left.key],
+      warnings: ['orientation'],
+    });
+  }
+  const plinths = panels.filter((p) => p.role === 'plinthFront' || p.role === 'plinthRear');
+  const occupied = new Map<string, Box3>([[left.key, panelWorldBox(left.placement, left)]]);
+  for (const panel of [...located.map((p) => p.panel), right, ...(upright ? plinths : [])]) {
+    const facts = joints(plan, panel);
+    if (upright && module && ceiling !== undefined) {
+      for (const fact of facts) {
+        const blocked = screwAccess(plan, fact, module, ceiling, upright, occupied);
+        if (blocked) return blocked;
+      }
+      occupied.set(panel.key, panelWorldBox(panel.placement, panel));
+    }
+    if (!attach(plan, panel, 'P4', !!upright, facts)) return false;
+  }
   const frame = [left.key, right.key, ...structure.map((p) => p.key)];
-  plan.pose = 'frontDown';
-  plan.add('P5', {
-    key: 'frontDown',
-    action: 'flip',
-    title: 'Obróć korpus frontem w dół',
-    instruction: module
-      ? `Na posadzce obrót tego korpusu wymaga co najmniej ${Math.ceil(Math.hypot(module.bounds.max.x - module.bounds.min.x, module.bounds.max.z - module.bounds.min.z))} mm wysokości. Sprawdź również podkłady, osprzęt i całą drogę. Zabezpiecz ramę przed przekoszeniem. Dobierz sprzęt do masy ramy i wykonaj kontrolowany obrót na zabezpieczone przednie krawędzie.`
-      : 'Z pomocą drugiej osoby bezpiecznie opuśćcie skręcony korpus z podpór na zabezpieczoną posadzkę. Przed obrotem sprawdźcie rzeczywisty prześwit z podkładami. W razie braku miejsca lub możliwości utrzymania ciężaru przerwijcie pracę. Obróćcie korpus na zabezpieczone przednie krawędzie.',
-    context: frame,
-    ...(module && { tools: ['handling'] as const }),
-    warnings: ['twoPersons'],
-  });
+  if (!upright) {
+    plan.pose = 'frontDown';
+    plan.add('P5', {
+      key: 'frontDown',
+      action: 'flip',
+      title: 'Obróć korpus frontem w dół',
+      instruction: module
+        ? `Na posadzce obrót tego korpusu wymaga co najmniej ${Math.ceil(Math.hypot(module.bounds.max.x - module.bounds.min.x, module.bounds.max.z - module.bounds.min.z))} mm wysokości. Sprawdź również podkłady, osprzęt i całą drogę. Zabezpiecz ramę przed przekoszeniem. Dobierz sprzęt do masy ramy i wykonaj kontrolowany obrót na zabezpieczone przednie krawędzie.`
+        : 'Z pomocą drugiej osoby bezpiecznie opuśćcie skręcony korpus z podpór na zabezpieczoną posadzkę. Przed obrotem sprawdźcie rzeczywisty prześwit z podkładami. W razie braku miejsca lub możliwości utrzymania ciężaru przerwijcie pracę. Obróćcie korpus na zabezpieczone przednie krawędzie.',
+      context: frame,
+      ...(module && { tools: ['handling'] as const }),
+      warnings: ['twoPersons'],
+    });
+  }
   plan.add('P5', {
     key: 'diagonals',
     action: 'square',
@@ -83,7 +127,7 @@ export function planCarcass(
     context: frame,
     tools: ['tape'],
     warnings: ['diagonals'],
-    view: 'top',
+    view: upright ? 'rear' : 'top',
   });
   for (const back of panels.filter((p) => p.role === 'back')) {
     const facts = plan.facts('back', (fact) => fact.assembly.parts.includes(back.key));
@@ -102,11 +146,34 @@ export function planCarcass(
       facts,
       tools: ['pencil', 'hammer'],
       warnings: ['diagonals'],
-      view: 'top',
+      view: upright ? 'rear' : 'top',
       explode: '-z',
     });
   }
-  for (const plinth of panels.filter((p) => p.role === 'plinthFront' || p.role === 'plinthRear')) {
+  if (upright) {
+    const caps = plan.facts('finish');
+    if (caps.length)
+      plan.add('P5', {
+        key: 'uprightCaps',
+        action: 'finish',
+        title: 'Osłoń dostępne łby przed dosunięciem',
+        instruction: 'Po sprawdzeniu połączeń załóż zaślepki z listy przed ograniczeniem dostępu do lic.',
+        context: jointParts(caps),
+        facts: caps,
+      });
+    plan.add('P6', {
+      key: 'moveUpright',
+      action: 'level',
+      title: 'Przemieść usztywniony korpus pionowo',
+      instruction:
+        'Po sprawdzeniu przekątnych i zamocowaniu pleców lub stężeń utrzymaj korpus pionowo. Dobierz sprzęt do rzeczywistej masy i podparcia. Usuń osoby ze strefy za korpusem. Przemieść go pod kontrolą do miejsca ustawienia lub podnoszenia, wypoziomuj i utrzymaj stabilizację aż do zabezpieczenia.',
+      context: frame,
+      tools: ['handling', 'level'],
+      warnings: ['twoPersons'],
+    });
+    return plan.workpiece ? true : planAnchors(plan, unit);
+  }
+  for (const plinth of plinths) {
     if (!attach(plan, plinth, 'P6')) return false;
   }
   plan.pose = 'standing';
@@ -138,7 +205,7 @@ export function planCarcass(
     instruction:
       'Sprawdź prześwit na całej drodze obrotu i usuń przeszkody. W dwie osoby podeprzyjcie korpus i postawcie go, obracając wokół dolnej przedniej krawędzi.',
     context: frame,
-    warnings: ceilingKnown ? ['twoPersons'] : ['twoPersons', 'ceiling'],
+    warnings: ceiling !== undefined ? ['twoPersons'] : ['twoPersons', 'ceiling'],
   });
   plan.add('P6', {
     key: 'level',

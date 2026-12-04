@@ -304,6 +304,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return 'Ustaw przegrody pod zakładkami';
     case 'standUp':
       return `Do postawienia zmontowanej szafy potrzeba ${mm('required')}, a sufit ma ${mm('ceiling')}. Sprawdź, czy możesz zmniejszyć wysokość szafy lub zmontować ją na stojąco.`;
+    case 'upright.height':
+      return `Montaż pionowy wymaga ${mm('required')} na stanowisku i w docelowym miejscu, a sufit ma ${mm('ceiling')}.`;
     case 'standUp.lower':
       return num(params, 'maxHeight') > 0 ? `Obniż szafę do ${mm('maxHeight')}` : 'Obniż szafę';
     case 'wallFixing':

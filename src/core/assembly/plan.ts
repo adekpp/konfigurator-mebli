@@ -10,6 +10,7 @@ import { moduleClearance, planModules } from './modules';
 import { planDrilling, planPremount } from './preparation';
 import { UnitSteps } from './steps';
 import type { AssemblyBlocker, AssemblyPlan, AssemblyStep } from './types';
+import { uprightBlock, uprightSite } from './upright';
 
 function unitDiagnostics(unit: FurnitureUnit, result: BuildGeometry): Diagnostic[] {
   const nodes = new Set([unit.id, ...unit.fronts.map((front) => front.id)]);
@@ -47,6 +48,15 @@ function planUnit(
   labels: Readonly<Record<string, string>>,
 ): AssemblyStep[] | AssemblyBlocker {
   const diagnostics = unitDiagnostics(unit, result);
+  const upright = unit.construction.assembly?.mode === 'upright';
+  const height = diagnostics.find((d) => d.key === 'upright.height');
+  if (height)
+    return blocker(
+      unit,
+      'standUp',
+      [height.key],
+      `Montaż pionowy potrzebuje co najmniej ${height.params.required} mm na stanowisku i w docelowym miejscu; zmierzony sufit ma ${height.params.ceiling} mm.`,
+    );
   const low = diagnostics.find((d) => d.ruleId === 'standUp');
   if (low) {
     return blocker(
@@ -60,13 +70,15 @@ function planUnit(
   if (errors.length)
     return blocker(unit, 'buildError', errors, 'Przed montażem rozwiąż błędy projektu przypisane do tego mebla.');
   const ceilingKnown = ceiling !== undefined;
+  const site = uprightSite(unit, ceiling);
+  if (site) return site;
   const modules = result.modules.filter((m) => m.unitId === unit.id);
   const modular = modules.length > 1;
   const clearance = modular && moduleClearance(unit, modules, ceiling);
   if (clearance) return clearance;
   // W P5 korpus obraca się wokół osi wysokości, dopiero w P6 wokół osi szerokości (reguła standUp).
   const turnClearance = Math.hypot(unit.dims.w, unit.dims.d);
-  if (!modular && ceiling !== undefined && turnClearance > ceiling) {
+  if (!upright && !modular && ceiling !== undefined && turnClearance > ceiling) {
     return blocker(
       unit,
       'standUp',
@@ -89,6 +101,17 @@ function planUnit(
   const panels = result.panels.filter((panel) => panel.key.startsWith(prefix));
   const linear = result.linear.filter((part) => part.key.startsWith(prefix));
   const hardware = result.hardware.filter(({ assembly }) => assembly.parts[0]?.startsWith(prefix));
+  if (upright && ceiling !== undefined) {
+    const anchor = hardware.find(
+      (f) => f.assembly.action === 'anchor' && ceiling - f.position.y < (unit.construction.assembly?.anchorSpace ?? 0),
+    );
+    if (anchor)
+      return uprightBlock(
+        unit.id,
+        'anchorAccess',
+        `Nad mocowaniem ${labels[anchor.assembly.parts[0] ?? '']} przy ścianie pozostaje ${ceiling - anchor.position.y} mm. Podana obwiednia kątownika i narzędzia to ${unit.construction.assembly?.anchorSpace} mm. Dobierz dostępne mocowanie lub zmień wysokość.`,
+      );
+  }
   const plan = new UnitSteps(unit.id, catalog, panels, linear, hardware, labels);
   const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
   const codes = modular
@@ -111,7 +134,9 @@ function planUnit(
     action: 'inventory',
     title: `Sprawdź części i miejsce montażu ${unit.code}`,
     instruction: [
-      'Porównaj etykiety, formatki, odcinki i ilości okuć z listami projektu. Przygotuj zabezpieczone podłoże, stabilne podpory i miejsce na obrót korpusu.',
+      upright
+        ? 'Porównaj części i okucia z listą. Przygotuj stanowisko do montażu w pionie, niezależne stężenia i sprzęt do kontrolowanego przemieszczania. Sprawdź najniższy sufit na całej drodze i dostęp do mocowań przed dosunięciem.'
+        : 'Porównaj etykiety, formatki, odcinki i ilości okuć z listami projektu. Przygotuj zabezpieczone podłoże, stabilne podpory i miejsce na obrót korpusu.',
       modular &&
         'Przed złożeniem wyznacz miejsca podparcia, złączy i kotew ściennych. Sprawdź dojazd podnośnika, przestrzeń dla osprzętu i dostęp narzędzi do mocowań po osadzeniu nadstawek. Jeśli dostęp lub stabilizacja są niewystarczające, ustal inną metodę przed montażem.',
       !ceilingKnown &&
@@ -127,7 +152,9 @@ function planUnit(
   });
   const drawers = result.interiors.filter((layout) => layout.unitId === unit.id).flatMap((layout) => layout.drawers);
   if (modular) {
-    if (!planModules(plan, unit, result, modules, ceiling))
+    const assembled = planModules(plan, unit, result, modules, ceiling);
+    if (typeof assembled !== 'boolean') return assembled;
+    if (!assembled)
       return unsupported('Brakuje dostępnego połączenia lub podparcia potrzebnego do zestawienia korpusów.');
     planLeaves(plan, fronts);
     assembleDrawers(plan, drawers);
@@ -136,7 +163,9 @@ function planUnit(
     planLeaves(plan, fronts);
     assembleDrawers(plan, drawers);
     planPremount(plan);
-    if (!planCarcass(plan, unit, ceilingKnown))
+    const assembled = planCarcass(plan, unit, ceiling, upright ? modules[0] : undefined);
+    if (typeof assembled !== 'boolean') return assembled;
+    if (!assembled)
       return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
   const rails = result.interiors

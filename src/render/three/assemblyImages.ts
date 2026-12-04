@@ -26,11 +26,13 @@ function viewAxes(pose: AssemblyCamera['pose'], view: AssemblyCamera['view']) {
   if (pose === 'frontDown' || pose === 'lyingOnBack')
     inverse.setFromAxisAngle(new Vector3(1, 0, 0), pose === 'frontDown' ? -Math.PI / 2 : Math.PI / 2);
   const direction =
-    view === 'front'
-      ? new Vector3(0.1, 0.055, 1)
-      : view === 'top'
-        ? new Vector3(0.03, 1, 0.13)
-        : new Vector3(0.69, 0.5, 1.22);
+    view === 'rear'
+      ? new Vector3(-0.06, 0.07, -1)
+      : view === 'front'
+        ? new Vector3(0.1, 0.055, 1)
+        : view === 'top'
+          ? new Vector3(0.03, 1, 0.13)
+          : new Vector3(0.69, 0.5, 1.22);
   return {
     direction: direction.normalize().applyQuaternion(inverse),
     up: (view === 'top' ? new Vector3(0, 0, -1) : new Vector3(0, 1, 0)).applyQuaternion(inverse),
@@ -74,6 +76,7 @@ async function stepFrame(
   const { camera } = step;
   let axes = viewAxes(camera.pose, camera.view);
   let caption = POSES[camera.pose];
+  if (camera.view === 'rear') caption = 'Korpus pionowo · widok od tyłu';
   let marks: Vec3[] = [];
   let hint = '';
   const offsets = new Map(camera.explode.map((op) => [op.key, scale(dirOf(op.dir), op.dist)]));

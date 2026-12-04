@@ -65,6 +65,20 @@ export function checkAnnotations(
   project: (p: Vec3) => Point,
 ) {
   let hint = '';
+  if (step.titleKey === 'assembly.standLeft' && sample) {
+    const b = panelWorldBox(sample.placement, sample);
+    const support = project({ x: b.max.x, y: b.min.y + 0.45 * (b.max.y - b.min.y), z: (b.min.z + b.max.z) / 2 });
+    for (const sign of [-1, 1]) arrow(svg, { x: support.x + sign * 135, y: support.y + 80 }, support);
+    hint = 'Ustabilizuj bok w obu kierunkach';
+  }
+  if (step.phase === 'P4' && step.camera.pose === 'standing' && step.titleKey === 'assembly.attachPanel' && sample) {
+    const b = panelWorldBox(sample.placement, sample);
+    if (['top', 'bottom', 'fixedShelf'].includes(sample.role)) {
+      const end = project({ x: b.max.x - 0.1 * (b.max.x - b.min.x), y: b.min.y, z: (b.min.z + b.max.z) / 2 });
+      arrow(svg, { x: end.x, y: end.y + 90 }, end);
+      hint = 'Podeprzyj wolny koniec do czasu skręcenia';
+    }
+  }
   if (step.action === 'square') {
     const sides = panels
       .filter((panel) => visible.has(panel.key) && (panel.role === 'sideLeft' || panel.role === 'sideRight'))
@@ -114,7 +128,10 @@ export function checkAnnotations(
         c = project({ x: max.x, y: 0, z: max.z });
       svg.push(line(a, b, INK, 7), line(b, c, INK, 7));
     }
-    hint = 'Sprawdź poziom wieńca i pion boku';
+    hint =
+      step.titleKey === 'assembly.moveUpright'
+        ? 'Transport pionowo · utrzymaj stężenia'
+        : 'Sprawdź poziom wieńca i pion boku';
   }
   if (step.action === 'seat') {
     const topKey = step.camera.focus.find((key) => key.endsWith('/top'));

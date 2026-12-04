@@ -77,14 +77,23 @@ function cover(data: AssemblyManualData): Content[] {
     { text: 'INSTRUKCJA MONTAŻU', characterSpacing: 1, color: teal, bold: true },
     { text: data.name, fontSize: 25, bold: true, margin: [0, 7, 0, 3] },
     { text: 'Wymiary zewnętrzne mebli (szer. × wys. × gł.)', color: muted },
-    ...data.furniture.map((unit) => ({ text: `${unit.code}   ${unit.dimensions}`, bold: true })),
+    ...data.furniture.map((unit) => ({
+      text: `${unit.code}   ${unit.dimensions}${unit.uprightStation ? ' · montaż na stojąco' : ''}`,
+      bold: true,
+    })),
     { image: 'cover', fit: [490, 298], alignment: 'center', margin: [0, 6, 0, 5] },
     subhead('Przygotuj narzędzia'),
     ...icons,
     {
       columns: [
         { width: 38, stack: [assemblyIcon('lift', 32)] },
-        { width: '*', text: 'Zaplanuj pomoc drugiej osoby do obracania i stawiania korpusu.', margin: [0, 1, 0, 0] },
+        {
+          width: '*',
+          text: data.furniture.some((u) => u.uprightStation)
+            ? 'Zaplanuj pracę zespołu, stężenia i sprzęt do podparcia i przemieszczania korpusu.'
+            : 'Zaplanuj pomoc drugiej osoby do obracania i stawiania korpusu.',
+          margin: [0, 1, 0, 0],
+        },
         { width: 38, stack: [assemblyIcon('wall', 32)] },
         {
           width: '*',
@@ -233,10 +242,24 @@ export function createAssemblyManualPdf(
     ...cover(data),
     page([
       heading('Przygotowanie miejsca pracy'),
+      ...data.furniture.flatMap((u) =>
+        u.uprightStation
+          ? [{ text: u.uprightStation, bold: true, margin: [0, 0, 0, 5] as [number, number, number, number] }]
+          : [],
+      ),
       {
         ul: [
-          'Zostaw miejsce na rozłożenie części i obrót całej bryły. Zmierz wysokość pomieszczenia na drodze podnoszenia.',
-          'Przygotuj równe, stabilne podparcie i osłoń podłogę. Przed obracaniem zdejmij luźne elementy.',
+          ...(data.furniture.some((u) => !u.uprightStation)
+            ? [
+                'Zostaw miejsce na rozłożenie części i obrót całej bryły. Zmierz wysokość pomieszczenia na drodze podnoszenia.',
+                'Przygotuj równe, stabilne podparcie i osłoń podłogę. Przed obracaniem zdejmij luźne elementy.',
+              ]
+            : []),
+          ...(data.furniture.some((u) => u.uprightStation)
+            ? [
+                'Przy montażu pionowym dostarcz pojedyncze boki na stanowisko w pionie. Na stabilnych podporach przygotuj przestrzeń dla pracownika i narzędzi. Zamknij tył przed przemieszczeniem korpusu do ściany.',
+              ]
+            : []),
           'Sprawdź etykiety, strony wierceń i obrzeża. Dopasuj wiertła i ogranicznik głębokości do kart wierceń.',
           'Przed wierceniem w ścianie sprawdź przebieg instalacji. Dobierz mocowania do rodzaju podłoża i instrukcji wybranych okuć.',
         ],
