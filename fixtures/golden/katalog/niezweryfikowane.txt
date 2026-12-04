@@ -1,5 +1,7 @@
 Pozycje katalogu bez potwierdzenia producenta (verified: false)
 
+blum-antaro-mocowania [hardware] Mocowania drewnianego tyłu, dna i ewentualnych dystansów TANDEMBOX
+  Dobierz wkręty do otworów zakupionych boków i uchwytów tylnych oraz do grubości płyt. Dla dystansów dobierz osobne mocowanie dystans–korpus.
 drazek-owalny-30x15 [rails] Drążek owalny 30×15 na wspornikach końcowych
   Podpora środkowa powyżej 1000 mm to praktyka sklepowa; naddatek długości (światło − 2…4 mm) zależy od wsporników; znaczenie odstępu 41 mm (oś czy górna krawędź drążka) i montaż rury owalnej pionowo (30 mm w pionie) do potwierdzenia.
 egger-h1145-st10-18 [boards] EGGER H1145 ST10 Dąb Bardolino naturalny, 18 mm

@@ -292,6 +292,20 @@ function InteriorCanvas({
                 data-highlighted={highlightedParts?.has(panel.key)}
               />
             ))}
+          {layout.drawers.flatMap(
+            (d) =>
+              d.metal?.profiles
+                .filter((p) => p.role === 'front' || p.role === 'frontBracket')
+                .map((p) => (
+                  <rect
+                    key={p.key}
+                    aria-label={p.role === 'front' ? `Czoło szuflady ${design.partLabels[p.key]}` : undefined}
+                    {...frame(p.bounds)}
+                    className="interior-drawer"
+                    data-highlighted={highlightedParts?.has(p.parent)}
+                  />
+                )) ?? [],
+          )}
           {layout.rails.map(({ key, from, to, height }) => (
             <rect
               key={key}

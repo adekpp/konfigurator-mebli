@@ -100,6 +100,8 @@ const PURPOSE_NAMES: Readonly<Record<string, string>> = {
   camChannel: 'Kanał trzpienia Minifix',
   camBolt: 'Pilot trzpienia M200',
   woodDowel: 'Kołek ustalający',
+  blumRunnerMark: 'Punkt pod wkręt prowadnicy Blum. Pilot zgodnie z wkrętem i płytą',
+  blumBackMark: 'Punkt mocowania uchwytu drewnianego tyłu Blum',
   confirmat: 'Konfirmat',
   shelfPin: 'Podpórka półki',
   moduleConnector: 'Śruba łącząca korpusy',

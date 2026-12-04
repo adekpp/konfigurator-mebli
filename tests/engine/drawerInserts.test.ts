@@ -11,10 +11,69 @@ import { buildSceneModel } from '@/render/scene/buildSceneModel';
 
 type Drawers = Extract<Insert, { kind: 'drawers' }>;
 
+it.each([
+  ['m', 84, 4],
+  ['k', 116, 6],
+] as const)('kompletuje metalowy TANDEMBOX %s w rzeczywistej komorze za skrzydłami', (c, backH, count) => {
+  const result = design({ minShort: 80, drawers: { systemId: `blum-tandembox-antaro-${c}`, nl: 500 } });
+  const d = required(result.interiors[0]?.drawers[0]);
+  expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  expect(result.assemblyPlan.blockers).toEqual([]);
+  expect(d.metal?.screwOffsets).toEqual([37, 261, 293]);
+  const wood = result.panels.filter((p) => [d.left, d.right, d.front, d.bottom, d.back].includes(p.key));
+  expect(wood.map((p) => p.role).sort()).toEqual(['drawerBack', 'drawerBottom']);
+  const back = required(wood.find((p) => p.key === d.back));
+  expect(back).toMatchObject({ w: backH, t: 16, l: d.boxWidth - 87, edges: {} });
+  expect(back.machining.filter((h) => h.purpose === 'blumBackMark')).toHaveLength(count);
+  expect(new Set(back.machining.map((h) => h.x))).toEqual(new Set([9, back.l - 9]));
+  expect(new Set(back.machining.map((h) => h.y))).toEqual(new Set(c === 'm' ? [20, 52] : [22, 54, 86]));
+  expect(result.linear.find((p) => p.key === d.front)).toMatchObject({
+    length: d.boxWidth - 132,
+    stockLength: 1036,
+    itemId: 'blum-z31l1036a',
+  });
+  const rails = result.hardware.filter((f) => f.itemId === 'wkret-4x15-tandembox' && f.assembly.parts[0] === d.left);
+  expect(rails).toHaveLength(6);
+  expect(rails.slice(0, 3).map((f) => (d.metal?.runnerFront ?? 0) - f.position.z)).toEqual([37, 261, 293]);
+  const positions = rails.map((f) => f.position);
+  expect(result.panels.flatMap((p) => p.machining.filter((h) => h.purpose === 'blumRunnerMark'))).toHaveLength(
+    2 * positions.length,
+  );
+  expect(result.bom.hardware.find((row) => row.itemId === `blum-378-${c}-500`)?.qty).toBe(2);
+  expect(result.bom.hardware.find((row) => row.itemId === 'blum-578-500')?.qty).toBe(2);
+  expect(result.bom.hardware.find((row) => row.itemId === 'wkret-4x15-tandembox')?.qty).toBe(12);
+  expect(result.assemblyPlan.steps.some((s) => s.titleKey === 'assembly.metalDrawerInsert')).toBe(true);
+  expect(result.assemblyPlan.steps.some((s) => s.titleKey === 'assembly.drawerBottom')).toBe(false);
+  const scene = buildSceneModel(result, defaultCatalog);
+  for (const key of [d.left, d.right, d.front])
+    expect(scene.profiles.find((p) => p.id === key)?.surfaces[0]).toBe('metal');
+});
+
 function required<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('Brakuje elementu w wyniku budowy szuflad');
   return value;
 }
+
+it('blokuje przecinające się wkręty 578M w przeciwległych licach jednej przegrody', () => {
+  const options = { both: true, doors: false, minShort: 80, drawers: { systemId: 'blum-tandembox-antaro-k', nl: 500 } };
+  const opposed = design(options);
+  expect(opposed.diagnostics.find((d) => d.key === 'drawer.runnerCollision')).toMatchObject({
+    severity: 'error',
+    targets: { nodes: ['n6', 'n8'] },
+  });
+  const spaced = design({ ...options, drawers: { ...options.drawers, spacer: 18 } });
+  expect(spaced.diagnostics.filter((d) => d.key === 'drawer.runnerCollision')).toEqual([]);
+});
+
+it('uwzględnia ograniczenia zakładu dla tyłu M i wymaga podparcia dla zakupionych prowadnic', () => {
+  const drawers = { systemId: 'blum-tandembox-antaro-m', nl: 500 };
+  const result = design({ drawers });
+  const back = required(result.interiors[0]?.drawers[0]).back;
+  expect(result.diagnostics.find((d) => d.ruleId === 'part.minSize' && d.targets.parts?.includes(back))?.severity).toBe(
+    'error',
+  );
+  expect(design({ drawers, divider: 'virtual' }).diagnostics.some((d) => d.key === 'drawer.support')).toBe(true);
+});
 
 /** SZ1 1050 × 2300 × 650, skrzydła Fiona, pełne boczne podparcia. */
 function design(
@@ -25,12 +84,15 @@ function design(
     drawers?: Partial<Drawers>;
     width?: number;
     doors?: boolean;
+    both?: boolean;
+    minShort?: number;
   } = {},
 ) {
   const raw = readFileSync(new URL('../../fixtures/projects/R1a-szafa-przesuwna-2s.json', import.meta.url), 'utf8');
   const src = decodeProjectJson(raw);
   if (!src.ok) throw new Error('R1a');
   const project: Project = src.project;
+  if (options.minShort) project.cuttingService.minPart.short = options.minShort;
   const unit = required(project.units[0]);
   const tier = required(required(unit.bodies[0]).tiers[0]);
   unit.dims.w = options.width ?? 1050;
@@ -62,6 +124,18 @@ function design(
       { kind: 'cell', id: 'n8' },
     ],
   };
+  const first = tier.interior.children[0];
+  if (options.both && first?.kind === 'cell' && first.insert?.kind === 'drawers') {
+    tier.interior.children[1] = {
+      kind: 'cell',
+      id: 'n8',
+      insert: {
+        ...first.insert,
+        id: 'n31',
+        items: first.insert.items.map((item, i) => ({ ...item, id: `n${32 + i}` })),
+      },
+    };
+  }
   return build(project, defaultCatalog);
 }
 

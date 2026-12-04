@@ -102,6 +102,14 @@ export function joinModules(
     const nearby: Obstacle[] = [];
     for (const layout of interiors.filter((l) => l.unitId === unitId)) {
       for (const d of layout.drawers) {
+        for (const part of d.metal?.profiles ?? []) {
+          const box = part.bounds;
+          nearby.push({
+            key: part.key,
+            box: { min: box.min, max: { ...box.max, z: box.max.z + d.nl } },
+            clearance: MODULE_HEAD_CLEARANCE,
+          });
+        }
         for (const key of [d.left, d.right, d.front, d.back, d.bottom]) movable.set(key, d.nl);
         for (const key of [d.left, d.right]) {
           const side = byKey.get(key);

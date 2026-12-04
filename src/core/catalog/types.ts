@@ -143,6 +143,7 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...itemShape, kind: z.literal('railSupport'), position: z.enum(['end', 'centre']) }),
   z.strictObject({ ...itemShape, kind: z.literal('slidingKit') }),
   z.strictObject({ ...itemShape, kind: z.literal('drawerMountingFixings'), unit: z.literal('kpl') }),
+  z.strictObject({ ...itemShape, kind: z.literal('drawerComponent') }),
   z.strictObject({
     ...itemShape,
     kind: z.literal('drawerRunnerPair'),
@@ -159,7 +160,7 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     ...itemShape,
     kind: z.literal('profile'),
-    role: z.enum(['handle', 'topRail', 'bottomRail', 'horizontalRail', 'divider']),
+    role: z.enum(['handle', 'topRail', 'bottomRail', 'horizontalRail', 'divider', 'drawerInnerFront']),
     stockLengths: z.array(z.int().positive()).min(1).exactOptional(),
   }),
 ]);
@@ -230,15 +231,40 @@ export const RailSystemSchema = z.strictObject({
 export type RailSystem = z.infer<typeof RailSystemSchema>;
 
 /** Dane z rysunku prowadnicy bocznej. Geometria połączeń drewnianej skrzynki jest decyzją projektu. */
-export const DrawerSystemDataSchema = z.strictObject({
+const drawerSystemBase = {
   ...metaShape,
-  sideClearance: mm,
-  sideTolerance: mm,
   profileHeight: mm,
   minRearClearance: mm,
   maxLoadKg: z.number().positive().max(200),
-  variants: z.array(z.strictObject({ nl: z.int().positive(), itemId: CatalogIdSchema })).min(1),
-});
+};
+const runnerVariant = { nl: z.int().positive(), itemId: CatalogIdSchema };
+export const DrawerSystemDataSchema = z.union([
+  z.strictObject({
+    ...drawerSystemBase,
+    metal: z.undefined().optional(),
+    sideClearance: mm,
+    sideTolerance: mm,
+    variants: z.array(z.strictObject(runnerVariant)).min(1),
+  }),
+  z.strictObject({
+    ...drawerSystemBase,
+    metal: z.strictObject({
+      heightClass: z.enum(['M', 'K']),
+      backHeight: mm,
+      minSlot: mm,
+      boardId: CatalogIdSchema,
+      backBracket: CatalogIdSchema,
+      frontBrackets: CatalogIdSchema,
+      frontProfile: CatalogIdSchema,
+      handle: CatalogIdSchema,
+      runnerScrew: CatalogIdSchema,
+      assemblyFixings: CatalogIdSchema,
+    }),
+    variants: z
+      .array(z.strictObject({ ...runnerVariant, sides: CatalogIdSchema, screwOffsets: z.array(mm).min(2) }))
+      .min(1),
+  }),
+]);
 export type DrawerSystemData = z.infer<typeof DrawerSystemDataSchema>;
 
 export interface DrawerDeriveInput {
@@ -267,10 +293,24 @@ export type DrawerDeriveResult =
       readonly endLimits: { readonly min: number; readonly max: number };
       readonly bottomWidth: number;
       readonly bottomDepth: number;
+      readonly metal?: {
+        readonly sides: string;
+        readonly frontLength: number;
+        readonly screwOffsets: readonly number[];
+      };
     }
   | {
       readonly ok: false;
-      readonly reason: 'unknownSystem' | 'dimensions' | 'height' | 'length' | 'depth' | 'width' | 'precision';
+      readonly reason:
+        | 'unknownSystem'
+        | 'dimensions'
+        | 'height'
+        | 'length'
+        | 'depth'
+        | 'width'
+        | 'precision'
+        | 'metalMaterials'
+        | 'metalWidth';
     };
 
 export type DeriveDrawerSystem = (input: DrawerDeriveInput, system: DrawerSystemData) => DrawerDeriveResult;
