@@ -7,15 +7,18 @@ test('zamawia cztery wpusty i pobiera karty z położeniem rowków oraz instrukc
   test.setTimeout(90000);
   await page.goto('/');
   await page.getByLabel('Wzorzec szafy').selectOption('r1a');
+  await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
   await page.getByRole('combobox', { name: 'Plecy', exact: true }).selectOption('groove');
   const inset = page.getByRole('spinbutton', { name: 'Od tylnej krawędzi do wpustu' });
   await inset.fill('12');
   await inset.press('Enter');
   await expect(page.getByText('Zapisano na tym urządzeniu', { exact: true })).toBeVisible();
   await page.reload();
+  await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Plecy', exact: true })).toHaveValue('groove');
   await expect(inset).toHaveValue('12');
   await page.getByRole('navigation', { name: 'Kroki' }).getByRole('button', { name: 'Eksport', exact: true }).click();
+  await page.getByText('Ustawienia hurtowni', { exact: true }).click();
   await page.getByRole('checkbox', { name: 'Hurtownia wykonuje wpusty pod plecy' }).check();
   await page.getByRole('button', { name: 'Zapisz profil' }).click();
   const [file] = await Promise.all([

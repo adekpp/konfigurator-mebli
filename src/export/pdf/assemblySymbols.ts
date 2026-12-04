@@ -1,4 +1,5 @@
 import type { CanvasElement, Content } from 'pdfmake/interfaces';
+import { type FasteningSymbol, fasteningGlyph } from '@/catalog/fasteningSymbols';
 import type { AssemblyTool } from '@/core/assembly/types';
 import { formatNumber } from '@/i18n/pl';
 import type { ManualHardware } from '../assemblyManualData';
@@ -36,6 +37,13 @@ export function assemblyIcon(symbol: keyof typeof paths, size: number): Content 
   };
 }
 
+function picture(symbol: FasteningSymbol): Content {
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="36" viewBox="0 0 80 36">${fasteningGlyph(symbol, ink, '#c2d4d0')}</svg>`,
+    width: 36,
+  };
+}
+
 export function hardwareGauge(item: ManualHardware): Content {
   if (item.kind === 'drawerRunnerPair')
     return { text: 'Para prowadnic. Sprawdź symbol i długość na opakowaniu.', fontSize: 8 };
@@ -59,13 +67,22 @@ export function hardwareGauge(item: ManualHardware): Content {
   const { diameter, length, kind } = item.gauge;
   const d = mmToPt(diameter);
   if (length === undefined) {
+    const bore = {
+      canvas: [
+        { type: 'ellipse' as const, x: d / 2 + 1, y: d / 2 + 1, r1: d / 2, r2: d / 2, lineColor: ink, lineWidth: 0.5 },
+      ],
+    };
     return {
       stack: [
-        {
-          canvas: [
-            { type: 'ellipse', x: d / 2 + 1, y: d / 2 + 1, r1: d / 2, r2: d / 2, lineColor: ink, lineWidth: 0.5 },
-          ],
-        },
+        kind === 'camBore' || kind === 'boltPilot'
+          ? {
+              columns: [
+                { width: d + 6, stack: [bore] },
+                { width: 43, stack: [picture(kind === 'camBore' ? 'camHousing' : 'camBolt')] },
+              ],
+              columnGap: 6,
+            }
+          : bore,
         {
           text: `${kind === 'camBore' ? 'Gniazdo mimośrodu' : kind === 'boltPilot' ? 'Otwór pod gwint trzpienia' : 'Przekrój'} Ø${formatNumber(diameter)} mm`,
           fontSize: 8,
@@ -121,7 +138,15 @@ export function hardwareGauge(item: ManualHardware): Content {
   ];
   return {
     stack: [
-      { canvas },
+      kind === 'confirmat'
+        ? {
+            columns: [
+              { width: l + 4, stack: [{ canvas }] },
+              { width: 36, stack: [picture('confirmat')] },
+            ],
+            columnGap: 4,
+          }
+        : { canvas },
       { text: `Ø${formatNumber(diameter)} × ${formatNumber(length)} mm`, fontSize: 8, margin: [0, 2, 0, 0] },
     ],
   };

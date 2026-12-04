@@ -17,7 +17,7 @@ interface CameraView {
 }
 
 const directions = {
-  iso: [0.85, 0.46, 1.12],
+  iso: [0.78, 0.43, 1.12],
   front: [0, 0, 1],
   side: [1, 0, 0],
 } as const;
@@ -67,7 +67,7 @@ export function CameraRig({ bounds, view, focus }: CameraRigProps) {
     const tanV = Math.tan(MathUtils.degToRad(camera.fov) / 2);
     const tanH = tanV * Math.max(0.1, size.width / Math.max(1, size.height));
     const radius = Math.max(0.1, half.length());
-    const distance = extent(direction) + 1.16 * Math.max(0.1, extent(right) / tanH, extent(up) / tanV);
+    const distance = extent(direction) + 1.1 * Math.max(0.1, extent(right) / tanH, extent(up) / tanV);
     camera.position.copy(target).addScaledVector(direction, distance);
     const near = Math.max(0.01, fullRadius * 0.01);
     camera.near = focusId === undefined ? near : Math.min(near, distance * 0.1);
@@ -98,23 +98,83 @@ export function CameraRig({ bounds, view, focus }: CameraRigProps) {
   return null;
 }
 
-export function StudioLight() {
+const shadowVertex = `
+varying vec2 floorPosition;
+void main() {
+  floorPosition = position.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+
+const shadowFragment = `
+varying vec2 floorPosition;
+uniform vec2 halfFootprint;
+uniform float spread;
+void main() {
+  vec2 edge = abs(floorPosition) - halfFootprint;
+  float distanceToBase = length(max(edge, 0.0)) + min(max(edge.x, edge.y), 0.0);
+  float ambient = 1.0 - smoothstep(-0.02, spread, distanceToBase);
+  float contact = 1.0 - smoothstep(-0.01, spread * 0.27, distanceToBase);
+  gl_FragColor = vec4(0.17, 0.15, 0.12, ambient * 0.19 + contact * 0.14);
+}`;
+
+// Cień na jednej płaszczyźnie opiera się na obrysie mebla. Podgląd nie wymaga dodatkowego przebiegu renderera.
+function StudioFloor({ bounds: { min, max } }: { bounds: Box3 }) {
+  const width = (max.x - min.x) * MM_TO_METRES;
+  const depth = (max.z - min.z) * MM_TO_METRES;
+  const spread = Math.max(0.13, Math.min(0.42, depth * 0.35));
+  const uniforms = useMemo(
+    () => ({ halfFootprint: { value: [width / 2, depth / 2] }, spread: { value: spread } }),
+    [width, depth, spread],
+  );
+  return (
+    <mesh
+      position={[
+        (min.x + max.x) * MM_TO_METRES * 0.5,
+        (min.y - 1) * MM_TO_METRES,
+        (min.z + max.z) * MM_TO_METRES * 0.5,
+      ]}
+      rotation={[-Math.PI / 2, 0, 0]}
+    >
+      <planeGeometry args={[width + spread * 2, depth + spread * 2]} />
+      <shaderMaterial
+        transparent
+        depthWrite={false}
+        vertexShader={shadowVertex}
+        fragmentShader={shadowFragment}
+        uniforms={uniforms}
+      />
+    </mesh>
+  );
+}
+
+export function StudioLight({ bounds }: { bounds: Box3 }) {
   const { gl, scene, invalidate } = useThree();
   useLayoutEffect(() => {
     const environment = new RoomEnvironment();
     const pmrem = new PMREMGenerator(gl);
     const original = scene.environment;
+    const originalIntensity = scene.environmentIntensity;
     const target = pmrem.fromScene(environment, 0.04);
     scene.environment = target.texture;
+    scene.environmentIntensity = 0.72;
     environment.dispose();
     pmrem.dispose();
     invalidate();
     return () => {
-      if (scene.environment === target.texture) scene.environment = original;
+      if (scene.environment === target.texture) {
+        scene.environment = original;
+        scene.environmentIntensity = originalIntensity;
+      }
       target.dispose();
     };
   }, [gl, scene, invalidate]);
-  return <hemisphereLight args={['#fff9ef', '#85867e', 0.55]} />;
+  return (
+    <>
+      <hemisphereLight args={['#f5f8ff', '#908274', 0.58]} />
+      <directionalLight position={[-3, 5, 4]} color="#fff4e3" intensity={1.18} />
+      <StudioFloor bounds={bounds} />
+    </>
+  );
 }
 
 export interface LeafAction {

@@ -57,6 +57,7 @@ test('pobiera zamówienie i listę cięć dla obu szaf oraz blokuje dokumenty po
   expect(strFromU8(strings)).toContain('SZ1');
   expect(strFromU8(strings)).toContain('SZ2');
   expect(strFromU8(workbook)).toContain('Rozkrój 1D');
+  await page.getByText('Ustawienia hurtowni', { exact: true }).click();
   await page.getByLabel('Krótszy bok').fill('110');
   await page.getByRole('button', { name: 'Zapisz profil' }).click();
   await expect(csvButton).toBeDisabled();

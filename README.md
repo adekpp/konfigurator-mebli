@@ -20,6 +20,11 @@ R5 to otwarty regał, R6 komoda z czterema szufladami, a R7 szafka RTV z otwart�
 Możesz zmienić wymiary, układ wnętrza, fronty i materiały. Projekt zapisuje się automatycznie w przeglądarce.
 [Ręczne obliczenia dla wzorców](docs/fixtures/README.md)
 
+Po wybraniu wzorca podaj wymiary i kliknij **Urządź wnętrze**. Wybierz komorę na rysunku, żeby dodać wyposażenie,
+następnie **Wybierz wygląd**, żeby dopasować osobno dekor korpusu i frontów w podglądzie 3D.
+Przycisk **Sprawdź projekt** pokazuje problemy i dostępne poprawki. Parametry złączy, pleców i sposobu składania
+znajdziesz w sekcji **Ustawienia konstrukcji i montażu**.
+
 W kroku „Wymiary i korpus” wybierz **Dodaj nadstawkę** i podaj jej wysokość. Dla szafy 2200 mm i nadstawki 400 mm
 możesz zachować 2200 mm łącznie albo powiększyć szafę do 2600 mm. W kroku „Wnętrze” kliknij komorę u góry lub na dole
 tego samego rysunku. Przycisk **Usuń nadstawkę** znajdziesz obok przycisku dodawania. **Cofnij** przywraca ją razem z wyposażeniem.
@@ -42,6 +47,9 @@ kontrolnego (50 mm) i podziałkę (100 mm).
 Przycisk „Pobierz paczkę ZIP” w kroku „Eksport” zbiera dokumenty dla wszystkich mebli w projekcie.
 Zacznij od `00_PRZECZYTAJ_MNIE.txt`. Wskazuje, które pliki przekazać hurtowni, a które zabrać do warsztatu,
 oraz wymienia dane wymagające potwierdzenia. W `07_projekt/` znajdziesz podgląd PNG i plik do ponownej edycji.
+W zestawieniu `formatki.xlsx` płyty na fronty są w osobnych arkuszach. Możesz także pobrać osobno
+listę korpusu z wnętrzem lub listę płyt na fronty. Jeśli wykonawca drzwi dostarcza wypełnienia,
+pomiń je przy zamawianiu płyt. Dla Gemini 18 uzgodnij wykonanie gniazd pod dolne wózki.
 
 W tym samym kroku przycisk „Pobierz instrukcję montażu PDF” przygotowuje instrukcję A4 z wykazem części,
 okuć i narzędzi oraz ilustracją każdej czynności. Instrukcja trafia też do folderu `06_montaz/` w ZIP.

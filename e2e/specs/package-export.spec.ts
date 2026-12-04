@@ -69,6 +69,9 @@ test('pobiera paczkę z rzutami dwóch różnych szaf i plikami dla wykonawców 
   ]) {
     expect(unzipSync(contents(xlsx))['xl/workbook.xml']).toBeTruthy();
   }
+  const tabs = unzipSync(contents('01_hurtownia_plyt/formatki.xlsx'))['xl/workbook.xml'];
+  expect(tabs && strFromU8(tabs)).toContain('name="Korpus');
+  expect(tabs && strFromU8(tabs)).toContain('name="Fronty');
   expect(strFromU8(contents('02_drzwi_przesuwne/a_zamowienie_na_wymiar.csv'))).toContain('SZ1');
   expect(strFromU8(contents('03_szklarz/lustra.csv'))).toContain('Szerokość');
   expect(strFromU8(contents('04_okucia/lista_okuc.csv'))).toContain('wkret-konfirmat-7x50');
@@ -115,6 +118,7 @@ test('pobiera paczkę z rzutami dwóch różnych szaf i plikami dla wykonawców 
   expect(Math.min(...regions)).toBeGreaterThan(10_000);
   expect(regions[0]).not.toBe(regions[1]);
 
+  await page.getByText('Ustawienia hurtowni', { exact: true }).click();
   await page.getByLabel('Krótszy bok').fill('110');
   await page.getByRole('button', { name: 'Zapisz profil' }).click();
   await expect(button).toBeDisabled();

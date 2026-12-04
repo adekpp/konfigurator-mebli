@@ -1,28 +1,40 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Catalog } from '@/core/catalog/types';
-import type { Diagnostic, Panel } from '@/core/engine/types';
+import type { BuildResult } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { universalCsv } from '@/core/outputs/exporters/universalCsv';
-import type { CutListRow } from '@/core/outputs/types';
+import { boardOrderRows } from '@/export/boardOrder';
 import { cutListWorkbookSheets } from '@/export/cutListXlsx';
 import { createLabelsPdf } from '@/export/exportWorkerClient';
 import { writeWorkbookInWorker } from '@/export/xlsxWorkerClient';
 import { cutListCopy as copy } from '@/i18n/cutList';
 import { Button } from '@/ui/components/ui/button';
+import { fieldClass } from '@/ui/forms/NumberField';
 import { download } from './download';
 
 interface CutListExportProps {
-  readonly rows: readonly CutListRow[];
-  readonly panels: readonly Panel[];
+  readonly design: BuildResult;
   readonly project: Project;
   readonly catalog: Catalog;
-  readonly diagnostics: readonly Diagnostic[];
 }
 
-export function CutListExport({ rows, panels, project, catalog, diagnostics }: CutListExportProps) {
+const SCOPE_LABELS = {
+  all: 'Wszystkie formatki',
+  carcass: 'Korpus i wnętrze',
+  fronts: 'Płyty na fronty',
+};
+
+const FILE_SUFFIX = { all: '', carcass: '-korpus', fronts: '-fronty' };
+
+export function CutListExport({ design, project, catalog }: CutListExportProps) {
   const [busy, setBusy] = useState<'xlsx' | 'labels' | null>(null);
   const [failed, setFailed] = useState(false);
-  const blocked = diagnostics.some(({ severity }) => severity === 'error');
+  const [scope, setScope] = useState<keyof typeof SCOPE_LABELS>('all');
+  const orders = useMemo(() => boardOrderRows(project, design, catalog), [project, design, catalog]);
+  const canSplit = orders.fronts.length > 0;
+  const scopeToExport = canSplit ? scope : 'all';
+  const rows = orders[scopeToExport];
+  const blocked = design.diagnostics.some(({ severity }) => severity === 'error');
   const unavailable = !rows.length || blocked;
 
   async function exportFile(format: 'csv' | 'xlsx' | 'labels') {
@@ -34,15 +46,15 @@ export function CutListExport({ rows, panels, project, catalog, diagnostics }: C
     try {
       if (format !== 'csv') setBusy(format);
       if (format === 'labels') {
-        const pdf = await createLabelsPdf(rows, panels, catalog, date);
-        download(new Blob([pdf], { type: 'application/pdf' }), 'etykiety.pdf');
+        const pdf = await createLabelsPdf(rows, design.panels, catalog, date);
+        download(new Blob([pdf], { type: 'application/pdf' }), `etykiety${FILE_SUFFIX[scopeToExport]}.pdf`);
         return;
       }
       const blob =
         format === 'csv'
           ? new Blob([universalCsv(input)], { type: 'text/csv;charset=utf-8' })
           : await writeWorkbookInWorker(cutListWorkbookSheets(input));
-      download(blob, `lista-formatek-${exportedAt.slice(0, 10)}.${format}`);
+      download(blob, `lista-formatek${FILE_SUFFIX[scopeToExport]}-${exportedAt.slice(0, 10)}.${format}`);
     } catch {
       setFailed(true);
     } finally {
@@ -53,6 +65,25 @@ export function CutListExport({ rows, panels, project, catalog, diagnostics }: C
   return (
     <section className="grid gap-3" aria-label={copy.exportHeading} aria-busy={Boolean(busy)}>
       <h3 className="font-medium text-sm">{copy.exportHeading}</h3>
+      {canSplit && (
+        <label className="grid gap-1 text-sm">
+          Zakres zamówienia płyt
+          <select
+            className={fieldClass}
+            value={scopeToExport}
+            onChange={(event) => {
+              const { value } = event.currentTarget;
+              if (value === 'all' || value === 'carcass' || value === 'fronts') setScope(value);
+            }}
+          >
+            {Object.entries(SCOPE_LABELS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" size="sm" disabled={unavailable || Boolean(busy)} onClick={() => void exportFile('csv')}>
           {copy.downloadCsv}

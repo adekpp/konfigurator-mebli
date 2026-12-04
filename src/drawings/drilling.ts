@@ -21,6 +21,7 @@ export interface DrillingCard {
   materialName: string;
   grain: boolean;
   grooves?: readonly PanelGroove[];
+  workshopNote?: string;
   reference: string;
   edges: Record<PanelEdge, { id: string; name: string } | null>;
   pattern: DrillingPattern;
@@ -89,6 +90,11 @@ export function drillingDocuments(
   const cards: DrillingCard[] = [];
   const patterns = new Map<string, DrillingPattern>();
   const ids = new Map<string, string>();
+  const geminiFillings = new Set(
+    build.sliding
+      .filter(({ systemId }) => systemId === 'sevroll-gemini-18' || systemId === 'sevroll-gemini-18-oaza')
+      .flatMap(({ leaves }) => leaves.flatMap(({ fillings }) => fillings.map(({ key }) => key))),
+  );
   for (const panel of build.panels) {
     const { l, w, t } = panel;
     const label = build.partLabels[panel.key] ?? panel.key;
@@ -116,6 +122,9 @@ export function drillingDocuments(
       grain: panel.grain ?? board?.grain ?? false,
       edges: cardEdges(panel, catalog),
       ...(panel.grooves && { grooves: panel.grooves }),
+      ...(geminiFillings.has(panel.key) && {
+        workshopNote: 'Zlecenie podaje wymiary płyty. Gniazda pod dolne wózki przygotuj według instrukcji Gemini 18.',
+      }),
       pattern,
     });
   }

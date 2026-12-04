@@ -7,11 +7,13 @@ test('zamawia mimośrody, trzpienie i kołki oraz pobiera odpowiadające im inst
   test.setTimeout(90000);
   await page.goto('/');
   await page.getByLabel('Wzorzec szafy').selectOption('r1a');
+  await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
   const select = page.getByRole('combobox', { name: 'Złącza korpusu' });
   await select.selectOption('minifix-15-m200');
   await page.getByRole('combobox', { name: 'Plecy', exact: true }).selectOption('groove');
   await expect(page.getByText('Zapisano na tym urządzeniu', { exact: true })).toBeVisible();
   await page.reload();
+  await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
   await expect(select).toHaveValue('minifix-15-m200');
   await page.getByRole('navigation', { name: 'Kroki' }).getByRole('button', { name: 'Eksport', exact: true }).click();
   const [file] = await Promise.all([

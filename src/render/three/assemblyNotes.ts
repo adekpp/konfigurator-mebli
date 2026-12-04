@@ -1,3 +1,4 @@
+import { type FasteningSymbol, fasteningGlyph } from '@/catalog/fasteningSymbols';
 import type { AssemblyStep } from '@/core/assembly/types';
 import type { Panel } from '@/core/engine/types';
 import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
@@ -32,9 +33,18 @@ export function arrow(svg: string[], from: Point, to: Point) {
   );
 }
 
-export function target(svg: string[], point: Point, radius: number) {
-  const circle = `<circle cx="${n(point.x)}" cy="${n(point.y)}" r="${radius}" fill="none"`;
-  svg.push(`${circle} stroke="#ffffff" stroke-width="9"/>`, `${circle} stroke="#993d1c" stroke-width="5"/>`);
+export function target(svg: string[], point: Point, r: number, symbol?: FasteningSymbol, hidden = false) {
+  const { x, y } = point;
+  const shape =
+    symbol === 'woodDowel'
+      ? `<rect x="${n(x - r)}" y="${n(y - r)}" width="${2 * r}" height="${2 * r}"`
+      : symbol === 'camBolt'
+        ? `<path d="M${n(x)} ${n(y - r)}L${n(x + r)} ${n(y)}L${n(x)} ${n(y + r)}L${n(x - r)} ${n(y)}Z"`
+        : `<circle cx="${n(x)}" cy="${n(y)}" r="${r}"`;
+  svg.push(
+    `${shape} fill="${hidden ? 'none' : '#ffffff'}" stroke="#193b39" stroke-width="4"${hidden ? ' stroke-dasharray="6 4"' : ''}/>`,
+    ...(symbol === 'camHousing' ? [`<circle cx="${n(x)}" cy="${n(y)}" r="3.5" fill="#193b39"/>`] : []),
+  );
 }
 
 function label(x: number, y: number, text: string, size: number, bold = false, right = false) {
@@ -54,6 +64,26 @@ export function legend(svg: string[], ctx: CanvasRenderingContext2D, left: strin
     label(65, baseline, left, leftSize, true),
     label(width - 65, baseline, right, rightSize, false, true),
   );
+}
+
+const fittingLabels: Record<FasteningSymbol, string> = {
+  confirmat: 'Konfirmat',
+  camHousing: 'Mimośród',
+  camBolt: 'Trzpień M200',
+  woodDowel: 'Kołek',
+};
+
+/** Czytelne sylwetki dokręcanych okuć, poza obwiednią rysunku montażowego. */
+export function fittingsGuide(svg: string[], y: number, fittings: readonly { symbol: FasteningSymbol; qty: number }[]) {
+  for (const [index, { symbol, qty }] of fittings.entries()) {
+    const x = 65 + index * 480;
+    svg.push(
+      `<rect x="${x}" y="${y}" width="456" height="112" rx="14" fill="#f3f6f3" stroke="#b3c5bf" stroke-width="2"/>`,
+      `<g transform="translate(${x + 19},${y + 27}) scale(1.55)">${fasteningGlyph(symbol, '#294c42', '#c2d4d0')}</g>`,
+      label(x + 155, y + 66, `${qty} × ${fittingLabels[symbol]}`, 29, true),
+    );
+    target(svg, { x: x + 421, y: y + 54 }, 12, symbol);
+  }
 }
 export function checkAnnotations(
   svg: string[],

@@ -58,6 +58,7 @@ test('zmienia osadzenie i zawiasy R3, zleca puszki hurtowni i pobiera paczkę z 
   await page.getByRole('combobox', { name: 'Element modelu' }).selectOption({ label: 'SZ1-DU1' });
   await page.getByRole('button', { name: 'Otwórz / zamknij skrzydło' }).click();
   await steps.getByRole('button', { name: 'Eksport', exact: true }).click();
+  await page.getByText('Ustawienia hurtowni', { exact: true }).click();
   await page.getByLabel('Hurtownia wierci puszki zawiasów Ø35').check();
   await page.getByRole('button', { name: 'Zapisz profil' }).click();
   await expect(page.getByRole('button', { name: 'Pobierz paczkę ZIP' })).toBeEnabled();

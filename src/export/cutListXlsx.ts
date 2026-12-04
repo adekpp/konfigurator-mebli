@@ -45,17 +45,17 @@ function summaryRow(row: readonly CutListCell[]): WorkbookCell[] {
   ];
 }
 
-export function cutListWorkbookSheets(input: CutListExportInput): WorkbookSheet[] {
+export function cutListWorkbookSheets(input: CutListExportInput, prefix = ''): WorkbookSheet[] {
   const used = new Set<string>();
   const intro = cutListIntroduction(input).map(summaryRow);
   return cutListTables(input).map((table) => ({
-    sheet: sheetName(table.name, used),
+    sheet: sheetName(prefix + table.name, used),
     columns: COLUMN_WIDTHS.map((width) => ({ width })),
     orientation: 'landscape',
     data: [
       ...intro,
       [],
-      [heading(table.name, COLUMN_WIDTHS.length, true)],
+      [heading(prefix + table.name, COLUMN_WIDTHS.length, true)],
       table.header.map((value) => ({ value, fontWeight: 'bold' as const })),
       ...table.rows.map((row) => row.map(dataCell)),
       [],

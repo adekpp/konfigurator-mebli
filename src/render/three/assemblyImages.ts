@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
+import { type FasteningSymbol, fasteningSymbol } from '@/catalog/fasteningSymbols';
 import type { AssemblyCamera, AssemblyStep } from '@/core/assembly/types';
 import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult, HardwarePlacement, Panel } from '@/core/engine/types';
@@ -6,7 +7,7 @@ import { dirOf } from '@/core/geometry/axis6';
 import { faceNormalWorld, toWorld } from '@/core/geometry/panelFrame';
 import { add, scale, type Vec3 } from '@/core/geometry/vec';
 import type { SceneBox } from '@/render/scene/buildSceneModel';
-import { arrow, checkAnnotations, legend, target } from './assemblyNotes';
+import { arrow, checkAnnotations, fittingsGuide, legend, target } from './assemblyNotes';
 import { drawAssemblyView, type Frame } from './assemblyProjection';
 import { assemblyBoxes, visibleParts } from './assemblyScene';
 import { FurnitureBuilder } from './FurnitureBuilder';
@@ -61,6 +62,16 @@ function update(builder: FurnitureBuilder, boxes: SceneBox[]) {
   builder.update({ panels: boxes, profiles: [], leaves: [] });
 }
 
+function picturedFittings(step: AssemblyStep, catalog: Catalog) {
+  const items = new Map<string, { symbol: FasteningSymbol; qty: number }>();
+  for (const { itemId, qty } of step.hardware) {
+    const item = catalog.item(itemId);
+    const symbol = item && fasteningSymbol(item.kind === 'fastener' ? item.fastener : item.kind);
+    if (symbol) items.set(itemId, { symbol, qty });
+  }
+  return items;
+}
+
 async function stepFrame(
   ctx: CanvasRenderingContext2D,
   builder: FurnitureBuilder,
@@ -69,6 +80,7 @@ async function stepFrame(
   fitted: Set<string>,
   design: Pick<BuildResult, 'panels' | 'partLabels'>,
   contact: readonly HardwarePlacement[],
+  catalog: Catalog,
   yieldToUI: () => void | Promise<void>,
 ) {
   const svg: string[] = [];
@@ -78,6 +90,7 @@ async function stepFrame(
   let caption = POSES[camera.pose];
   if (camera.view === 'rear') caption = 'Korpus pionowo · widok od tyłu';
   let marks: Vec3[] = [];
+  const symbols = new Map<Vec3, FasteningSymbol>();
   let detailFocus: Vec3[] | undefined;
   let hint = '';
   const offsets = new Map(camera.explode.map((op) => [op.key, scale(dirOf(op.dir), op.dist)]));
@@ -93,7 +106,12 @@ async function stepFrame(
       boxes = boxes.filter((box) => box.partKey === sample.key);
       const isEdge = face !== 'A' && face !== 'B';
       axes = loosePanelView(sample, faceNormalWorld(sample.placement.axes, face), isEdge);
-      marks = holes.filter((hole) => hole.face === face).map((hole) => toWorld(sample.placement, hole));
+      for (const hole of holes.filter((h) => h.face === face)) {
+        const point = toWorld(sample.placement, hole);
+        const symbol = fasteningSymbol(hole.purpose);
+        if (symbol) symbols.set(point, symbol);
+        marks.push(point);
+      }
       caption = `${design.partLabels[sample.key]} · ${isEdge ? 'krawędź' : 'lico'} ${face}`;
       hint = 'Punkty według karty wierceń';
     }
@@ -260,11 +278,14 @@ async function stepFrame(
     legend(svg, ctx, POSES[before], POSES[camera.pose]);
     return svg;
   }
+  const fittings = picturedFittings(step, catalog);
+  const guideY = HEIGHT - 220;
+  const projection = fittings.size ? { ...FRAME, h: guideY - FRAME.y - 12 } : FRAME;
   const project = await drawAssemblyView(
     ctx,
     builder.group,
     shifted,
-    FRAME,
+    projection,
     axes.direction,
     axes.up,
     marked,
@@ -273,11 +294,48 @@ async function stepFrame(
     step.action === 'fix' ? marks : detailFocus,
   );
   // Przy gęstych połączeniach sąsiednie oznaczenia dzielą jeden znacznik ekranowy.
-  const projected: { x: number; y: number }[] = [];
-  for (const point of marks.map(project)) {
-    if (projected.some((other) => Math.hypot(other.x - point.x, other.y - point.y) < 15)) continue;
-    target(svg, point, step.titleKey === 'assembly.frameGuides' ? 34 : drilling && marks.length > 10 ? 7 : 12);
-    projected.push(point);
+  const placement = new Map(contact.map((fact) => [fact.position, fact]));
+  const markerSvg: string[] = [];
+  const projected: { x: number; y: number; symbol: FasteningSymbol | undefined }[] = [];
+  let hidden = 0;
+  for (const world of marks) {
+    const fact = placement.get(world);
+    const symbol = symbols.get(world) ?? (fact && fittings.get(fact.itemId)?.symbol);
+    let position = world;
+    let behind = false;
+    if (fact && symbol) {
+      const onPart = fact.assembly.parts[symbol === 'camHousing' ? 1 : 0];
+      const panel = design.panels.find((part) => part.key === onPart);
+      const hole = panel?.machining.find((h) => {
+        if (h.purpose !== symbol) return false;
+        const p = toWorld(panel.placement, h);
+        return Math.hypot(p.x - world.x, p.y - world.y, p.z - world.z) < 0.3;
+      });
+      if (panel && hole && axes.direction.dot(vector(faceNormalWorld(panel.placement.axes, hole.face))) <= 0.01) {
+        behind = true;
+      }
+      const delta = onPart && offsets.get(onPart);
+      if (delta) position = add(world, delta);
+    }
+    const point = project(position);
+    if (projected.some((other) => other.symbol === symbol && Math.hypot(other.x - point.x, other.y - point.y) < 15))
+      continue;
+    if (
+      point.x < projection.x ||
+      point.x > projection.x + projection.w ||
+      point.y < projection.y ||
+      point.y > projection.y + projection.h
+    )
+      continue;
+    target(
+      markerSvg,
+      point,
+      step.titleKey === 'assembly.frameGuides' ? 30 : marks.length > 10 ? 9 : 13,
+      symbol,
+      behind,
+    );
+    projected.push({ ...point, symbol });
+    if (behind) hidden++;
   }
   const hangingPane =
     step.action === 'hang' ? boxes.find((b) => fresh.has(b.partKey) && /-WP(?::|$)/.test(b.partKey)) : undefined;
@@ -303,6 +361,9 @@ async function stepFrame(
       .slice(0, 3)
       .join(' · ');
   if (!hint && projected.length) hint = 'Zaznaczono miejsca mocowania';
+  if (hidden) hint = 'Przerywany kontur · po drugiej stronie';
+  svg.push(...markerSvg);
+  if (fittings.size) fittingsGuide(svg, guideY, [...fittings.values()]);
   legend(svg, ctx, caption, hint);
   return svg;
 }
@@ -415,6 +476,7 @@ export async function renderAssemblyImages(
         keys,
         { panels: panels.get(step.unitId) ?? [], partLabels: design.partLabels },
         contact,
+        catalog,
         yieldToUI,
       );
       overlays[step.id] =

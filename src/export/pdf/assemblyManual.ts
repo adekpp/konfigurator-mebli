@@ -167,7 +167,7 @@ function stepPage(
   hardware: Map<string, AssemblyManualData['hardware'][number]>,
   units: Map<string, string>,
 ): Content[] {
-  const stepLabel = `${units.get(step.unitId) ?? step.unitId}   ·   Krok ${number} z ${data.steps.length}   ·   ${step.phase}`;
+  const stepLabel = `Krok ${number} z ${data.steps.length}`;
   const added = step.parts.filter((p) => p.state === 'new').map((p) => labels.get(p.key) ?? p.key);
   const addedLabels = new Set(added);
   const context =
@@ -182,7 +182,13 @@ function stepPage(
   const long = parts.length > 2 || step.instruction.length > 260 || fittings.length > 3;
   const printed = parts.slice(0, 5);
   const content: Content[] = [
-    { text: stepLabel, bold: true, color: teal, margin: [0, 0, 0, 5] },
+    {
+      columns: [
+        { text: stepLabel, bold: true, color: teal, fontSize: 12 },
+        { text: units.get(step.unitId) ?? step.unitId, alignment: 'right', bold: true, color: muted },
+      ],
+      margin: [0, 0, 0, 6],
+    },
     heading(step.title),
     illustration(image, svg, long ? 433 : 493),
     { text: step.instruction, fontSize: 12, margin: [0, 0, 0, 5] },
@@ -201,7 +207,12 @@ function stepPage(
   }
   if (parts.length > printed.length)
     content.push({ text: 'Dalsze etykiety na następnej stronie.', fontSize: 8, color: muted });
-  if (fittings.length) content.push({ text: `Okucia   ${fittings.join(' · ')}`, margin: [0, 4, 0, 1] });
+  if (fittings.length)
+    content.push({
+      text: [{ text: 'Okucia  ', bold: true }, fittings.join('  ·  ')],
+      fontSize: 10,
+      margin: [0, 5, 0, 1],
+    });
   if (step.tools.length)
     content.push({
       text: `Narzędzia   ${step.tools.map((t) => TOOL_NAMES[t]).join(' · ')}`,
@@ -290,12 +301,12 @@ export function createAssemblyManualPdf(
     page([
       heading('Wykaz okuć'),
       {
-        text: 'Wydrukuj A4 w skali 100% (rzeczywisty rozmiar) i zmierz odcinek kontrolny. Przyłóż łącznik do rysunku, aby porównać katalogową długość i średnicę trzpienia. Kształt końców i gwint pokazano schematycznie. Podpórkę porównaj przekrojem.',
+        text: 'Wydrukuj A4 w skali 100% i zmierz odcinek kontrolny. Porównaj okucie z wymiarem 1:1, a podpórkę z jej przekrojem. Obok wymiarów niektórych okuć są powiększone rysunki pokazujące ich wygląd.',
         color: muted,
       },
       gaugeReference(),
       table(
-        ['Nazwa i kod', 'Ilość', 'Wymiary kontrolne 1:1'],
+        ['Nazwa i kod', 'Ilość', 'Wymiary 1:1 i wygląd'],
         data.hardware.map((h) => [
           {
             stack: [

@@ -34,18 +34,20 @@ export async function createProjectPackage(
   const layouts = cachedLayouts ?? (await computeNesting(design.cutList, catalog, project.cuttingService));
   const doors = slidingDoorDocuments(project, design, catalog);
   const exportedAt = creationDate.toISOString();
-  const plan = preparePackagePlan({ project, design, catalog, doors, layouts, exportedAt });
+  const { boards, ...plan } = preparePackagePlan({ project, design, catalog, doors, layouts, exportedAt });
   const manual = plan.binaries.includes('assemblyManualPdf') ? await prepareManual() : undefined;
   const assets: Partial<Record<PackageAsset, Uint8Array<ArrayBuffer>>> = { previewPng };
   const workbooks = new Map<PackageAsset, WorkbookSheet[]>();
   const cutList = {
-    rows: design.cutList,
     catalog,
     profile: project.cuttingService,
     projectName: project.name,
     exportedAt,
   };
-  if (plan.binaries.includes('cutListXlsx')) workbooks.set('cutListXlsx', cutListWorkbookSheets(cutList));
+  workbooks.set('cutListXlsx', [
+    ...cutListWorkbookSheets({ ...cutList, rows: boards.carcass }, boards.fronts.length ? 'Korpus - ' : ''),
+    ...cutListWorkbookSheets({ ...cutList, rows: boards.fronts }, 'Fronty - '),
+  ]);
   if (plan.binaries.includes('doorCutsXlsx')) workbooks.set('doorCutsXlsx', slidingDoorCutSheets(doors));
   if (plan.binaries.includes('hardwareXlsx'))
     workbooks.set('hardwareXlsx', [hardwareListWorkbookSheet(design.bom, catalog)]);

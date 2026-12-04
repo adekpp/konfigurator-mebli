@@ -33,8 +33,9 @@ test('pobiera karty i szablony wybranej formatki oraz blokuje eksport po błędz
   await parts.selectOption({ label: 'SZ1-SK1-WP · Wypełnienie skrzydła' });
   await expect(cards).toBeEnabled();
   await expect(templates).toBeDisabled();
-  await expect(section).toContainText('nie wymagają samodzielnego wiercenia');
+  await expect(section).toContainText('Sevroll Gemini 18 wymaga gniazd pod dolne wózki');
   await parts.selectOption('');
+  await page.getByText('Ustawienia hurtowni', { exact: true }).click();
   await page.getByLabel('Krótszy bok').fill('110');
   await page.getByRole('button', { name: 'Zapisz profil' }).click();
   await expect(cards).toBeDisabled();

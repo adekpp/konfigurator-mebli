@@ -44,6 +44,7 @@ interface InspectorPanelProps {
   onHighlightDiagnostic: (diagnostic: Diagnostic | null) => void;
   onShowDiagnostic: (diagnostic: Diagnostic) => void;
   onEditMaterial: () => void;
+  onGoToStep: (step: StepKey) => void;
   panel: Panel | undefined;
   selection: EditorSelection | null;
   onSelect: (selection: EditorSelection | null) => void;
@@ -63,6 +64,7 @@ export function InspectorPanel({
   onHighlightDiagnostic,
   onShowDiagnostic,
   onEditMaterial,
+  onGoToStep,
   panel,
   selection,
   onSelect,
@@ -78,13 +80,16 @@ export function InspectorPanel({
       : undefined;
   const materialUnit = panelUnit ?? unit;
   const preset = (Object.keys(presets) as PresetKey[]).find((key) => presets[key].id === project.id) ?? '';
+  const orderBlocked = design.diagnostics.some((issue) => issue.severity === 'error');
   return (
     <aside
       id="project-inspector"
       aria-label={pl.shell.inspectorHeading}
       className="min-h-0 border-t bg-card p-4 lg:overflow-y-auto lg:border-t-0 lg:border-l"
     >
-      <h2 className="mb-4 font-semibold text-base tracking-tight">{pl.steps[step]}</h2>
+      <h2 className="mb-4 font-semibold text-base tracking-tight">
+        {step === 'export' ? 'Zamówienie i montaż' : pl.steps[step]}
+      </h2>
       {step === 'niche' && unit?.niche && (
         <Suspense fallback={<p>Wczytywanie pomiarów…</p>}>
           <NicheForm
@@ -123,7 +128,7 @@ export function InspectorPanel({
               unit={unit}
               catalog={catalog}
               ceilingH={project.room?.ceilingH ?? null}
-              assemblyIssue={design.assemblyPlan.blockers.find((b) => b.unitId === unit.id)?.message}
+              assemblyIssue={design.assemblyPlan.blockers.find((b) => b.unitId === unit.id)}
               dispatch={dispatch}
             >
               {activeModule && (
@@ -137,17 +142,36 @@ export function InspectorPanel({
               )}
             </DimensionsForm>
           )}
+          {unit && (
+            <Button className="w-full" type="button" onClick={() => onGoToStep('interior')}>
+              Urządź wnętrze
+            </Button>
+          )}
         </div>
       )}
       {step === 'interior' && (
-        <InteriorActions
-          project={project}
-          design={design}
-          catalog={catalog}
-          selection={selection}
-          dispatch={dispatch}
-          onSelect={onSelect}
-        />
+        <div className="grid gap-4">
+          <InteriorActions
+            project={project}
+            design={design}
+            catalog={catalog}
+            selection={selection}
+            dispatch={dispatch}
+            onSelect={onSelect}
+          />
+          {unit && (
+            <div className="grid gap-2">
+              {(unit.type === 'wardrobe' || unit.type === 'builtIn') && (
+                <Button type="button" variant="outline" onClick={() => onGoToStep('slidingDoors')}>
+                  Ustaw drzwi przesuwne
+                </Button>
+              )}
+              <Button type="button" onClick={() => onGoToStep('materials')}>
+                Wybierz wygląd
+              </Button>
+            </div>
+          )}
+        </div>
       )}
       {step === 'slidingDoors' &&
         (activeModule ? (
@@ -173,6 +197,11 @@ export function InspectorPanel({
         ) : (
           <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>
         ))}
+      {step === 'slidingDoors' && unit && (
+        <Button className="mt-4 w-full" type="button" onClick={() => onGoToStep('materials')}>
+          Wybierz wygląd
+        </Button>
+      )}
       {step === 'summary' && (
         <div className="grid gap-3 text-sm">
           <p>{countOf(design.panels.length, pl.units.panels)}</p>
@@ -184,10 +213,26 @@ export function InspectorPanel({
             onShow={onShowDiagnostic}
             dispatchMany={dispatchMany}
           />
+          {!orderBlocked && (
+            <Button type="button" onClick={() => onGoToStep('export')}>
+              Przejdź do zamówienia
+            </Button>
+          )}
         </div>
       )}
       {(step === 'export' || step === 'hardware' || step === 'slidingDoors') && (
         <div className="grid gap-5">
+          {step === 'export' && orderBlocked && (
+            <div className="grid gap-2 rounded-md border bg-muted/45 p-3">
+              <p className="font-medium text-sm">Najpierw popraw projekt</p>
+              <p className="text-muted-foreground text-xs">
+                Otwórz listę problemów, aby zobaczyć potrzebne zmiany i dostępne poprawki.
+              </p>
+              <Button type="button" variant="outline" size="sm" onClick={() => onGoToStep('summary')}>
+                Zobacz, co poprawić
+              </Button>
+            </div>
+          )}
           {step === 'export' && (
             <Suspense
               fallback={
@@ -199,15 +244,7 @@ export function InspectorPanel({
               <ProjectPackageExport project={project} design={design} catalog={catalog} layouts={layouts} />
             </Suspense>
           )}
-          {step === 'export' && (
-            <CutListExport
-              rows={design.cutList}
-              panels={design.panels}
-              project={project}
-              catalog={catalog}
-              diagnostics={design.diagnostics}
-            />
-          )}
+          {step === 'export' && <CutListExport design={design} project={project} catalog={catalog} />}
           {step !== 'slidingDoors' && (
             <HardwareList
               bom={design.bom}
@@ -231,13 +268,25 @@ export function InspectorPanel({
           )}
           {step === 'export' && <DrillingExport design={design} catalog={catalog} projectName={project.name} />}
           {step === 'export' && (
-            <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
+            <details className="rounded-md border">
+              <summary className="cursor-pointer rounded-md p-3 font-medium text-sm focus-visible:outline-2">
+                Ustawienia hurtowni
+              </summary>
+              <div className="border-t p-3">
+                <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
+              </div>
+            </details>
           )}
         </div>
       )}
       {step === 'materials' &&
         (materialUnit ? (
-          <MaterialsForm unit={materialUnit} catalog={catalog} dispatch={dispatch} />
+          <div className="grid gap-4">
+            <MaterialsForm unit={materialUnit} catalog={catalog} dispatch={dispatch} />
+            <Button type="button" onClick={() => onGoToStep('summary')}>
+              Sprawdź projekt
+            </Button>
+          </div>
         ) : (
           <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>
         ))}

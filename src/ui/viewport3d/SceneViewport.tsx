@@ -1,4 +1,5 @@
 import { Canvas } from '@react-three/fiber';
+import { Eye, EyeOff } from 'lucide-react';
 import { Component, type ReactNode, useId, useMemo, useState } from 'react';
 import { Box3 as ThreeBox, Vector3 } from 'three';
 import type { NicheLayout } from '@/core/engine/layout/niche';
@@ -111,18 +112,37 @@ export default function SceneViewport({
   activeModuleBounds,
 }: Viewport3DProps) {
   const [opened, setOpened] = useState<string | null>(null);
+  const [doorsHidden, setDoorsHidden] = useState(false);
   const accessories = result.interiors.flatMap((layout) => layout.accessories ?? []);
   const facade = selectedKey
     ? result.interiors.flatMap((layout) => layout.drawers).find((d) => d.facade?.key === selectedKey)?.facade
     : undefined;
   const picked = facade ?? accessories.find((a) => a.key === selectedKey);
   const active = opened && opened === picked?.key ? opened : undefined;
-  const model = useMemo(() => buildSceneModel(result, catalog, active), [result, catalog, active]);
+  const source = useMemo(() => buildSceneModel(result, catalog, active), [result, catalog, active]);
   const [view, setView] = useState<{ readonly preset: CameraPreset }>({ preset: initialCamera });
   const [resetAfterFocus, setResetAfterFocus] = useState<number>();
   const [hoveredKey, setHoveredKey] = useState<PartKey | null>(null);
   const [slide, setSlide] = useState<LeafAction | null>(null);
   const selectId = useId();
+  const activeFocus = focus?.id !== resetAfterFocus ? focus : undefined;
+  const hideDoors = doorsHidden && !activeFocus;
+  const model = useMemo(
+    () =>
+      hideDoors
+        ? {
+            ...source,
+            panels: source.panels.filter((box) => box.leafId === undefined),
+            profiles: source.profiles.filter((box) => box.leafId === undefined),
+            leaves: [],
+          }
+        : source,
+    [source, hideDoors],
+  );
+  const doorParts = useMemo(
+    () => new Set([...source.panels, ...source.profiles].flatMap((box) => (box.leafId ? [box.partKey] : []))),
+    [source],
+  );
   const selectedBox =
     model.panels.find((box) => box.partKey === selectedKey) ??
     model.profiles.find((box) => box.partKey === selectedKey);
@@ -142,7 +162,7 @@ export default function SceneViewport({
       ),
     ),
   );
-  const activeFocus = focus?.id !== resetAfterFocus ? focus : undefined;
+  const DoorVisibilityIcon = hideDoors ? EyeOff : Eye;
 
   function activate(leafId: string, pointer: boolean) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -167,7 +187,10 @@ export default function SceneViewport({
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Podgląd 3D">
-      <div className="min-h-64 flex-1 bg-muted/40" style={{ cursor: hoveredKey ? 'pointer' : 'grab' }}>
+      <div
+        className="min-h-[clamp(20rem,48svh,32rem)] flex-1 bg-[radial-gradient(ellipse_at_36%_18%,#f8f6f1_5%,#ece9e1_68%,#ddd8ce_100%)] lg:min-h-64"
+        style={{ cursor: hoveredKey ? 'pointer' : 'grab' }}
+      >
         <CanvasBoundary>
           <Canvas
             camera={{ fov: 36 }}
@@ -176,7 +199,7 @@ export default function SceneViewport({
             fallback={<Unavailable />}
             onPointerMissed={() => onSelect(null)}
           >
-            <StudioLight />
+            <StudioLight bounds={model.bounds} />
             {activeModuleBounds && <ModuleOutline bounds={activeModuleBounds} />}
             {result.niches?.map((niche) => (
               <NicheOutline key={niche.unitId} niche={niche} />
@@ -216,6 +239,23 @@ export default function SceneViewport({
           ))}
         </fieldset>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {initialCamera !== 'front' && source.leaves.length > 0 && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                if (!hideDoors && selectedLeaf) onSelect(null);
+                setSlide(null);
+                setHoveredKey(null);
+                setResetAfterFocus(focus?.id);
+                setDoorsHidden(!hideDoors);
+              }}
+            >
+              <DoorVisibilityIcon aria-hidden="true" />
+              {hideDoors ? 'Pokaż drzwi' : 'Ukryj drzwi'}
+            </Button>
+          )}
           <label htmlFor={selectId} className="sr-only">
             Element modelu
           </label>
@@ -227,6 +267,7 @@ export default function SceneViewport({
           >
             <option value="">Wybierz element</option>
             {result.panels.map((panel, index) => {
+              if (hideDoors && doorParts.has(panel.key)) return null;
               const leaf = model.leaves.find((candidate) => candidate.partKey === panel.key);
               const fallback = leaf
                 ? `Skrzydło ${leaf.index + 1}`
@@ -237,16 +278,19 @@ export default function SceneViewport({
                 </option>
               );
             })}
-            {glazing.map((f) => (
-              <option key={f.key} value={f.key}>
-                {f.label}
-              </option>
-            ))}
-            {result.linear.map((part) => (
-              <option key={part.key} value={part.key}>
-                {partLabel?.(part.key) ?? part.key}
-              </option>
-            ))}
+            {!hideDoors &&
+              glazing.map((f) => (
+                <option key={f.key} value={f.key}>
+                  {f.label}
+                </option>
+              ))}
+            {result.linear
+              .filter((part) => !hideDoors || !doorParts.has(part.key))
+              .map((part) => (
+                <option key={part.key} value={part.key}>
+                  {partLabel?.(part.key) ?? part.key}
+                </option>
+              ))}
             {result.interiors
               .flatMap((layout) => layout.legs ?? [])
               .map((leg) => (
@@ -282,7 +326,7 @@ export default function SceneViewport({
               {facade ? 'Wysunięcie szuflady' : 'Pozycja robocza'}
             </Button>
           )}
-          {model.leaves.length > 0 && (
+          {model.leaves.length > 0 && (selectedLeaf || initialCamera === 'front') && (
             <Button
               type="button"
               size="sm"
