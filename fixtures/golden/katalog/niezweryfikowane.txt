@@ -3,7 +3,7 @@ Pozycje katalogu bez potwierdzenia producenta (verified: false)
 blum-antaro-mocowania [hardware] Mocowania drewnianego tyłu, dna i ewentualnych dystansów TANDEMBOX
   Dobierz wkręty do otworów zakupionych boków i uchwytów tylnych oraz do grubości płyt. Dla dystansów dobierz osobne mocowanie dystans–korpus.
 drazek-owalny-30x15 [rails] Drążek owalny 30×15 na wspornikach końcowych
-  Podpora środkowa powyżej 1000 mm to praktyka sklepowa; naddatek długości (światło − 2…4 mm) zależy od wsporników; znaczenie odstępu 41 mm (oś czy górna krawędź drążka) i montaż rury owalnej pionowo (30 mm w pionie) do potwierdzenia.
+  Rozstaw podpór do 1000 mm jest założeniem warsztatowym. Sprawdź obciążenie i mocowania zakupionego zestawu. Odjęcie 3 mm od światła dotyczy ogólnych gniazd końcowych. Podpora Hettich 9120560 pozostawia 41 mm nad rurą, zatem przy podwieszeniu oś jest 56 mm pod płytą. Krótszy drążek na dwóch końcówkach ma domyślną oś 41 mm.
 egger-h1145-st10-18 [boards] EGGER H1145 ST10 Dąb Bardolino naturalny, 18 mm
   Masa powierzchniowa jest orientacyjna, a rzeczywista grubość zależy od partii. Przed produkcją zmierz płytę i sprawdź jej masę u dostawcy.
 egger-u708-st9-18 [boards] EGGER U708 ST9 Szary jasny, 18 mm
