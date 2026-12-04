@@ -1,0 +1,33 @@
+﻿import type { Catalog } from '@/core/catalog/types';
+import type { HardwarePlacement, LinearPart, Panel } from '@/core/engine/types';
+import type { Project } from '@/core/model/schema';
+import { buildBom } from './bom';
+import { buildCutList } from './cutList';
+import { identifyParts } from './labels';
+import type { BuildOutputs } from './types';
+
+export { cutDimensions } from './cutList';
+export type { BillOfMaterials, BuildOutputs, CutListRow, PanelMachining } from './types';
+
+interface OutputParts {
+  readonly panels: readonly Panel[];
+  readonly hardware: readonly HardwarePlacement[];
+  readonly linear: readonly LinearPart[];
+}
+
+/** Etykiety i zestawienia mają jedno źródło: formatki, okucia i obróbki rozmieszczone przez silnik. */
+export function buildOutputs(project: Project, catalog: Catalog, parts: OutputParts): BuildOutputs {
+  const { panels, linear } = parts;
+  const identities = identifyParts(project, panels, linear);
+  const partLabels = Object.fromEntries([...identities].map(([key, { label }]) => [key, label]));
+  return {
+    partLabels,
+    cutList: buildCutList(panels, catalog, identities),
+    bom: buildBom({ ...parts, catalog, partLabels, bandAllowance: project.cuttingService.bandAllowance }),
+    machining: panels.map(({ key, machining }) => ({
+      partKey: key,
+      label: partLabels[key] ?? key,
+      operations: machining,
+    })),
+  };
+}

@@ -1,4 +1,4 @@
-[
+﻿[
   {
     "id": "wkret-konfirmat-7x50",
     "name": "Wkręt meblowy konfirmat 7×50",
@@ -109,7 +109,7 @@
     "name": "Sevroll Gemini 18 — zestaw okuć jednego skrzydła",
     "maker": "Sevroll",
     "verified": false,
-    "remarks": "Skład zestawu (wózki, prowadniki, ograniczniki) i sposób sprzedaży (komplet na skrzydło) do potwierdzenia u dystrybutora.",
+    "remarks": "Orientacyjne zapotrzebowanie na okucia jednego skrzydła. Skład i sposób sprzedaży (zestaw lub osobne elementy) potwierdź u dystrybutora.",
     "unit": "kpl",
     "kind": "slidingKit",
     "sources": [
@@ -159,10 +159,11 @@
     "unit": "szt",
     "kind": "profile",
     "role": "handle",
+    "stockLengths": [2700],
     "sources": [
       {
         "url": "https://demos-trade.sk/product-file/download/55390",
-        "note": "Linia Fiona i Oaza, s. 2, wariant Fiona: długość profilu = wysokość skrzydła h; zakładka Z = 17·(N − 1)"
+        "note": "Linia Fiona i Oaza, s. 1–2: odcinek handlowy 2,70 m, profil na obu pionowych krawędziach płyty, długość profilu równa wysokości skrzydła"
       }
     ]
   },

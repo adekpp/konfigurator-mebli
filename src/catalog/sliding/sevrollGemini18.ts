@@ -1,3 +1,4 @@
+﻿import { selectStock } from '@/core/catalog/stock';
 import type { SlidingDoorSystem, SlidingTrack } from '@/core/catalog/types';
 import { MAX_MM } from '@/core/model/schema';
 import { q } from '@/core/numeric/round';
@@ -13,14 +14,6 @@ const FILLING_WIDTH_OFFSET = 7;
 const FILLING_HEIGHT_OFFSET = 2;
 // Plan wdrożenia i wzorce R1a/R1b, §4. Odstęp wyposażenia od strefy torów.
 const INTERIOR_GAP = 15;
-
-function selectStock(length: number, stock: readonly number[]): number | undefined {
-  let selected: number | undefined;
-  for (const candidate of stock) {
-    if (candidate >= length && (selected === undefined || candidate < selected)) selected = candidate;
-  }
-  return selected;
-}
 
 function screwPositions(length: number, endOffset: number, maxPitch: number): number[] {
   const span = length - 2 * endOffset;

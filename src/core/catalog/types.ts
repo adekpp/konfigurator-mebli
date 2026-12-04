@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Typy katalogu (ADR 0005). Rdzeń zna tylko te interfejsy; implementacje i dane producentów są w `src/catalog/`
  * i trafiają do silnika przez `build(project, catalog)`.
  *
@@ -45,6 +45,8 @@ export const BoardSchema = z.strictObject({
   sheet: z.strictObject({ l: mm, w: mm }),
   /** Czy kierunek słojów ma znaczenie (dekor drewnopodobny). */
   grain: z.boolean(),
+  /** Czy obydwa lica mają równoważne wykończenie i można zamienić strony przy oklejaniu. */
+  interchangeableFaces: z.boolean().exactOptional(),
   /** Masa powierzchniowa (kg/m²): waga frontów, skrzydeł i mebla. */
   kgM2: z.number().positive().max(100),
   /** Moduł sprężystości (N/mm²) do ugięcia półek; brak = płyta nie służy jako półka. */
@@ -112,7 +114,12 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
     /** Długości handlowe (mm), z których tnie się tor. */
     stockLengths: z.array(z.int().positive()).min(1),
   }),
-  z.strictObject({ ...itemShape, kind: z.literal('profile'), role: z.enum(['handle', 'topRail', 'bottomRail']) }),
+  z.strictObject({
+    ...itemShape,
+    kind: z.literal('profile'),
+    role: z.enum(['handle', 'topRail', 'bottomRail']),
+    stockLengths: z.array(z.int().positive()).min(1).exactOptional(),
+  }),
 ]);
 export type HardwareItem = z.infer<typeof HardwareItemSchema>;
 export type HardwareKind = HardwareItem['kind'];

@@ -8,7 +8,7 @@ niezależnie od kodu, i są punktem odniesienia dla wyników złotych w `fixture
 | R1a — 1600 × 2300 × 650, 2 skrzydła, 2 kolumny | `fixtures/projects/R1a-szafa-przesuwna-2s.json` | [R1a.md](R1a.md) |
 | R1b — 2400 × 2300 × 650, 3 skrzydła, 3 kolumny, plecy dzielone | `fixtures/projects/R1b-szafa-przesuwna-3s.json` | [R1b.md](R1b.md) |
 
-Katalog: wersja `2026.12.1` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
+Katalog: wersja `2026.12.2` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
 w tych dokumentach i ręcznej akceptacji wyników złotych.
 
 ## Oznaczenia źródeł
@@ -55,7 +55,7 @@ pozycji katalogu.
   na przegrodzie najbliższej środka (remis → przegroda o niższym indeksie), szczelina po 1 mm od osi przegrody
   w obie strony [D] 02:[HDF1] 02:[OSTH]. Wymiar części zaokrąglany w dół.
 
-### Drzwi przesuwne Sevroll Gemini 18 z uchwytem Linia
+### Drzwi przesuwne Sevroll Gemini 18 z uchwytem Fiona
 
 - Liczba skrzydeł N = max(2, ⌈S / 1000⌉) [G] 03:M1.
 - Szerokość skrzydła d = (S − 3 + Z) / N, Z = 17 · (N − 1); wysokość h = H_s − 42 (bez domykaczy) [M] 03:S1.
@@ -68,7 +68,7 @@ pozycji katalogu.
   1700 / 2350 / 3000 / 4050 / 6000 mm, który się mieści [M] 03:S1.
 - Wkręty torów 3,5 × 16: pierwszy 50 mm od końca, dalej co ≤ 200 (TG) / ≤ 400 (TD)
   [G] 03 („Sliding doors”, K1, S1): n = ⌈(L − 100) / rozstaw⌉ + 1.
-- Profil uchwytu Linia: długość = h [M] 03:S1; 2 profile na skrzydło (obie pionowe krawędzie) [?] (#43).
+- Profil uchwytu Fiona: 2 profile na skrzydło (obie pionowe krawędzie), długość cięcia h i odcinek handlowy 2700 mm [M] 03:S1, s. 1–2.
 - Zestaw okuć skrzydła: 1 komplet na skrzydło [?] (#43). Profil dolny kątowy dk = d − 33 albo d − 48 [M] 03:S1 —
   nie ma go w katalogu, poza listą do czasu wyjaśnienia składu zestawu (#43).
 

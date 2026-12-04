@@ -1,6 +1,7 @@
 import type { Catalog } from '@/core/catalog/types';
 import type { Body, FurnitureUnit, Project, Size, Tier } from '@/core/model/schema';
 import { approxEq } from '@/core/numeric/tolerance';
+import { type BuildOutputs, buildOutputs } from '@/core/outputs';
 import { buildJoinery } from './joints/build';
 import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
@@ -18,9 +19,11 @@ import type {
 
 export type { BuildResult } from './types';
 
-const EMPTY: BuildResult = { panels: [], hardware: [], linear: [], diagnostics: [], sliding: [], interiors: [] };
+type BodyResult = Omit<BuildResult, keyof BuildOutputs>;
 
-type Cache = WeakMap<Body, { readonly signature: string; readonly result: BuildResult }>;
+const EMPTY: BodyResult = { panels: [], hardware: [], linear: [], diagnostics: [], sliding: [], interiors: [] };
+
+type Cache = WeakMap<Body, { readonly signature: string; readonly result: BodyResult }>;
 const caches = new WeakMap<Catalog, Cache>();
 
 function error(unit: FurnitureUnit, key: string, params: Diagnostic['params'] = {}): Diagnostic {
@@ -31,7 +34,7 @@ function fitsEnvelope(size: Size, extent: number): boolean {
   return 'flex' in size || approxEq(size.mm, extent);
 }
 
-function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project, catalog: Catalog): BuildResult {
+function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project, catalog: Catalog): BodyResult {
   const { dims, construction, materials } = unit;
   const { precision } = project.cuttingService;
   const board = catalog.board(materials.carcass);
@@ -106,7 +109,7 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
   };
 }
 
-function buildUnit(unit: FurnitureUnit, project: Project, catalog: Catalog, cache: Cache): BuildResult {
+function buildUnit(unit: FurnitureUnit, project: Project, catalog: Catalog, cache: Cache): BodyResult {
   const [body] = unit.bodies;
   const tier = body?.tiers[0];
   if (
@@ -169,5 +172,6 @@ export function build(project: Project, catalog: Catalog): BuildResult {
     sliding.push(...result.sliding);
     interiors.push(...result.interiors);
   }
-  return { panels, hardware, linear, sliding, interiors, diagnostics };
+  const result = { panels, hardware, linear, sliding, interiors, diagnostics };
+  return { ...result, ...buildOutputs(project, catalog, result) };
 }
