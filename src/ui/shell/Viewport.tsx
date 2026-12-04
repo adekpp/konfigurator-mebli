@@ -9,14 +9,17 @@ import { pl, type ViewModeKey } from '@/i18n/pl';
 import type { ViewFocus } from '@/ui/diagnosticTargets';
 import { FrontDrawing } from '@/ui/drawings/FrontDrawing';
 import { PanelDrawing } from '@/ui/drawings/PanelDrawing';
+import { NestingPreview } from '@/ui/exports/NestingPreview';
+import type { NestingViewState } from '@/ui/exports/useNesting';
 import { InteriorEditor } from '@/ui/interior/InteriorEditor';
 import { cn } from '@/ui/lib/utils';
 import type { EditorSelection } from '@/ui/selection';
 import { Viewport3D } from '@/ui/viewport3d/Viewport3D';
 
-const MODES: readonly ViewModeKey[] = ['view3d', 'front', 'interior', 'doors', 'panel'];
+const MODES: readonly ViewModeKey[] = ['view3d', 'front', 'interior', 'doors', 'panel', 'nesting'];
 
 interface ViewportProps {
+  readonly nesting: NestingViewState;
   readonly mode: ViewModeKey;
   readonly onModeChange: (mode: ViewModeKey) => void;
   readonly design: BuildResult;
@@ -46,6 +49,7 @@ function drawingInput(design: BuildResult): FrontDrawingInput {
 }
 
 export function Viewport({
+  nesting,
   mode,
   onModeChange,
   design,
@@ -85,6 +89,7 @@ export function Viewport({
           </button>
         ))}
       </nav>
+      {mode === 'nesting' && <NestingPreview {...nesting} />}
       {mode === 'front' && <FrontDrawing input={input} highlightedAreas={highlightedAreas} />}
       {mode === 'interior' && (
         <InteriorEditor

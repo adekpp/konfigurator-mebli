@@ -14,9 +14,10 @@ Sevroll, Laguna i in.) — źródła są w `docs/research/`.
 
 ## Stan
 
-M1 obejmuje wolnostojącą szafę z drzwiami przesuwnymi Sevroll Gemini 18. Po uruchomieniu wybierz preset
-R1a (dwa skrzydła) lub R1b (trzy skrzydła), zmień wymiary, obejrzyj rzut 2D i podgląd 3D albo pobierz
-listę formatek w kroku „Eksport”. Projekt zapisuje się automatycznie w przeglądarce.
+Po uruchomieniu wybierz szafę R1a (dwa skrzydła) lub R1b (trzy skrzydła). Możesz zmienić wymiary,
+układ wnętrza, drzwi i materiały. Projekt zapisuje się automatycznie w przeglądarce.
+W kroku „Eksport” wybierz materiał i numer arkusza, aby obejrzeć orientacyjny rozkrój. Możesz tam także
+pobrać listę formatek w CSV lub XLSX i wydrukować etykiety PDF dla poszczególnych sztuk.
 
 Bieżący stan i plan: [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md), [`docs/plan-wdrozenia.md`](docs/plan-wdrozenia.md).
 

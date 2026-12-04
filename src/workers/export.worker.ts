@@ -1,13 +1,14 @@
 /**
  * Worker eksportu (moduł ES, comlink): generuje dokumenty poza głównym wątkiem (plan, „Wątki i stan”).
  *
- * Spike #17: na razie tylko arkusz kalibracyjny PDF. Czcionki pobiera raz z plików dołączonych do aplikacji
+ * Czcionki PDF pobiera raz z plików dołączonych do aplikacji
  * (ten sam origin, bez CDN) i trzyma w pamięci między zadaniami.
  */
 import { expose, transfer } from 'comlink';
 import type { ExportWorkerApi } from '@/export/exportWorkerApi';
 import { createCalibrationSheetPdf } from '@/export/pdf/calibrationSheet';
 import { fetchPdfFonts, type PdfFontFiles } from '@/export/pdf/fonts';
+import { createLabelsPdf } from '@/export/pdf/labels';
 
 let fontsPromise: Promise<PdfFontFiles> | undefined;
 
@@ -23,6 +24,10 @@ function loadFonts(): Promise<PdfFontFiles> {
 const api: ExportWorkerApi = {
   async createCalibrationSheetPdf(options) {
     const pdf = await createCalibrationSheetPdf(await loadFonts(), options);
+    return transfer(pdf, [pdf.buffer]);
+  },
+  async createLabelsPdf(panels, creationDate) {
+    const pdf = await createLabelsPdf(await loadFonts(), panels, creationDate);
     return transfer(pdf, [pdf.buffer]);
   },
 };

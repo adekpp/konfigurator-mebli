@@ -79,6 +79,7 @@ export const pl = {
     interior: 'Wnętrze',
     doors: 'Drzwi',
     panel: 'Formatka',
+    nesting: 'Rozkrój',
   },
   drawing: {
     frontWithDoors: 'Rzut z przodu z drzwiami',
