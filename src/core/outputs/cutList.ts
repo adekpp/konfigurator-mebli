@@ -1,6 +1,7 @@
-﻿import type { Catalog } from '@/core/catalog/types';
+import type { Catalog } from '@/core/catalog/types';
 import type { Hole, Panel, PartKey } from '@/core/engine/types';
 import type { PanelEdge } from '@/core/geometry/panelFrame';
+import { describeGroove } from './grooves';
 import { PANEL_NAMES } from './labels';
 import type { CutListRow } from './types';
 
@@ -77,6 +78,7 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
     board.interchangeableFaces &&
     !grain &&
     serviceOps.length === 0 &&
+    !panel.grooves?.length &&
     edges.S2 &&
     (edges.S1 === null || edges.S2 < edges.S1)
   ) {
@@ -95,11 +97,19 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
     w: panel.w,
     grain,
     serviceOps,
-    notes: panel.lengthLimits
-      ? `Gotowe L ${panel.lengthLimits.min.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}–${panel.lengthLimits.max.toLocaleString('pl-PL', { maximumFractionDigits: 3 })} mm przy zmierzonym świetle prowadnic`
-      : panel.fitTolerance === undefined
-        ? ''
-        : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
+    ...(panel.grooves?.some((g) => g.by === 'service') && {
+      serviceGrooves: panel.grooves.filter((g) => g.by === 'service'),
+    }),
+    notes: panel.grooves?.some((g) => g.by === 'diy')
+      ? panel.grooves
+          .filter((g) => g.by === 'diy')
+          .map((g) => `Do wykonania po odbiorze: ${describeGroove(g, panel.l)}`)
+          .join(' | ')
+      : panel.lengthLimits
+        ? `Gotowe L ${panel.lengthLimits.min.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}–${panel.lengthLimits.max.toLocaleString('pl-PL', { maximumFractionDigits: 3 })} mm przy zmierzonym świetle prowadnic`
+        : panel.fitTolerance === undefined
+          ? ''
+          : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
   };
 }
 
@@ -116,6 +126,7 @@ function groupKey(row: CutItem): string {
     row.S2,
     row.serviceOps.map(serviceKey),
     row.notes,
+    row.serviceGrooves,
   ]);
 }
 

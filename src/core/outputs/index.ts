@@ -1,4 +1,4 @@
-﻿import type { Catalog } from '@/core/catalog/types';
+import type { Catalog } from '@/core/catalog/types';
 import type { HardwarePlacement, LinearPart, Panel } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { buildBom } from './bom';
@@ -30,10 +30,11 @@ export function buildOutputs(project: Project, catalog: Catalog, parts: OutputPa
       bandAllowance: project.cuttingService.bandAllowance,
       kerf: project.cuttingService.kerf,
     }),
-    machining: panels.map(({ key, machining }) => ({
+    machining: panels.map(({ key, machining, grooves }) => ({
       partKey: key,
       label: partLabels[key] ?? key,
       operations: machining,
+      ...(grooves && { grooves }),
     })),
   };
 }

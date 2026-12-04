@@ -1,4 +1,4 @@
-﻿import type { Catalog } from '@/core/catalog/types';
+import type { Catalog } from '@/core/catalog/types';
 import { drawerRunnerBounds } from '@/core/engine/layout/drawerRunnerBounds';
 import type { BuildResult, Panel, PartKey } from '@/core/engine/types';
 import { type Axis6, IDENTITY_AXES } from '@/core/geometry/axis6';
@@ -78,6 +78,33 @@ function panelBox(panel: Panel, catalog?: SceneCatalog, leafId?: string): SceneB
       laminate,
     ],
   };
+}
+
+/** Trzy pryzmaty zachowują prześwit we wpuście i wspólny identyfikator jednej fizycznej formatki. */
+function panelSolids(panel: Panel, box: SceneBox): readonly SceneBox[] {
+  const groove = panel.grooves?.[0];
+  if (!groove) return [box];
+  const y = panel.w - groove.inset - groove.width;
+  const lower = panel.grooves?.find((g) => g.face === 'B')?.depth ?? 0;
+  const upper = panel.t - (panel.grooves?.find((g) => g.face === 'A')?.depth ?? 0);
+  return [
+    [0, y, 0, panel.t],
+    [y, y + groove.width, lower, upper],
+    [y + groove.width, panel.w, 0, panel.t],
+  ].map(([y0 = 0, y1 = 0, z0 = 0, z1 = 0], i) => ({
+    ...box,
+    id: i === 0 ? box.id : `${box.id}/groove:${i}`,
+    size: { x: panel.l, y: y1 - y0, z: z1 - z0 },
+    centre: toWorld(panel.placement, { x: panel.l / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2 }),
+    surfaces: [
+      box.surfaces[0],
+      box.surfaces[1],
+      i === 2 ? box.surfaces[2] : 'raw',
+      i === 0 ? box.surfaces[3] : 'raw',
+      z1 < panel.t ? 'raw' : box.surfaces[4],
+      z0 > 0 ? 'raw' : box.surfaces[5],
+    ],
+  }));
 }
 
 /** Reprezentacja w milimetrach, bez zależności od renderera lub przeglądarki. */
@@ -190,7 +217,7 @@ export function buildSceneModel(
   }
 
   let bounds: Box3 | undefined;
-  const panels = result.panels.map((panel) => {
+  const panels = result.panels.flatMap((panel) => {
     const box = panelWorldBox(panel.placement, panel);
     bounds = bounds
       ? {
@@ -206,7 +233,7 @@ export function buildSceneModel(
           },
         }
       : box;
-    return panelBox(panel, catalog, leafByPanel.get(panel.key));
+    return panelSolids(panel, panelBox(panel, catalog, leafByPanel.get(panel.key)));
   });
   // Symbol łba na licu płyty. Przekrój symbolu służy wyłącznie czytelności podglądu.
   const fittings = moduleConnections(result.panels, result.hardware ?? []).flatMap(({ from, to }, i) =>

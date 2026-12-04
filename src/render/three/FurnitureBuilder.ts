@@ -1,4 +1,4 @@
-﻿import {
+import {
   BoxGeometry,
   EdgesGeometry,
   Group,
@@ -74,7 +74,7 @@ export class FurnitureBuilder {
         this.updateMesh(entry, box);
       } else {
         const mesh = new Mesh(this.cube, this.materialsFor(box));
-        mesh.userData = { partKey: box.partKey, leafId: box.leafId };
+        mesh.userData = { boxId: box.id, partKey: box.partKey, leafId: box.leafId };
         this.place(mesh, box);
         const outline = new LineSegments(this.edges, this.hoverLine);
         outline.visible = false;
@@ -143,7 +143,7 @@ export class FurnitureBuilder {
       entry.mesh.material = this.materialsFor(box);
     }
     if (old.partKey !== box.partKey || old.leafId !== box.leafId) {
-      entry.mesh.userData = { partKey: box.partKey, leafId: box.leafId };
+      entry.mesh.userData = { boxId: box.id, partKey: box.partKey, leafId: box.leafId };
     }
     entry.box = box;
     if (old.partKey !== box.partKey) this.highlightEntry(entry);
