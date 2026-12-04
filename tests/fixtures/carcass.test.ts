@@ -102,15 +102,15 @@ describe('korpus szafy przesuwnej', () => {
   });
 
   it('wznawia obliczenia tylko po zmianie istotnych danych bryły', () => {
-    const catalog = { ...defaultCatalog, board: vi.fn(defaultCatalog.board) };
+    const catalog = { ...defaultCatalog, deriveSlidingSystem: vi.fn(defaultCatalog.deriveSlidingSystem) };
     const first = build(r1a, catalog);
-    const lookups = catalog.board.mock.calls.length;
+    const lookups = catalog.deriveSlidingSystem.mock.calls.length;
     expect(lookups).toBeGreaterThan(0);
     expect(build({ ...r1a, name: 'Inna nazwa' }, catalog)).toEqual(first);
-    expect(catalog.board).toHaveBeenCalledTimes(lookups);
+    expect(catalog.deriveSlidingSystem).toHaveBeenCalledTimes(lookups);
     const units = r1a.units.map((unit) => ({ ...unit, dims: { ...unit.dims, w: 1700 } }));
     expect(build({ ...r1a, units }, catalog).panels.find((p) => p.role === 'top')?.l).toBe(1664);
-    expect(catalog.board.mock.calls.length).toBeGreaterThan(lookups);
+    expect(catalog.deriveSlidingSystem.mock.calls.length).toBeGreaterThan(lookups);
   });
 
   it('zachowuje korpus i zgłasza brak przegrody, gdy plecy wymagają podziału', () => {

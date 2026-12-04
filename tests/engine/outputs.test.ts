@@ -1,4 +1,4 @@
-﻿import { readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { defaultCatalog, loadCatalog } from '@/catalog';
@@ -148,7 +148,10 @@ describe('lista formatek i etykiety (#22)', () => {
       by: 'diy',
     };
     const output = buildOutputs(r1a, defaultCatalog, {
-      panels: [{ ...left, machining: [hole] }, right],
+      panels: [
+        { ...left, machining: [hole] },
+        { ...right, machining: [] },
+      ],
       hardware: [],
       linear: [],
     });

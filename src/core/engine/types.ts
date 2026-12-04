@@ -2,6 +2,7 @@ import type { SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
 import type { Vec3 } from '@/core/geometry/vec';
+import type { BuildOutputs } from '@/core/outputs/types';
 import type { InteriorDivider, InteriorNode, InteriorRail } from './layout/solve';
 import type { PanelRole } from './parts/roles';
 
@@ -90,7 +91,7 @@ export interface Diagnostic {
 }
 
 /** Wspólne dane dla widoków i eksportów, w ramie świata danej bryły. */
-export interface BuildResult {
+export interface BuildResult extends BuildOutputs {
   readonly panels: readonly Panel[];
   readonly hardware: readonly HardwarePlacement[];
   readonly linear: readonly LinearPart[];
