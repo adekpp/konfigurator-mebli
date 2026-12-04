@@ -1,9 +1,13 @@
 /**
  * Weryfikacja przed scaleniem (ADR 0007) — zastępuje CI na GitHubie.
  *
- * Sprawdza czystą kopię commita: tymczasowy `git worktree` (tylko pliki zacommitowane, bez lokalnych `node_modules`
+ * Sprawdza czystą kopię commita: tymczasowy `git worktree` (tylko pliki zatwierdzone, bez lokalnych `node_modules`
  * i wyników poprzednich buildów), instalacja z lockfile i wszystkie kontrole projektu, łącznie z E2E. Kroki działają
- * w środowisku bez śladów tego repozytorium (`stepEnv`), z `CI=1` i z własnym wolnym portem dla E2E.
+ * w środowisku bez śladów tego repozytorium i bez zmiennych z sekretami (`stepEnv`), z `CI=1` i z własnym wolnym
+ * portem dla E2E.
+ *
+ * To nie jest piaskownica: kod commita (instalacja, testy, build) działa z uprawnieniami użytkownika, jak zwykłe
+ * `pnpm test`. Dlatego `--pr` przyjmuje tylko PR-y z gałęzi tego repozytorium, nie z forków.
  *
  * Użycie:
  *   pnpm verify                     HEAD bieżącej gałęzi (sprawdzenie w trakcie pracy)
@@ -17,7 +21,7 @@
  * 2 — błędne wywołanie albo błąd skryptu.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { arch, release, tmpdir, type } from 'node:os';
 import { join, posix, win32 } from 'node:path';
@@ -137,10 +141,14 @@ export function formatReport(meta: ReportMeta, results: readonly StepResult[]): 
   return `${lines.join('\n')}\n`;
 }
 
+/** Nazwy zmiennych z sekretami (tokeny, klucze, hasła, GitHub, agent SSH) — kroki weryfikacji ich nie potrzebują. */
+const SECRET_NAME = /(?:^|_)(?:TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIALS?|AUTH|KEY)(?:_|$)|^(?:GH|GITHUB)_/i;
+
 /**
  * Środowisko kroków. `pnpm run` przekazuje skryptowi zmienne wskazujące na to repozytorium (`npm_*`,
  * `PNPM_SCRIPT_SRC_DIR`, `INIT_CWD`, `NODE_PATH`) i dopisuje jego `node_modules/.bin` do PATH — kopia ma korzystać
- * wyłącznie z własnych zależności, więc je usuwamy. `CI=1`: tryb nieinteraktywny i zakaz `.only` (Vitest, Playwright).
+ * wyłącznie z własnych zależności, więc je usuwamy, podobnie jak zmienne z sekretami (`SECRET_NAME`).
+ * `CI=1`: tryb nieinteraktywny i zakaz `.only` (Vitest, Playwright).
  */
 export function stepEnv(
   env: Readonly<Record<string, string | undefined>>,
@@ -161,7 +169,7 @@ export function stepEnv(
   const result: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) {
     const upper = key.toUpperCase();
-    if (value === undefined || upper.startsWith('NPM_') || dropped.has(upper)) continue;
+    if (value === undefined || upper.startsWith('NPM_') || dropped.has(upper) || SECRET_NAME.test(key)) continue;
     result[key] =
       upper === 'PATH'
         ? value
@@ -199,8 +207,12 @@ const IS_WINDOWS = process.platform === 'win32';
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
 
 /** git albo gh w tym repozytorium; zwraca stdout, a kod różny od 0 zamienia na wyjątek z treścią stderr. */
-function run(command: string, args: readonly string[]): string {
-  const result = spawnSync(command, args, { cwd: REPO_ROOT, encoding: 'utf8' });
+function run(command: string, args: readonly string[], input?: string): string {
+  const result = spawnSync(command, args, {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    ...(input === undefined ? {} : { input }),
+  });
   if (result.error) throw new Error(`${command} ${args.join(' ')}: ${result.error.message}`);
   if (result.status !== 0) {
     const stderr = result.stderr.trim();
@@ -247,16 +259,23 @@ function resolveTarget(options: VerifyOptions): Target {
       encoding: 'utf8',
     });
     if (resolved.status !== 0) throw new Error(`Nie znaleziono commita „${options.ref}”.`);
-    return { sha: resolved.stdout.trim(), description: options.ref, pr: null };
+    const sha = resolved.stdout.trim();
+    return { sha, description: sha.startsWith(options.ref) ? 'commit' : options.ref, pr: null };
   }
-  const fields = 'number,title,body,state,headRefOid,headRefName,baseRefName';
+  const fields = 'number,title,body,state,isCrossRepository,headRefOid,headRefName,baseRefName';
   const info = JSON.parse(run('gh', ['pr', 'view', String(options.pr), '--json', fields])) as PullRequestInfo & {
     readonly state: string;
+    readonly isCrossRepository: boolean;
     readonly headRefOid: string;
     readonly headRefName: string;
     readonly baseRefName: string;
   };
   if (info.state !== 'OPEN') throw new Error(`PR #${info.number} nie jest otwarty (stan: ${info.state}).`);
+  if (info.isCrossRepository) {
+    throw new Error(
+      `PR #${info.number} pochodzi z innego repozytorium (fork) — jego kodu nie uruchamiamy na tej maszynie.`,
+    );
+  }
   // HEAD PR-a może nie istnieć lokalnie (np. wypchnięty z innej kopii) — pobieramy go razem z gałęzią bazową.
   run('git', ['fetch', '--quiet', 'origin', info.baseRefName, `pull/${info.number}/head`]);
   run('git', ['cat-file', '-e', `${info.headRefOid}^{commit}`]);
@@ -374,12 +393,11 @@ async function main(): Promise<number> {
     },
     results,
   );
-  const reportPath = join(tmpdir(), `konfigurator-verify-${target.sha.slice(0, 12)}.md`);
-  writeFileSync(reportPath, report, 'utf8');
-  console.log(`\n${report}\nRaport: ${reportPath}`);
+  console.log(`\n${report}`);
   if (pr === null) return green ? 0 : 1;
 
-  run('gh', ['pr', 'comment', String(pr.number), '--body-file', reportPath]);
+  // Treść komentarza przez stdin — bez pliku tymczasowego.
+  run('gh', ['pr', 'comment', String(pr.number), '--body-file', '-'], report);
   console.log(`Raport dodany jako komentarz w PR #${pr.number}.`);
   if (!options.merge) return green ? 0 : 1;
   if (!green) {

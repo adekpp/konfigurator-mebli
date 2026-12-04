@@ -136,6 +136,27 @@ describe('stepEnv', () => {
     });
   });
 
+  it('usuwa zmienne z sekretami, ale nie nazwy tylko do nich podobne', () => {
+    const env = stepEnv(
+      {
+        GH_TOKEN: 'x',
+        GITHUB_TOKEN: 'x',
+        ANTHROPIC_API_KEY: 'x',
+        AWS_SECRET_ACCESS_KEY: 'x',
+        AWS_ACCESS_KEY_ID: 'x',
+        SSH_AUTH_SOCK: '/tmp/agent',
+        DB_PASSWORD: 'x',
+        npm_config__authToken: 'x',
+        KEYBOARD_LAYOUT: 'pl',
+        MONKEY: 'banan',
+        TOKENIZER: 'tak',
+      },
+      'C:\\repo',
+      true,
+    );
+    expect(env).toEqual({ KEYBOARD_LAYOUT: 'pl', MONKEY: 'banan', TOKENIZER: 'tak', CI: '1' });
+  });
+
   it('POSIX: separator „:” i ścieżki z rozróżnianiem wielkości liter', () => {
     const env = stepEnv(
       { PATH: '/home/dev/repo/node_modules/.bin:/home/dev/Repo/bin:/usr/bin', HOME: '/home/dev' },

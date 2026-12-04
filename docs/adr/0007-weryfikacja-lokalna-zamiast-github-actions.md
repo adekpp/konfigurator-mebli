@@ -24,11 +24,13 @@
 - Bramką scalania jest `pnpm verify --pr <nr> --merge` (`scripts/verify.ts`) uruchamiane na maszynie agenta.
   Skrypt:
   - weryfikuje dokładnie HEAD PR-a pobrany z GitHuba, w tymczasowym `git worktree` (tylko pliki zatwierdzone);
+    przyjmuje tylko PR-y z gałęzi tego repozytorium, nie z forków;
   - wymaga, żeby PR zawierał aktualną gałąź bazową — wtedy squash merge daje dokładnie sprawdzone drzewo plików;
   - wykonuje kroki: `pnpm install --frozen-lockfile`, licencje, lint, typy, testy, build, budżet rozmiaru,
     przeglądarkę Playwright i E2E;
-  - uruchamia kroki w środowisku bez zmiennych `pnpm run` i bez `node_modules/.bin` bieżącej kopii w PATH, z `CI=1`
-    (zakaz `.only` w Vitest i Playwright) i z wolnym portem dla E2E;
+  - uruchamia kroki w środowisku bez zmiennych `pnpm run`, bez `node_modules/.bin` bieżącej kopii w PATH i bez
+    zmiennych z sekretami (tokeny, klucze, hasła), z `CI=1` (zakaz `.only` w Vitest i Playwright) i z wolnym portem
+    dla E2E;
   - dodaje raport Markdown jako komentarz w PR: SHA, gałąź bazowa, środowisko, wynik i czas każdego kroku;
   - przy zielonym wyniku:
     - ponownie sprawdza aktualność względem gałęzi bazowej;
@@ -43,6 +45,9 @@
   dwa razy (raz osobno, raz w E2E).
 - Bramkę pilnuje procedura (`CLAUDE.md`) i raport w PR, nie serwer GitHuba. Tak było już przy CI: ochrona gałęzi
   i wymagane checki w prywatnym repo wymagają płatnego planu (GitHub API: „Upgrade to GitHub Pro…”, 2026-12-04).
+- `pnpm verify` nie jest piaskownicą jak maszyna wirtualna Actions: kod PR-a (instalacja, testy, build) działa
+  z uprawnieniami użytkownika, tak samo jak zwykłe `pnpm test`. Stąd odmowa dla forków i filtr sekretów. Gdyby repo
+  dostało zewnętrznych współtwórców, kroki trzeba przenieść do kontenera (nowy ADR).
 - Weryfikację uruchamia ten sam agent, który pisze kod, więc jest mniej niezależna niż CI. Kompensują to czysta kopia
   commita, `--match-head-commit`, raport w PR i przegląd użytkownika po każdym kamieniu milowym.
 - Weryfikacja działa tylko na Windows, bez przebiegu na Linuksie. Ryzyko różnic platform (wielkość liter w ścieżkach,
