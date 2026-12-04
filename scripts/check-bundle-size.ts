@@ -24,10 +24,11 @@ import { gzipSync } from 'node:zlib';
  * Rozkrój i etykiety (#34): pierwszy używany przez UI worker PDF (pdfmake, ok. 342 kB gzip)
  * jest pobierany po wybraniu eksportu etykiet. Z nim i workerem rozkroju suma to ok. 796 kB.
  * Planer P0–P11 w M4 dodaje do logiki projektu opisy czynności i powiązania okuć. Po #39 całość to ok. 803 kB gzip.
+ * Instrukcja A4 (#40) dodaje pobierane na żądanie projekcje z modelu 3D, nakładki wektorowe i skład stron PDF.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  totalJsGzip: 810_000,
+  totalJsGzip: 825_000,
 };
 
 export interface BundleBudgets {

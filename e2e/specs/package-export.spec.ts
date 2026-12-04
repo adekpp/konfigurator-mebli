@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import r1a from '../../fixtures/projects/R1a-szafa-przesuwna-2s.json' with { type: 'json' };
 
 test('pobiera paczkę z rzutami dwóch różnych szaf i plikami dla wykonawców w widoku 2D', async ({ page }, testInfo) => {
@@ -57,6 +58,7 @@ test('pobiera paczkę z rzutami dwóch różnych szaf i plikami dla wykonawców 
     '02_drzwi_przesuwne/a_zamowienie_na_wymiar.pdf',
     '05_wiercenie/karty_wiercen.pdf',
     '05_wiercenie/szablony_1do1.pdf',
+    '06_montaz/instrukcja_montazu.pdf',
   ]) {
     expect(strFromU8(contents(pdf).subarray(0, 5))).toBe('%PDF-');
   }
@@ -73,6 +75,16 @@ test('pobiera paczkę z rzutami dwóch różnych szaf i plikami dla wykonawców 
   const readme = strFromU8(contents('00_PRZECZYTAJ_MNIE.txt'));
   expect(readme).toContain('100%');
   expect(readme).toContain('sevroll-gemini-18');
+  expect(readme).toContain('instrukcja_montazu.pdf');
+  const manualTask = getDocument({ data: contents('06_montaz/instrukcja_montazu.pdf'), verbosity: 0 });
+  try {
+    const pdf = await manualTask.promise;
+    const cover = await (await pdf.getPage(1)).getTextContent();
+    const title = cover.items.map((item) => ('str' in item ? item.str : '')).join(' ');
+    for (const word of [project.name, 'SZ1', 'SZ2']) expect(title).toContain(word);
+  } finally {
+    await manualTask.destroy();
+  }
   const saved = JSON.parse(strFromU8(contents('07_projekt/projekt.json')));
   expect(saved.project.units).toEqual(project.units);
 

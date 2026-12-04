@@ -9,6 +9,7 @@ import type { SlidingDoorDocuments } from '@/core/outputs/slidingDoors';
 import { formatBuildDiagnostic } from '@/i18n/pl';
 import type { MaterialLayout } from '@/nesting/materials';
 import { version } from '../../package.json';
+import { assemblyLimitations } from './assemblyAvailability';
 import type { PackageAsset, PackagePlan } from './packageManifest';
 import { slidingDoorOrderCsv } from './slidingDoorFiles';
 
@@ -172,6 +173,16 @@ function packageReadme(input: PackageInput, binaries: readonly PackageAsset[], g
       ? 'Szablony 1:1 drukuj na A4 w skali 100% (rzeczywisty rozmiar). Wyłącz dopasowanie do strony. Zmierz kwadrat 50 × 50 mm oraz linijkę 100 mm przed użyciem szablonu.'
       : 'Projekt nie zawiera otworów do samodzielnego wiercenia. Szablony 1:1 są zbędne.',
     '',
+    '06_montaz — montaż mebli',
+    ...(binaries.includes('assemblyManualPdf')
+      ? [
+          'Plik instrukcja_montazu.pdf zawiera wykaz części i okuć oraz ilustrowane kroki dla mebli z projektu. Sprawdź wymiary, przygotuj narzędzia i porównaj etykiety z kartami wierceń.',
+        ]
+      : [
+          'Paczka zawiera dokumenty produkcyjne bez instrukcji montażu. Powody pominięcia instrukcji:',
+          ...assemblyLimitations(project, design.assemblyPlan),
+        ]),
+    '',
     '07_projekt — zapis konfiguracji',
     'Otwórz projekt.json w konfiguratorze, aby wrócić do edycji. Plik podglad.png przedstawia projekt z tej paczki.',
     '',
@@ -215,6 +226,7 @@ export function preparePackagePlan(input: PackageInput): PackagePlan {
   }
   if (design.panels.some(({ machining }) => machining.some(({ by }) => by === 'diy')))
     binaries.push('drillingTemplatesPdf');
+  if (!assemblyLimitations(project, design.assemblyPlan).length) binaries.push('assemblyManualPdf');
   textFiles['07_projekt/projekt.json'] = `${JSON.stringify(encodeProjectFile(project, version), null, 2)}\n`;
   textFiles['00_PRZECZYTAJ_MNIE.txt'] = packageReadme(input, binaries, glass.length);
   return { textFiles, binaries };

@@ -8,6 +8,7 @@ export const PACKAGE_ASSETS = {
   hardwareXlsx: '04_okucia/lista_okuc.xlsx',
   drillingCardsPdf: '05_wiercenie/karty_wiercen.pdf',
   drillingTemplatesPdf: '05_wiercenie/szablony_1do1.pdf',
+  assemblyManualPdf: '06_montaz/instrukcja_montazu.pdf',
   previewPng: '07_projekt/podglad.png',
 } as const;
 

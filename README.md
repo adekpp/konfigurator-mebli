@@ -31,6 +31,11 @@ Przycisk „Pobierz paczkę ZIP” w kroku „Eksport” zbiera dokumenty dla ws
 Zacznij od `00_PRZECZYTAJ_MNIE.txt`. Wskazuje, które pliki przekazać hurtowni, a które zabrać do warsztatu,
 oraz wymienia dane wymagające potwierdzenia. W `07_projekt/` znajdziesz podgląd PNG i plik do ponownej edycji.
 
+W tym samym kroku przycisk „Pobierz instrukcję montażu PDF” przygotowuje instrukcję A4 z wykazem części,
+okuć i narzędzi oraz ilustracją każdej czynności. Instrukcja trafia też do folderu `06_montaz/` w ZIP.
+Jeśli podany sufit jest za niski na obrót korpusu, aplikacja pokazuje przyczynę przy przycisku PDF
+i w pliku `00_PRZECZYTAJ_MNIE.txt`. Pozostałe dokumenty poprawnego projektu można wtedy pobrać w ZIP.
+
 Bieżący stan i plan: [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md), [`docs/plan-wdrozenia.md`](docs/plan-wdrozenia.md).
 
 ## Uruchomienie

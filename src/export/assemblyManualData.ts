@@ -1,0 +1,113 @@
+import type { AssemblyStep, AssemblyTool, AssemblyWarning } from '@/core/assembly/types';
+import type { Catalog } from '@/core/catalog/types';
+import type { BuildResult } from '@/core/engine/types';
+import type { Project } from '@/core/model/schema';
+import { PANEL_NAMES } from '@/core/outputs/labels';
+import { formatNumber } from '@/i18n/pl';
+
+export const TOOL_NAMES: Record<AssemblyTool, string> = {
+  tape: 'Miarka',
+  pencil: 'Ołówek',
+  drill: 'Wiertarka i wiertła z karty wierceń',
+  depthStop: 'Ogranicznik głębokości',
+  drillGuide: 'Prowadnik wiertła',
+  driver: 'Wkrętak z odpowiednią końcówką',
+  hammer: 'Młotek',
+  level: 'Poziomnica',
+  wallDetector: 'Detektor instalacji w ścianie',
+};
+
+export const WARNING_NAMES: Record<AssemblyWarning, string> = {
+  twoPersons: 'Pracujcie w dwie osoby.',
+  orientation: 'Sprawdź lico, otwory i oklejoną krawędź na karcie formatki.',
+  diagonals: 'Porównaj obie przekątne przed unieruchomieniem pleców.',
+  wallFixing: 'Dobierz mocowanie do podłoża i sprawdź przebieg instalacji.',
+  ceiling: 'Zmierz prześwit na całej drodze obracania i stawiania korpusu.',
+  verifyHardware: 'Sprawdź zalecenia producenta wybranego okucia.',
+};
+
+export interface ManualPart {
+  key: string;
+  label: string;
+  name: string;
+  dimensions: string;
+  length: number;
+  width?: number;
+}
+
+export interface ManualHardware {
+  itemId: string;
+  name: string;
+  qty: number;
+  unit: string;
+  gauge?: { kind: 'confirmat' | 'screw' | 'nail' | 'pin'; diameter: number; length?: number };
+  kind: string;
+  manufacturerCode?: string;
+}
+
+export interface AssemblyManualData {
+  name: string;
+  furniture: { id: string; code: string; dimensions: string }[];
+  parts: ManualPart[];
+  hardware: ManualHardware[];
+  steps: readonly AssemblyStep[];
+  warnings: string[];
+}
+
+/** Czytelne etykiety, ilości potrzebne w montażu i wymiary gotowe pochodzą z tego samego wyniku co planer. */
+export function assemblyManualData(project: Project, design: BuildResult, catalog: Catalog): AssemblyManualData {
+  const { steps, blockers } = design.assemblyPlan;
+  if (blockers.length) throw new RangeError(blockers.map((blocker) => blocker.message).join(' '));
+  if (!steps.length) throw new RangeError('Projekt nie ma kroków montażu.');
+  const dimension = (...values: number[]) => `${values.map((value) => formatNumber(value, 3)).join(' × ')} mm`;
+  return {
+    name: project.name,
+    furniture: project.units.map(({ id, code, dims }) => ({ id, code, dimensions: dimension(dims.w, dims.h, dims.d) })),
+    parts: [
+      ...design.panels.map((p) => ({
+        key: p.key,
+        label: design.partLabels[p.key] ?? p.key,
+        name: PANEL_NAMES[p.role],
+        dimensions: dimension(p.l, p.w, p.t),
+        length: p.l,
+        width: p.w,
+      })),
+      ...design.linear.map((p) => ({
+        key: p.key,
+        label: design.partLabels[p.key] ?? p.key,
+        name: catalog.item(p.itemId)?.name ?? p.itemId,
+        dimensions: dimension(p.length),
+        length: p.length,
+      })),
+    ],
+    hardware: design.bom.hardware.map(({ itemId, name, qty, unit }) => {
+      const item = catalog.item(itemId);
+      const gauge =
+        item?.kind === 'fastener'
+          ? { kind: item.fastener, diameter: item.d, length: item.l }
+          : item?.kind === 'shelfPin'
+            ? { kind: 'pin' as const, diameter: item.d }
+            : undefined;
+      return {
+        itemId,
+        name,
+        qty,
+        unit,
+        kind: item?.kind ?? '',
+        ...(item?.manufacturerCode && { manufacturerCode: item.manufacturerCode }),
+        ...(gauge && { gauge }),
+      };
+    }),
+    steps,
+    warnings: [
+      ...new Set(
+        design.diagnostics
+          .filter((d) => d.key === 'catalog.unverified')
+          .map((d) => {
+            const entry = catalog.find(String(d.params.id))?.entry;
+            return entry ? `${entry.name} — ${entry.remarks ?? 'potwierdź dane u dostawcy.'}` : String(d.params.id);
+          }),
+      ),
+    ],
+  };
+}
