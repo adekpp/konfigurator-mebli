@@ -1,4 +1,4 @@
-import { pl, type ViewModeKey } from '@/i18n/pl';
+﻿import { pl, type ViewModeKey } from '@/i18n/pl';
 import { cn } from '@/ui/lib/utils';
 
 const MODES: readonly ViewModeKey[] = ['view3d', 'front', 'interior', 'doors', 'panel'];
@@ -11,8 +11,8 @@ interface ViewportProps {
 /** Obszar roboczy z przełącznikiem trybów widoku; widok 3D i rysunki 2D dochodzą w M1. */
 export function Viewport({ mode, onModeChange }: ViewportProps) {
   return (
-    <main className="flex min-h-0 flex-col">
-      <div className="flex items-center gap-1 border-b px-3 py-2">
+    <main className="flex min-h-0 min-w-0 flex-col">
+      <div className="flex items-center gap-1 overflow-x-auto border-b px-3 py-2">
         {MODES.map((m) => (
           <button
             key={m}
@@ -20,7 +20,7 @@ export function Viewport({ mode, onModeChange }: ViewportProps) {
             aria-pressed={m === mode}
             onClick={() => onModeChange(m)}
             className={cn(
-              'rounded-md px-3 py-1 text-sm transition-colors hover:bg-accent',
+              'shrink-0 rounded-md px-3 py-1 text-sm transition-colors hover:bg-accent',
               m === mode && 'bg-secondary font-medium',
             )}
           >
@@ -28,8 +28,8 @@ export function Viewport({ mode, onModeChange }: ViewportProps) {
           </button>
         ))}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        <svg viewBox="0 0 120 150" className="h-40 text-muted-foreground/60" aria-hidden="true">
+      <div className="flex min-h-48 flex-1 flex-col items-center justify-center gap-3 p-5 text-center sm:p-8 lg:min-h-0">
+        <svg viewBox="0 0 120 150" className="h-24 text-muted-foreground/60 sm:h-40" aria-hidden="true">
           <rect x="10" y="5" width="100" height="135" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
           <line x1="60" y1="5" x2="60" y2="140" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 3" />
           <line x1="10" y1="128" x2="110" y2="128" stroke="currentColor" strokeWidth="1.5" />

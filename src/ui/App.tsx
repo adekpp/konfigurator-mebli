@@ -1,28 +1,61 @@
-import { useState } from 'react';
-import type { StepKey, ViewModeKey } from '@/i18n/pl';
+﻿import { use, useEffect } from 'react';
+import { useStore } from 'zustand';
+import { defaultCatalog } from '@/catalog';
+import { loadAutosavedProject, saveProject } from '@/persistence/autosave';
+import { startAutosave } from '@/state/autosave';
+import { presets } from '@/state/presets';
+import { restoreSession } from '@/state/session';
+import { type AppStore, createDesignSelector } from '@/state/store';
 import { InspectorPanel } from '@/ui/shell/InspectorPanel';
 import { StatusBar } from '@/ui/shell/StatusBar';
 import { StepNav } from '@/ui/shell/StepNav';
+import { stepStatuses } from '@/ui/shell/stepStatuses';
 import { TopBar } from '@/ui/shell/TopBar';
 import { Viewport } from '@/ui/shell/Viewport';
 
-/**
- * Powłoka aplikacji (plan, „Układ ekranu”): górny pasek, kroki, obszar roboczy, inspektor, pasek stanu.
- * Stan projektu i silnik dochodzą w M1 — na razie tylko nawigacja.
- */
+const session = restoreSession(loadAutosavedProject);
+const selectDesign = createDesignSelector(defaultCatalog);
+
 export function App() {
-  const [step, setStep] = useState<StepKey>('dimensions');
-  const [viewMode, setViewMode] = useState<ViewModeKey>('view3d');
+  const { store, canAutosave } = use(session);
+  useEffect(() => {
+    if (canAutosave) return startAutosave(store, saveProject);
+  }, [store, canAutosave]);
+
+  return <Editor store={store} />;
+}
+
+function Editor({ store }: { store: AppStore }) {
+  const { project, ui, dispatch, replaceProject, setStep, setViewMode } = useStore(store);
+  const design = useStore(store, selectDesign);
+  const canUndo = useStore(store.temporal, (state) => state.pastStates.length > 0);
+  const canRedo = useStore(store.temporal, (state) => state.futureStates.length > 0);
+  const { undo, redo } = store.temporal.getState();
 
   return (
-    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)_auto]">
-      <TopBar />
-      <div className="grid min-h-0 grid-cols-[15rem_minmax(0,1fr)_18rem]">
-        <StepNav current={step} onSelect={setStep} />
-        <Viewport mode={viewMode} onModeChange={setViewMode} />
-        <InspectorPanel />
+    <div className="grid min-h-dvh grid-rows-[auto_minmax(0,1fr)_auto] lg:h-dvh">
+      <TopBar
+        projectName={project.name}
+        saveStatus={ui.saveStatus}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onUndo={() => undo()}
+        onRedo={() => redo()}
+      />
+      <div className="grid min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_18rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
+        <StepNav current={ui.step} statuses={stepStatuses(project, design.diagnostics)} onSelect={setStep} />
+        <Viewport mode={ui.viewMode} onModeChange={setViewMode} />
+        <InspectorPanel
+          step={ui.step}
+          project={project}
+          design={design}
+          catalog={defaultCatalog}
+          refusal={ui.refusal}
+          dispatch={dispatch}
+          onSelectPreset={(preset) => replaceProject(presets[preset])}
+        />
       </div>
-      <StatusBar />
+      <StatusBar diagnostics={design.diagnostics} />
     </div>
   );
 }
