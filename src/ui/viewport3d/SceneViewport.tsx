@@ -60,7 +60,11 @@ export default function SceneViewport({
   highlightedKeys = EMPTY_HIGHLIGHTS,
   focus,
 }: Viewport3DProps) {
-  const model = useMemo(() => buildSceneModel(result, catalog), [result, catalog]);
+  const [opened, setOpened] = useState<string | null>(null);
+  const accessories = result.interiors.flatMap((layout) => layout.accessories ?? []);
+  const picked = accessories.find((a) => a.key === selectedKey);
+  const active = opened && opened === picked?.key ? opened : undefined;
+  const model = useMemo(() => buildSceneModel(result, catalog, active), [result, catalog, active]);
   const [view, setView] = useState<{ readonly preset: CameraPreset }>({ preset: initialCamera });
   const [resetAfterFocus, setResetAfterFocus] = useState<number>();
   const [hoveredKey, setHoveredKey] = useState<PartKey | null>(null);
@@ -122,6 +126,7 @@ export default function SceneViewport({
             <StudioLight />
             <CameraRig bounds={model.bounds} view={view} focus={activeFocus} />
             <Furniture
+              key={active ?? 'normal'}
               model={model}
               action={slide}
               selectedKey={selection}
@@ -185,6 +190,12 @@ export default function SceneViewport({
                 {partLabel?.(part.key) ?? part.key}
               </option>
             ))}
+            {accessories.map((a) => (
+              <option key={a.key} value={a.key}>
+                {partLabel?.(a.key) ?? a.key} ·{' '}
+                {a.kind === 'lift' ? 'Winda ubraniowa' : a.kind === 'shoeRack' ? 'Półka na buty' : 'Spodniarka'}
+              </option>
+            ))}
             {result.interiors
               ?.flatMap((l) => l.drawers.flatMap((d) => (d.metal ? [d.left, d.right] : [])))
               .map((key) => (
@@ -193,6 +204,20 @@ export default function SceneViewport({
                 </option>
               ))}
           </select>
+          {picked && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-pressed={Boolean(active)}
+              onClick={() => {
+                setSlide(null);
+                setOpened(active ? null : picked.key);
+              }}
+            >
+              Pozycja robocza
+            </Button>
+          )}
           {model.leaves.length > 0 && (
             <Button
               type="button"

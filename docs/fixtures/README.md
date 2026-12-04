@@ -15,12 +15,14 @@ Wymiary płyt, otwory, zakupy i kolejność montażu opisuje [wzorzec Blum TANDE
 
 Projekt drzwi z płytą, lustrem i łącznikiem zawiera [ręczne wyliczenie Laguna RAMA/GAMA](laguna-rama-gama.md).
 
+Światła komór, zakres ruchu, udźwig pantografów i parking skrzydeł opisują [przykłady wyposażenia garderoby GTV](gtv-wyposazenie-garderoby.md).
+
 Dla obu szaf sprawdzamy również kolejność łączenia paneli, zużycie okuć w poszczególnych krokach oraz kolejność
 osadzania skrzydeł. [Ręczny wzorzec montażu](montaz-R1.md)
 
 [Wariant R1a z plecami we wpuście](plecy-we-wpuscie.md) podaje wymiary HDF, rowków i położenie tylnej listwy cokołu.
 
-Katalog: wersja `2026.12.10` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
+Katalog: wersja `2026.12.12` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
 w tych dokumentach i ręcznej akceptacji wyników złotych.
 
 ## Oznaczenia źródeł
