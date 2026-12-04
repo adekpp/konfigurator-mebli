@@ -5,18 +5,22 @@ import { approxEq } from '@/core/numeric/tolerance';
 import type { CarcassModule, Diagnostic } from '../types';
 import { solveSplitAxis } from './axis';
 
+export function solveModuleSpans(sizes: readonly Size[], extent: number, precision: Precision) {
+  return solveSplitAxis({
+    start: 0,
+    end: extent,
+    precision,
+    sizes,
+    dividers: sizes.slice(1).map(() => ({ thickness: 0 })),
+  });
+}
+
 /** Sąsiadujące moduły mają własne ściany. Żaden dodatkowy dzielnik nie zabiera miejsca z ich obwiedni. */
 export function solveModules(unit: FurnitureUnit, precision: Precision, xOffset = 0) {
   const modules: CarcassModule[] = [];
   const diagnostics: Diagnostic[] = [];
   function spans(sizes: readonly Size[], extent: number, axis: 'width' | 'height', nodeId: string) {
-    const split = solveSplitAxis({
-      start: 0,
-      end: extent,
-      precision,
-      sizes,
-      dividers: sizes.slice(1).map(() => ({ thickness: 0 })),
-    });
+    const split = solveModuleSpans(sizes, extent, precision);
     if (split.ok) return split.children;
     const key = `carcass.${axis}Split`;
     diagnostics.push({

@@ -20,6 +20,27 @@
   vector-effect: non-scaling-stroke;
 }
 
+.interior-carcass {
+  fill: var(--border);
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.interior-carcass[data-active="true"] {
+  stroke: var(--primary);
+  stroke-width: 2.5;
+}
+
+.interior-module-label rect {
+  fill: var(--card);
+}
+
+.interior-module-label text {
+  fill: var(--foreground);
+  font-weight: 600;
+}
+
 .interior-cell {
   cursor: pointer;
   fill: transparent;

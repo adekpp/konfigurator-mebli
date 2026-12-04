@@ -12,6 +12,8 @@ interface FrontDrawingProps {
   readonly initialShowDoors?: boolean;
   readonly selectedKey?: string | null;
   readonly onPick?: (key: string) => void;
+  readonly activeTier?: string | undefined;
+  readonly onChooseTier?: (tierId: string) => void;
 }
 
 export function FrontDrawing({
@@ -20,10 +22,14 @@ export function FrontDrawing({
   initialShowDoors = true,
   selectedKey,
   onPick,
+  activeTier,
+  onChooseTier,
 }: FrontDrawingProps) {
   const [showDoors, setShowDoors] = useState(initialShowDoors);
   const drawingRef = useRef<HTMLDivElement>(null);
   const refocus = useRef<string | null>(null);
+  const modules = input.modules;
+  const active = modules && modules.length > 1 ? modules.find((m) => m.tierId === activeTier) : undefined;
   const markup = useMemo(() => {
     const selected =
       showDoors && selectedKey
@@ -38,12 +44,24 @@ export function FrontDrawing({
     );
     return drawing
       ? toSvgString(
-          drawing,
+          active
+            ? {
+                ...drawing,
+                layers: [
+                  ...drawing.layers,
+                  {
+                    name: 'ACTIVE_MODULE',
+                    style: 'dimension',
+                    entities: [{ kind: 'rectangle', bounds: active.bounds }],
+                  },
+                ],
+              }
+            : drawing,
           undefined,
           Boolean(showDoors && onPick && (input.facades?.length || input.doors?.some((d) => d.fillings?.length))),
         )
       : null;
-  }, [input, showDoors, highlightedAreas, onPick, selectedKey]);
+  }, [input, showDoors, highlightedAreas, onPick, selectedKey, active]);
   useLayoutEffect(() => {
     if (refocus.current && refocus.current === selectedKey) {
       drawingRef.current?.querySelector<SVGElement>(`[data-part-key="${CSS.escape(selectedKey)}"]`)?.focus();
@@ -85,7 +103,26 @@ export function FrontDrawing({
           {/* biome-ignore lint/a11y/noStaticElementInteractions: Delegacja przycisków SVG reprezentujących fizyczne wypełnienia. */}
           <div
             ref={drawingRef}
-            onClick={(e) => pick(e.target)}
+            onClick={(e) => {
+              if (pick(e.target) || !modules || modules.length < 2 || !onChooseTier) return;
+              // Wspólny front wnęki biegnie przed kilkoma korpusami. Jego kliknięcie zachowuje wybrany poziom.
+              if (
+                input.niche &&
+                showDoors &&
+                e.target instanceof Element &&
+                e.target.closest('[data-layer="DOORS_FRONT"], [data-layer="DOORS_REAR"]')
+              )
+                return;
+              const svg = drawingRef.current?.querySelector('svg');
+              const matrix = svg?.getScreenCTM();
+              if (!matrix) return;
+              const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+              const hit = modules.find(
+                ({ bounds: { min, max } }) =>
+                  point.x >= min.x && point.x <= max.x && -point.y >= min.y && -point.y <= max.y,
+              );
+              if (hit?.tierId && hit.tierId !== activeTier) onChooseTier(hit.tierId);
+            }}
             onKeyDown={(e) => {
               if ((e.key === ' ' || e.key === 'Enter') && pick(e.target, true)) e.preventDefault();
             }}

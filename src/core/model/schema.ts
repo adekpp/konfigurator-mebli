@@ -32,6 +32,8 @@ export const PartKeySchema = z
 
 /** Górne granice w schemacie: wymiar (mm), waga rozmiaru flex, liczba mebli i frontów mebla. */
 export const MAX_MM = 12_000;
+export const MIN_UNIT_HEIGHT = 100;
+export const MAX_UNIT_HEIGHT = 3500;
 export const MAX_FLEX = 1000;
 export const MAX_UNITS = 50;
 export const MAX_FRONTS = 20;
@@ -48,7 +50,7 @@ export const DimsSchema = z.strictObject({
   /** Szerokość zewnętrzna (X). */
   w: z.int().min(100).max(MAX_MM),
   /** Wysokość zewnętrzna (Y), od podłogi. */
-  h: z.int().min(100).max(3500),
+  h: z.int().min(MIN_UNIT_HEIGHT).max(MAX_UNIT_HEIGHT),
   /** Głębokość zewnętrzna (Z). */
   d: z.int().min(100).max(1500),
 });
@@ -277,6 +279,8 @@ export const LayoutNodeSchema: z.ZodType<LayoutNode> = z.discriminatedUnion('kin
 export const TierSchema = z.strictObject({
   id: IdSchema,
   height: SizeSchema,
+  /** Usunięcie tej nadstawki obniża mebel o jej aktualną wysokość. W starszych plikach wysokość mebla pozostaje stała. */
+  addedHeightMode: z.literal('grow').exactOptional(),
   interior: LayoutNodeSchema,
 });
 export type Tier = z.infer<typeof TierSchema>;

@@ -125,9 +125,18 @@ export function InspectorPanel({
               ceilingH={project.room?.ceilingH ?? null}
               assemblyIssue={design.assemblyPlan.blockers.find((b) => b.unitId === unit.id)?.message}
               dispatch={dispatch}
-            />
+            >
+              {activeModule && (
+                <ModulesForm
+                  key={activeModule.tier.id}
+                  active={activeModule}
+                  design={design}
+                  precision={project.cuttingService.precision}
+                  dispatch={dispatch}
+                />
+              )}
+            </DimensionsForm>
           )}
-          {activeModule && <ModulesForm active={activeModule} design={design} dispatch={dispatch} />}
         </div>
       )}
       {step === 'interior' && (

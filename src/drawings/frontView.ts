@@ -21,7 +21,14 @@ export interface FrontDoorBox {
 
 export interface FrontDrawingInput {
   readonly niche?: NicheLayout | undefined;
-  readonly modules?: readonly { bounds: Bounds2; partPrefix: string; code: string; bottom: boolean; doors: boolean }[];
+  readonly modules?: readonly {
+    bounds: Bounds2;
+    partPrefix: string;
+    tierId?: string;
+    code: string;
+    bottom: boolean;
+    doors: boolean;
+  }[];
   readonly panels: readonly Panel[];
   readonly nodes: readonly InteriorNode[];
   readonly rails: readonly InteriorRail[];

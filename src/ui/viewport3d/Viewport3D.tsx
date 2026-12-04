@@ -19,6 +19,7 @@ export interface Viewport3DProps {
   readonly initialCamera?: 'iso' | 'front' | 'side';
   readonly highlightedKeys?: readonly PartKey[] | undefined;
   readonly focus?: ViewportFocus | undefined;
+  readonly activeModuleBounds?: Box3 | undefined;
 }
 
 /** Three.js i renderer są pobierane dopiero po wejściu w tryb 3D. */
