@@ -18,6 +18,8 @@ mocowanie-scienne-2-katowniki [wallFixings] Mocowanie do ściany: 2 kątowniki u
   Kołki dobiera się do rodzaju ściany (nie ma ich w zestawie). Model kątownika i wkręty do korpusu do ustalenia.
 sevroll-gemini-18 [slidingSystems] Sevroll Gemini 18 z uchwytem Fiona
   Projekt przyjmuje strefę torów 80 mm, wypełnienie bez obrzeża i rozstaw wkrętów wg Kallisto. Przekroje samych torów Gemini mają 76 i 53 mm. Głębokość montażową i zasady mocowania oraz oklejania należy potwierdzić dla Gemini przed zamówieniem.
+sevroll-gemini-18-oaza [slidingSystems] Sevroll Gemini 18 z uchwytem Oaza
+  Instrukcja opisuje wariant Oaza. Przed zamówieniem potwierdź dostępność rączki Oaza i kątownika K2 Decor oraz głębokość strefy torów, mocowanie i oklejanie. Projekt zachowuje strefę torów 80 mm, wypełnienie bez obrzeża i rozstaw wkrętów wg Kallisto.
 system-32-podporki-d5 [shelfPins] Otwory System 32 pod podpórki Ø5
   Głębokość 12 mm przyjęta z opisu standardu (12–14 mm), bez karty producenta podpórek.
 zaslepka-konfirmatu-biala [hardware] Zaślepka łba konfirmatu, biała

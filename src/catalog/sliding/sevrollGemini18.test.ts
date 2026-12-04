@@ -5,9 +5,28 @@ import type { SlidingDeriveInput } from '@/core/catalog/types';
 import { defaultCatalog } from '../index';
 
 const SYSTEM_ID = 'sevroll-gemini-18';
+const OAZA_ID = 'sevroll-gemini-18-oaza';
 const derive = (input: SlidingDeriveInput) => defaultCatalog.deriveSlidingSystem(SYSTEM_ID, input);
 // Instrukcja Sevroll Gemini 18 „Linia Fiona i Oaza”, s. 2, kolumna Fiona.
 // https://demos-trade.sk/product-file/download/55390#page=2
+
+describe('Sevroll Gemini 18, profil Oaza', () => {
+  // Instrukcja Sevroll Gemini 18 „Linia Fiona i Oaza”, s. 2, kolumna Oaza i naprzemienny układ 4 skrzydeł.
+  // https://www.demos-trade.pl/product-file/download/55390#page=2
+  it.each([
+    [1564, 2, 796, 789],
+    [2364, 3, 807, 800],
+    [1564, 4, 413, 406],
+    [2364, 5, 497, 490],
+  ])('wylicza szerokość skrzydła i płyty w otworze %d mm dla %d skrzydeł', (s, n, leafW, w) => {
+    const result = defaultCatalog.deriveSlidingSystem(OAZA_ID, { s, h: 2164, n, softClose: false });
+    expect(result).toMatchObject({ n, leafW, leafH: 2122, filling: { h: 2120, w } });
+    const [left, right] = result?.leaves ?? [];
+    if (!left || !right) throw new Error('Zabrakło skrzydeł w wyniku');
+    expect(left.x1 - right.x0).toBe(31);
+    expect(result?.tracks.map(({ itemId }) => itemId)).toEqual(['gemini-18-tor-gorny', 'gemini-18-tor-dolny']);
+  });
+});
 
 describe('Sevroll Gemini 18, profil Fiona', () => {
   it.each([

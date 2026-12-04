@@ -208,6 +208,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Tor „${text('id')}” o długości ${mm('length')} jest za krótki na wymagany rozstaw wkrętów.`;
     case 'sliding.leafSize':
       return `Skrzydło ${dimensions('width', 'height')} nie mieści się w otworze. Sprawdź wymiary korpusu lub liczbę skrzydeł.`;
+    case 'sliding.leafCount':
+      return `Obliczono ${text('count')} skrzydeł. Instrukcja tego wariantu opisuje od 2 do ${text('limit')}. Zmień liczbę skrzydeł przed zamówieniem.`;
     case 'sliding.leafWeight':
       return `Samo wypełnienie skrzydła waży ${formatNumber(num(params, 'kg'))} kg. Limit dla całego skrzydła wynosi ${formatNumber(num(params, 'limit'))} kg.`;
     case 'layout.missingBoard':

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { defaultCatalog, loadCatalog } from '@/catalog';
+import { applyCommand } from '@/core/edit/apply';
 import { build } from '@/core/engine/build';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import { decodeProjectJson } from '@/core/model/file';
@@ -18,6 +19,72 @@ const r1a = fixture('R1a-szafa-przesuwna-2s');
 const r1b = fixture('R1b-szafa-przesuwna-3s');
 
 describe('drzwi przesuwne w build()', () => {
+  it('po zmianie profilu aktualizuje formatki oraz listę cięć bez zmiany klucza wypełnienia', () => {
+    const { sliding } = build(r1a, defaultCatalog);
+    const original = sliding[0];
+    if (!original) throw new Error('Brak drzwi wzorca');
+    const edited = applyCommand(r1a, {
+      type: 'setSlidingFront',
+      frontId: original.frontId,
+      patch: { systemId: 'sevroll-gemini-18-oaza' },
+    });
+    if (!edited.ok) throw new Error('Zmiana profilu została odrzucona');
+    const result = build(edited.project, defaultCatalog);
+    expect(result.sliding[0]).toMatchObject({
+      leafW: 796,
+      filling: { h: 2120, w: 789 },
+      overlapCentres: [800],
+      leaves: original.leaves.map(({ fillingKey }) => ({ fillingKey })),
+    });
+    const profiles = result.linear.filter(({ itemId }) => defaultCatalog.item(itemId)?.kind === 'profile');
+    expect(profiles).toHaveLength(4);
+    expect(profiles.every(({ itemId }) => itemId === 'gemini-18-uchwyt-oaza')).toBe(true);
+  });
+
+  it('nadpisuje materiał wybranej formatki, zachowując starsze ustawienie po usunięciu nadpisania', () => {
+    const baseBoard = defaultCatalog.board('plyta-wiorowa-18-biala');
+    const [unit] = r1a.units;
+    const original = build(r1a, defaultCatalog).sliding[0];
+    const partKey = original?.leaves[1]?.fillingKey;
+    if (!unit || !baseBoard || !original || !partKey) throw new Error('Brak elementów wzorca');
+    const custom = { ...baseBoard, id: 'plyta-testowa', tAct: 18.3, kgM2: 60 };
+    const catalog = loadCatalog({ ...defaultCatalog.data, boards: [...defaultCatalog.data.boards, custom] });
+    const older = applyCommand(r1a, {
+      type: 'setLeafFillings',
+      frontId: original.frontId,
+      leafIndex: 1,
+      fillings: [{ kind: 'board', height: { flex: 1 }, materialId: baseBoard.id }],
+    });
+    if (!older.ok) throw new Error('Nie można ustawić materiału w starszym formacie');
+    const edited = applyCommand(older.project, {
+      type: 'setPartOverride',
+      unitId: unit.id,
+      partKey,
+      override: { boardId: custom.id },
+    });
+    if (!edited.ok) throw new Error('Nadpisanie zostało odrzucone');
+    const result = build(edited.project, catalog);
+    expect(result.panels.find(({ key }) => key === partKey)).toMatchObject({ boardId: custom.id, t: 18.3 });
+    expect(result.sliding[0]?.leaves[1]?.fillingMassKg).toBeCloseTo(99.4704, 4);
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({ ruleId: 'sliding.leafWeight', targets: { parts: [partKey] } }),
+    );
+    const reset = applyCommand(edited.project, { type: 'setPartOverride', unitId: unit.id, partKey, override: null });
+    if (!reset.ok) throw new Error('Reset materiału został odrzucony');
+    expect(build(reset.project, catalog).panels.find(({ key }) => key === partKey)?.boardId).toBe(baseBoard.id);
+  });
+
+  it('zachowuje podgląd starszej konfiguracji i sygnalizuje liczbę skrzydeł poza dokumentacją', () => {
+    const original = build(r1a, defaultCatalog).sliding[0];
+    if (!original) throw new Error('Brak drzwi wzorca');
+    const edited = applyCommand(r1a, { type: 'setSlidingFront', frontId: original.frontId, patch: { leafCount: 6 } });
+    if (!edited.ok) throw new Error('Starszy zapis ma się dalej wczytywać');
+    const result = build(edited.project, defaultCatalog);
+    expect(result.sliding[0]?.n).toBe(6);
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({ ruleId: 'sliding.leafCount', severity: 'error', params: { count: 6, limit: 5 } }),
+    );
+  });
   it.each([
     { project: r1a, n: 2, w: 782, s: 1564, stockLength: 1700, screws: 14, overlapCentres: [800] },
     { project: r1b, n: 3, w: 791, s: 2364, stockLength: 3000, screws: 20, overlapCentres: [809.5, 1590.5] },
