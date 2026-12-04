@@ -116,6 +116,7 @@ function Editor({ store }: { store: AppStore }) {
         />
         <InspectorPanel
           step={ui.step}
+          layouts={nesting.layouts}
           project={project}
           design={design}
           catalog={defaultCatalog}

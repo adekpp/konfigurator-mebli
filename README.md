@@ -27,6 +27,10 @@ W sekcji „Wiercenie” kroku „Eksport” pobierzesz karty wierceń oraz szab
 Szablon A4 drukuj w rzeczywistym rozmiarze (100%). Przed przeniesieniem otworów zmierz oba boki kwadratu
 kontrolnego (50 mm) i podziałkę (100 mm).
 
+Przycisk „Pobierz paczkę ZIP” w kroku „Eksport” zbiera dokumenty dla wszystkich mebli w projekcie.
+Zacznij od `00_PRZECZYTAJ_MNIE.txt`. Wskazuje, które pliki przekazać hurtowni, a które zabrać do warsztatu,
+oraz wymienia dane wymagające potwierdzenia. W `07_projekt/` znajdziesz podgląd PNG i plik do ponownej edycji.
+
 Bieżący stan i plan: [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md), [`docs/plan-wdrozenia.md`](docs/plan-wdrozenia.md).
 
 ## Uruchomienie

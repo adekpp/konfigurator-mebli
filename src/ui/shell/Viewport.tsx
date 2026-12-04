@@ -3,11 +3,11 @@ import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { BuildResult, PartKey } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
-import type { FrontDrawingInput } from '@/drawings/frontView';
 import type { Bounds2 } from '@/drawings/ir';
 import { pl, type ViewModeKey } from '@/i18n/pl';
 import type { ViewFocus } from '@/ui/diagnosticTargets';
 import { FrontDrawing } from '@/ui/drawings/FrontDrawing';
+import { frontDrawingInput } from '@/ui/drawings/frontDrawingInput';
 import { PanelDrawing } from '@/ui/drawings/PanelDrawing';
 import { NestingPreview } from '@/ui/exports/NestingPreview';
 import type { NestingViewState } from '@/ui/exports/useNesting';
@@ -37,17 +37,6 @@ interface ViewportProps {
   readonly onClearFocus: () => void;
 }
 
-function drawingInput(design: BuildResult): FrontDrawingInput {
-  return {
-    panels: design.panels,
-    nodes: design.interiors.flatMap(({ nodes }) => nodes),
-    rails: design.interiors.flatMap(({ rails }) => rails),
-    doors: design.sliding.flatMap(({ leaves, leafY0, leafY1 }) =>
-      leaves.map(({ x0, x1, channel }) => ({ x0, x1, y0: leafY0, y1: leafY1, channel })),
-    ),
-  };
-}
-
 export function Viewport({
   nesting,
   mode,
@@ -66,7 +55,7 @@ export function Viewport({
   focus,
   onClearFocus,
 }: ViewportProps) {
-  const input = useMemo(() => drawingInput(design), [design]);
+  const input = useMemo(() => frontDrawingInput(design), [design]);
   function partLabel(key: PartKey) {
     return design.partLabels[key] ?? 'Formatka';
   }

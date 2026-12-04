@@ -40,9 +40,9 @@ export function createExportWorker(onError?: () => void): ExportWorkerHandle {
 }
 
 /** Błąd ładowania modułu workera występuje przed uruchomieniem comlink. */
-export async function exportPdf(generate: (api: Remote<ExportWorkerApi>) => Promise<Uint8Array<ArrayBuffer>>) {
+export async function runExportWorker(generate: (api: Remote<ExportWorkerApi>) => Promise<Uint8Array<ArrayBuffer>>) {
   const failure = Promise.withResolvers<never>();
-  const handle = createExportWorker(() => failure.reject(new Error('Nie udało się uruchomić eksportu PDF.')));
+  const handle = createExportWorker(() => failure.reject(new Error('Nie udało się uruchomić eksportu.')));
   try {
     return await Promise.race([generate(handle.api), failure.promise]);
   } finally {
@@ -56,5 +56,5 @@ export function createLabelsPdf(
   catalog: Catalog,
   creationDate: Date,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  return exportPdf((api) => api.createLabelsPdf(panelLabels(rows, panels, catalog), creationDate));
+  return runExportWorker((api) => api.createLabelsPdf(panelLabels(rows, panels, catalog), creationDate));
 }
