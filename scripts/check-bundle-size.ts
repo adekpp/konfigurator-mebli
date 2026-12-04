@@ -34,10 +34,11 @@ import { gzipSync } from 'node:zlib';
  * Montaż na stojąco (#101) z kontrolą prześwitów, wsuwania HDF i ilustracjami od tyłu daje ok. 856,6 kB łącznie.
  * Wyposażenie garderoby GTV (#103) dodaje cztery warianty, obliczanie ruchu i geometrię instrukcji.
  * Po integracji z montażem pionowym suma wynosi 862,37 kB, start 76,39 kB gzip.
+ * Minifix 15 (#106) dodaje dobór złączy, wiercenia i sprawdzanie kolejności składania. Całość 866,62 kB.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  totalJsGzip: 865_000,
+  totalJsGzip: 870_000,
 };
 
 export interface BundleBudgets {

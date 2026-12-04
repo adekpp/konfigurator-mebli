@@ -177,8 +177,11 @@ export function planCamFrame(plan: UnitSteps, site?: CamSite): boolean {
     parts.delete(chosen.part.panel.key);
     moves.push(chosen);
   }
+  const first = moves.at(-1);
+  if (!first) return false;
   plan.add('P4', {
     key: 'camBench',
+    context: [first.part.panel.key],
     action: site ? 'assemble' : 'lay',
     title: 'Przygotuj stanowisko do montażu mimośrodowego',
     instruction: site
