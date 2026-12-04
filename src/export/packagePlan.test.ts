@@ -1,0 +1,116 @@
+import { strFromU8, unzipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import { defaultCatalog, loadCatalog } from '@/catalog';
+import { build } from '@/core/engine/build';
+import { decodeProjectJson } from '@/core/model/file';
+import { slidingDoorDocuments } from '@/core/outputs/slidingDoors';
+import { diagnosticFingerprint } from '@/core/validation/acceptance';
+import { materialInputs } from '@/nesting/materials';
+import { nestMaterials } from '@/nesting/nestMaterials';
+import { presets } from '@/state/presets';
+import { PACKAGE_ASSETS, type PackageAsset } from './packageManifest';
+import { preparePackagePlan } from './packagePlan';
+import { composePackageZip } from './packageZip';
+
+function packageInput(project = presets.r1a, catalog = defaultCatalog) {
+  const design = build(project, catalog);
+  return {
+    project,
+    design,
+    catalog,
+    doors: slidingDoorDocuments(project, design, catalog),
+    layouts: nestMaterials(materialInputs(design.cutList, catalog, project.cuttingService)),
+    exportedAt: '2026-12-04T17:00:00.000Z',
+  };
+}
+
+describe('paczka produkcyjna M3', () => {
+  it.each([presets.r1a, presets.r1b])(
+    'zachowuje ścieżki, dane projektu oraz osobne CSV każdego materiału',
+    (project) => {
+      const input = packageInput(project);
+      const plan = preparePackagePlan(input);
+      const bytes = Uint8Array.of(0, 3, 127, 255);
+      const assets: Partial<Record<PackageAsset, Uint8Array>> = {};
+      for (const id of plan.binaries) assets[id] = bytes;
+      const entries = unzipSync(composePackageZip(plan, assets));
+      for (const path of Object.values(PACKAGE_ASSETS)) expect(entries[path]).toEqual(bytes);
+      expect(Object.keys(entries).every((p) => /^[\w./-]+$/.test(p))).toBe(true);
+      const read = (path: string) => {
+        const file = entries[path];
+        if (!file) throw new Error(`Brak ${path}`);
+        return strFromU8(file);
+      };
+      const materials = Object.keys(entries).filter((path) => path.startsWith('01_hurtownia_plyt/formatki_'));
+      expect(materials).toHaveLength(2);
+      expect(materials.every((path) => read(path).split('\r\nMateriał;').length === 2)).toBe(true);
+      expect(materials.flatMap((p) => [...read(p).matchAll(/\r\nMateriał;([^\r\n]+)/g)].map((m) => m[1]))).toEqual(
+        expect.arrayContaining([expect.stringContaining('18 mm'), expect.stringContaining('3 mm')]),
+      );
+      expect(read('02_drzwi_przesuwne/a_zamowienie_na_wymiar.csv')).toContain(project.name);
+      expect(read('04_okucia/lista_okuc.csv')).toContain('wkret-konfirmat-7x50');
+      expect(read('03_szklarz/lustra.csv').trimEnd().split('\r\n')).toHaveLength(1);
+      expect(decodeProjectJson(read('07_projekt/projekt.json'))).toMatchObject({ ok: true, project });
+      const readme = read('00_PRZECZYTAJ_MNIE.txt');
+      expect(readme).toContain(project.name);
+      expect(readme).toContain('50 × 50 mm');
+      expect(readme).toContain('100%');
+      expect(readme).toContain('100 mm');
+      for (const issue of input.design.diagnostics.filter((issue) => issue.key === 'catalog.unverified')) {
+        expect(readme).toContain(`[${issue.params.id}]`);
+      }
+      expect(readme).not.toContain('sevroll-gemini-18-oaza');
+    },
+  );
+
+  it('ignorowanie informacji w edytorze zachowuje użyte pozycje niezweryfikowane w README', () => {
+    const input = packageInput();
+    const unresolved = input.design.diagnostics.filter((issue) => issue.key === 'catalog.unverified');
+    expect(unresolved.length).toBeGreaterThan(0);
+    const project = { ...input.project, acceptedDiagnostics: unresolved.map(diagnosticFingerprint) };
+    const plan = preparePackagePlan(packageInput(project));
+    for (const issue of unresolved) expect(plan.textFiles['00_PRZECZYTAJ_MNIE.txt']).toContain(`[${issue.params.id}]`);
+  });
+
+  it('nie nadpisuje pliku CSV przy jednakowych nazwach dekorów i grubościach', () => {
+    const data = structuredClone(defaultCatalog.data);
+    for (const board of data.boards) board.decorCode = '../płyta / łóżko';
+    const catalog = loadCatalog(data);
+    const project = structuredClone(presets.r1a);
+    const [unit] = project.units;
+    if (!unit) throw Error('Brak szafy we wzorcu');
+    unit.materials.fronts = 'egger-u708-st9-18';
+    const plan = preparePackagePlan(packageInput(project, catalog));
+    const paths = Object.keys(plan.textFiles).filter((p) => p.startsWith('01_hurtownia_plyt/'));
+    expect(paths.sort()).toEqual([
+      '01_hurtownia_plyt/formatki_plyta_lozko_18.csv',
+      '01_hurtownia_plyt/formatki_plyta_lozko_18_2.csv',
+      '01_hurtownia_plyt/formatki_plyta_lozko_3.csv',
+    ]);
+  });
+
+  it('pomija dokumenty nieobecnych drzwi i odmawia zapisu niekompletnego archiwum', () => {
+    const input = packageInput(presets.empty);
+    const plan = preparePackagePlan(input);
+    expect(plan.binaries).not.toContain('doorOrderPdf');
+    expect(plan.textFiles['02_drzwi_przesuwne/a_zamowienie_na_wymiar.csv']).toBeUndefined();
+    expect(plan.textFiles['00_PRZECZYTAJ_MNIE.txt']).toContain('Projekt nie zawiera drzwi');
+    expect(() => composePackageZip(plan, {})).toThrow('01_hurtownia_plyt/formatki.xlsx');
+    expect(() => preparePackagePlan({ ...input, layouts: [] })).toThrow('nie obejmuje wszystkich formatek');
+  });
+
+  it('odrzuca nieumieszczony element z etykietą oraz rzeczywiste nieobsługiwane wypełnienie z błędem silnika', () => {
+    const input = packageInput();
+    const [mat] = input.layouts;
+    if (!mat) throw Error('Brak materiału we wzorcu');
+    const sheet = { ...mat, unplaced: [{ id: 'key', label: 'SZ1-BP', width: 9999, height: 900, grainLocked: true }] };
+    expect(() => preparePackagePlan({ ...input, layouts: [sheet] })).toThrow('SZ1-BP');
+    const project = structuredClone(presets.r1a);
+    const front = project.units[0]?.fronts[0];
+    if (front?.kind !== 'sliding') throw Error('Brak drzwi we wzorcu');
+    front.leaves = [{ fillings: [{ id: 'test-lustro', height: { flex: 1 }, kind: 'mirror' }] }];
+    const invalid = packageInput(project);
+    expect(invalid.design.diagnostics.some((issue) => issue.key === 'sliding.filling')).toBe(true);
+    expect(() => preparePackagePlan(invalid)).toThrow(RangeError);
+  });
+});

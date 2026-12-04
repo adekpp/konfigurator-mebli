@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult } from '@/core/engine/types';
 import { PANEL_NAMES } from '@/core/outputs/labels';
-import { exportPdf } from '@/export/exportWorkerClient';
+import { runExportWorker } from '@/export/exportWorkerClient';
 import { Button } from '@/ui/components/ui/button';
 import { fieldClass } from '@/ui/forms/NumberField';
 import { download } from './download';
@@ -30,7 +30,7 @@ export function DrillingExport({ design, catalog, projectName }: DrillingExportP
     try {
       const { drillingDocuments } = await import('@/drawings/drilling');
       const data = drillingDocuments(design, catalog, projectName, panel?.key);
-      const bytes = await exportPdf((api) => api.createDrillingPdf(kind, data, new Date()));
+      const bytes = await runExportWorker((api) => api.createDrillingPdf(kind, data, new Date()));
       const file = kind === 'cards' ? 'karty_wiercen' : 'szablony_1do1';
       download(new Blob([bytes], { type: 'application/pdf' }), `${file}.pdf`);
     } catch {

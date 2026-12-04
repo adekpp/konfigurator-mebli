@@ -6,12 +6,14 @@
  */
 import { expose, transfer } from 'comlink';
 import type { ExportWorkerApi } from '@/export/exportWorkerApi';
+import { composePackageZip } from '@/export/packageZip';
 import { createCalibrationSheetPdf } from '@/export/pdf/calibrationSheet';
 import { createDoorOrderPdf } from '@/export/pdf/doorOrder';
 import { createDrillingCardsPdf } from '@/export/pdf/drillingCards';
 import { createDrillingTemplatesPdf } from '@/export/pdf/drillingTemplates';
 import { fetchPdfFonts, type PdfFontFiles } from '@/export/pdf/fonts';
 import { createLabelsPdf } from '@/export/pdf/labels';
+import { createNestingPdf } from '@/export/pdf/nesting';
 
 let fontsPromise: Promise<PdfFontFiles> | undefined;
 
@@ -25,6 +27,22 @@ function loadFonts(): Promise<PdfFontFiles> {
 }
 
 const api: ExportWorkerApi = {
+  async createProjectPackage({ plan, assets, creationDate, labels, nesting, doorOrder, drilling }) {
+    const fonts = await loadFonts();
+    const documents = {
+      labelsPdf: () => createLabelsPdf(fonts, labels, creationDate),
+      nestingPdf: () => createNestingPdf(fonts, nesting, creationDate),
+      doorOrderPdf: () => createDoorOrderPdf(fonts, doorOrder, creationDate),
+      drillingCardsPdf: () => createDrillingCardsPdf(fonts, drilling, creationDate),
+      drillingTemplatesPdf: () => createDrillingTemplatesPdf(fonts, drilling, creationDate),
+    };
+    for (const [asset, generate] of Object.entries(documents)) {
+      const key = asset as keyof typeof documents;
+      if (plan.binaries.includes(key)) assets[key] = await generate();
+    }
+    const zip = composePackageZip(plan, assets);
+    return transfer(zip, [zip.buffer]);
+  },
   async createCalibrationSheetPdf(options) {
     const pdf = await createCalibrationSheetPdf(await loadFonts(), options);
     return transfer(pdf, [pdf.buffer]);

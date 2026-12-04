@@ -5,6 +5,7 @@ import type { BuildResult } from '@/core/engine/build';
 import type { Diagnostic, Panel } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { countOf, editRefusalMessage, pl, type StepKey } from '@/i18n/pl';
+import type { MaterialLayout } from '@/nesting/materials';
 import { type PresetKey, presets } from '@/state/presets';
 import { Button } from '@/ui/components/ui/button';
 import { DiagnosticsPanel } from '@/ui/diagnostics/DiagnosticsPanel';
@@ -22,12 +23,14 @@ import { InteriorActions } from '@/ui/interior/InteriorActions';
 import type { EditorSelection } from '@/ui/selection';
 
 const SlidingDoorExport = lazy(() => import('@/ui/exports/SlidingDoorExport'));
+const ProjectPackageExport = lazy(() => import('@/ui/exports/ProjectPackageExport'));
 
 interface InspectorPanelProps {
   step: StepKey;
   project: Project;
   design: BuildResult;
   catalog: Catalog;
+  layouts: readonly MaterialLayout[] | null | undefined;
   refusal: EditRefusal | null;
   dispatch: (command: EditCommand) => void;
   dispatchMany: (commands: readonly EditCommand[]) => void;
@@ -45,6 +48,7 @@ export function InspectorPanel({
   project,
   design,
   catalog,
+  layouts,
   refusal,
   dispatch,
   dispatchMany,
@@ -131,6 +135,17 @@ export function InspectorPanel({
       )}
       {(step === 'export' || step === 'hardware' || step === 'slidingDoors') && (
         <div className="grid gap-5">
+          {step === 'export' && (
+            <Suspense
+              fallback={
+                <p role="status" className="text-muted-foreground text-sm">
+                  Wczytywanie paczki projektu…
+                </p>
+              }
+            >
+              <ProjectPackageExport project={project} design={design} catalog={catalog} layouts={layouts} />
+            </Suspense>
+          )}
           {step === 'export' && (
             <CutListExport
               rows={design.cutList}

@@ -1,7 +1,7 @@
 import type { CutListCell } from '@/core/outputs/exporters/cutListTables';
 import { encodeCsvRows } from '@/core/outputs/exporters/universalCsv';
 import type { SlidingDoorDocuments } from '@/core/outputs/slidingDoors';
-import { exportPdf } from './exportWorkerClient';
+import { runExportWorker } from './exportWorkerClient';
 import { safeText, type WorkbookSheet } from './xlsxCells';
 import { writeWorkbookInWorker } from './xlsxWorkerClient';
 
@@ -91,7 +91,7 @@ export function slidingDoorOrderCsv(data: SlidingDoorDocuments): string {
 }
 
 export function slidingDoorOrderPdf(data: SlidingDoorDocuments, date: Date): Promise<Uint8Array<ArrayBuffer>> {
-  return exportPdf((api) => api.createDoorOrderPdf(doorOrderForm(data), date));
+  return runExportWorker((api) => api.createDoorOrderPdf(doorOrderForm(data), date));
 }
 
 function sheet(name: string, widths: number[], header: string[], rows: Row[]): WorkbookSheet {

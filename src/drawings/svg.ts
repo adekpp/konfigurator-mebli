@@ -99,9 +99,10 @@ function renderEntity(entity: DrawingEntity, textSize: number): string {
 }
 
 /** Samodzielny SVG. Znaczniki i styl pochodzą z renderera, a tekst jest kodowany jako XML. */
-export function toSvgString(drawing: Drawing): string {
+export function toSvgString(drawing: Drawing, size?: { width: number; height: number }): string {
   const { min, max } = drawing.bounds;
   const viewBox = [min.x, -max.y, max.x - min.x, max.y - min.y].map(n).join(' ');
+  const dimensions = size ? ` width="${n(size.width)}" height="${n(size.height)}"` : '';
   const layers = drawing.layers.flatMap((layer) => {
     if (!layer.entities.length) return [];
     const { stroke, fill, weight } = PALETTE[layer.style];
@@ -112,7 +113,7 @@ export function toSvgString(drawing: Drawing): string {
     ];
   });
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="${viewBox}" font-family="Roboto, Arial, sans-serif">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" role="img"${dimensions} viewBox="${viewBox}" font-family="Roboto, Arial, sans-serif">`,
     `  <title>${escapeXml(drawing.title)}</title>`,
     ...layers,
     '</svg>',
