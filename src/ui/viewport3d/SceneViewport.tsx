@@ -62,7 +62,10 @@ export default function SceneViewport({
 }: Viewport3DProps) {
   const [opened, setOpened] = useState<string | null>(null);
   const accessories = result.interiors.flatMap((layout) => layout.accessories ?? []);
-  const picked = accessories.find((a) => a.key === selectedKey);
+  const facade = selectedKey
+    ? result.interiors.flatMap((layout) => layout.drawers).find((d) => d.facade?.key === selectedKey)?.facade
+    : undefined;
+  const picked = facade ?? accessories.find((a) => a.key === selectedKey);
   const active = opened && opened === picked?.key ? opened : undefined;
   const model = useMemo(() => buildSceneModel(result, catalog, active), [result, catalog, active]);
   const [view, setView] = useState<{ readonly preset: CameraPreset }>({ preset: initialCamera });
@@ -190,6 +193,13 @@ export default function SceneViewport({
                 {partLabel?.(part.key) ?? part.key}
               </option>
             ))}
+            {result.interiors
+              .flatMap((layout) => layout.legs ?? [])
+              .map((leg) => (
+                <option key={leg.key} value={leg.key}>
+                  {partLabel?.(leg.key) ?? leg.key} · {leg.section === 'round' ? 'Nóżka okrągła' : 'Nóżka kwadratowa'}
+                </option>
+              ))}
             {accessories.map((a) => (
               <option key={a.key} value={a.key}>
                 {partLabel?.(a.key) ?? a.key} ·{' '}
@@ -215,7 +225,7 @@ export default function SceneViewport({
                 setOpened(active ? null : picked.key);
               }}
             >
-              Pozycja robocza
+              {facade ? 'Wysunięcie szuflady' : 'Pozycja robocza'}
             </Button>
           )}
           {model.leaves.length > 0 && (

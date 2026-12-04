@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { matchesSlidingFillingBoard } from '@/core/catalog/slidingFilling';
 import type { Board, Catalog, EdgeBand } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
@@ -16,7 +16,7 @@ const ROLES: Readonly<Record<MaterialRole, string>> = {
   carcass: 'Korpus',
   shelves: 'Półki',
   drawerBox: 'Skrzynki szuflad',
-  fronts: 'Wypełnienia drzwi',
+  fronts: 'Fronty i wypełnienia drzwi',
   back: 'Plecy',
 };
 
@@ -320,6 +320,7 @@ function panelRole(role: Panel['role']): MaterialRole {
     case 'fixedShelf':
     case 'adjShelf':
       return 'shelves';
+    case 'drawerFacade':
     case 'slidingFilling':
       return 'fronts';
     default:
@@ -330,7 +331,11 @@ function panelRole(role: Panel['role']): MaterialRole {
 export function PanelMaterialForm({ unit, panel, catalog, dispatch }: PanelMaterialFormProps) {
   const role = panel.role === 'drawerBottom' && panel.unbanded ? 'drawerBox' : panelRole(panel.role);
   const override = unit.overrides?.[panel.key];
-  const sharedGeometry = role === 'back' || role === 'drawerBox' || (role === 'carcass' && panel.role !== 'partition');
+  const sharedGeometry =
+    panel.role === 'drawerFacade' ||
+    role === 'back' ||
+    role === 'drawerBox' ||
+    (role === 'carcass' && panel.role !== 'partition');
   const boards = catalog.data.boards.filter(
     (board) =>
       matchesRole(board, role, unit, catalog) &&

@@ -97,8 +97,11 @@ export function InspectorPanel({
             >
               {!preset && <option value="">{pl.configuration.choosePreset}</option>}
               {Object.entries(presets).map(([key, p]) => (
-                <option key={key} value={key}>{Object.hasOwn(pl.configuration.presets, key)
-                  ? pl.configuration.presets[key as keyof typeof pl.configuration.presets] : p.name}</option>
+                <option key={key} value={key}>
+                  {Object.hasOwn(pl.configuration.presets, key)
+                    ? pl.configuration.presets[key as keyof typeof pl.configuration.presets]
+                    : p.name}
+                </option>
               ))}
             </select>
           </label>
