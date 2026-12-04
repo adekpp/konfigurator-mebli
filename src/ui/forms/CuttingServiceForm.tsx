@@ -61,6 +61,8 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
   const [fields, setFields] = useState(() => fieldsFor(profile));
   const [precision, setPrecision] = useState<Precision>(profile.precision);
   const [grooveService, setGrooveService] = useState(profile.services.groove);
+  const [cups, setCups] = useState(profile.services.cups);
+  const [cupB, setCupB] = useState(String(profile.services.cupB ?? ''));
   const [invalid, setInvalid] = useState<readonly Field[]>([]);
   const [error, setError] = useState('');
 
@@ -71,6 +73,8 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
     setFields(fieldsFor(preset));
     setPrecision(preset.precision);
     setGrooveService(preset.services.groove);
+    setCups(preset.services.cups);
+    setCupB(String(preset.services.cupB ?? ''));
     setInvalid([]);
     setError('');
   }
@@ -105,7 +109,7 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
       trim: values.trim,
       minPart: { long: values.minLong, short: values.minShort },
       tolerance: values.tolerance,
-      services: { ...base.services, groove: grooveService },
+      services: { groove: grooveService, cups, ...(cupB.trim() && { cupB: parseField(cupB) }) },
       precision,
     });
     if (!parsed.success) {
@@ -150,6 +154,8 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
     base === profile &&
     precision === profile.precision &&
     grooveService === profile.services.groove &&
+    cups === profile.services.cups &&
+    cupB === String(profile.services.cupB ?? '') &&
     JSON.stringify(fields) === JSON.stringify(fieldsFor(profile));
 
   return (
@@ -200,6 +206,25 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
           />
           Hurtownia wykonuje wpusty pod plecy
         </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={cups} onChange={(e) => setCups(e.currentTarget.checked)} />
+          Hurtownia wierci puszki zawiasów Ø35
+        </label>
+        {cups && (
+          <label className="grid gap-1 text-sm">
+            Stała odległość B od krawędzi do puszki (mm)
+            <input
+              className={fieldClass}
+              inputMode="decimal"
+              value={cupB}
+              onChange={(e) => setCupB(e.currentTarget.value)}
+              placeholder="Według systemu zawiasów"
+            />
+            <span className="text-muted-foreground text-xs">
+              Pozostaw puste, jeśli hurtownia wykonuje odsunięcia podane osobno dla każdego skrzydła.
+            </span>
+          </label>
+        )}
       </fieldset>
       <fieldset className="grid min-w-0 gap-3 border-t pt-2">
         <legend className="pr-1 font-semibold text-sm">{copy.minimum}</legend>

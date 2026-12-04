@@ -141,6 +141,9 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...itemShape, kind: z.literal('slidingKit') }),
   z.strictObject({ ...itemShape, kind: z.literal('drawerMountingFixings'), unit: z.literal('kpl') }),
   z.strictObject({ ...itemShape, kind: z.literal('drawerComponent') }),
+  z.strictObject({ ...itemShape, kind: z.literal('hinge') }),
+  z.strictObject({ ...itemShape, kind: z.literal('hingePlate') }),
+  z.strictObject({ ...itemShape, kind: z.literal('frontPull'), spacing: mm, length: mm, width: mm, projection: mm }),
   z.strictObject({
     ...itemShape,
     kind: z.literal('drawerRunnerPair'),
@@ -335,6 +338,34 @@ export const SlidingDoorSystemDataSchema = z.strictObject({
 });
 export type SlidingDoorSystemData = z.infer<typeof SlidingDoorSystemDataSchema>;
 
+const hingeVariant = z.strictObject({
+  itemId: CatalogIdSchema,
+  offset: z.number(),
+  doorProjection: mm,
+  armProjection: mm,
+});
+export const HingeSystemSchema = z.strictObject({
+  ...metaShape,
+  variants: z.strictObject({ full: hingeVariant, half: hingeVariant, inset: hingeVariant }),
+  angle: mm,
+  minB: mm,
+  maxB: mm,
+  cupDepth: mm,
+  minT: mm,
+  maxT: mm,
+  plateInset: mm,
+  sideAdjustment: mm,
+  extraHingeWidth: mm.exactOptional(),
+  plateId: CatalogIdSchema.exactOptional(),
+  cupScrewId: CatalogIdSchema.exactOptional(),
+  plateScrewId: CatalogIdSchema.exactOptional(),
+  platePilotDepth: mm,
+  flangeWidth: mm,
+  armLength: mm,
+  bands: z.array(z.strictObject({ height: mm, kg: mm, count: z.int().min(2) })).min(1),
+});
+export type HingeSystem = z.infer<typeof HingeSystemSchema>;
+
 /** Wejście wzorów systemu przesuwnego: światło otworu i ustawienia frontu. */
 export interface SlidingDeriveInput {
   /** Światło otworu: szerokość S i wysokość H (mm). */
@@ -443,6 +474,7 @@ export const CATALOG_SECTIONS = [
   'shelfPins',
   'rails',
   'drawerSystems',
+  'hingeSystems',
   'slidingSystems',
   'wallFixings',
   'cuttingServices',
@@ -460,6 +492,7 @@ export const CatalogDataBaseSchema = z.strictObject({
   shelfPins: z.array(ShelfPinSystemSchema),
   rails: z.array(RailSystemSchema),
   drawerSystems: z.array(DrawerSystemDataSchema),
+  hingeSystems: z.array(HingeSystemSchema).default([]),
   slidingSystems: z.array(SlidingDoorSystemDataSchema),
   wallFixings: z.array(WallFixingSchema),
   cuttingServices: z.array(CuttingServicePresetSchema),
@@ -478,6 +511,7 @@ export interface Catalog {
   item(id: string): HardwareItem | undefined;
   connector(id: string): ConnectorSystem | undefined;
   shelfPinSystem(id: string): ShelfPinSystem | undefined;
+  hingeSystem(id: string): HingeSystem | undefined;
   rail(id: string): RailSystem | undefined;
   drawerSystem(id: string): DrawerSystemData | undefined;
   deriveDrawerSystem(id: string, input: DrawerDeriveInput): DrawerDeriveResult;

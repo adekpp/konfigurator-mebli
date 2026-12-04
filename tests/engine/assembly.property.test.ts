@@ -98,6 +98,9 @@ function checkPlan(built: BuildResult) {
               drawerBox: 'P2',
               drawerBottom: 'P2',
               drawerRunner: 'P8',
+              hinge: 'P9',
+              hingePlate: 'P9',
+              frontPull: 'P9',
             };
             expect(step.phase).toBe(phaseFor[action]);
           }

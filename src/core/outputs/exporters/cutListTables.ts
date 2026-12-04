@@ -70,7 +70,7 @@ function describeOperation(hole: Hole): string {
   const counterbore = cb
     ? `, pogłębienie Ø${decimalForCutList(cb.dia)}${cb.depth === undefined ? '' : ` × ${decimalForCutList(cb.depth)}`}`
     : '';
-  return `${face}: ${at}, ${drill}${counterbore} (${purpose})`;
+  return `${face}: ${at}, ${drill}${counterbore} (${purpose === 'hingeCup' ? 'puszka zawiasu' : purpose})`;
 }
 
 function usableSheetArea(profile: CuttingServiceProfile, board: Board | undefined): number {

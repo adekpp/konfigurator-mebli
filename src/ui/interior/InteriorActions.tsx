@@ -11,6 +11,7 @@ import { fieldClass, NumberField } from '@/ui/forms/NumberField';
 import type { EditorSelection } from '@/ui/selection';
 
 const DrawerForm = lazy(() => import('./DrawerForm'));
+const HingedFrontForm = lazy(() => import('./HingedFrontForm'));
 
 const SPLIT_COUNTS = Array.from({ length: 9 }, (_, i) => i + 2);
 
@@ -190,6 +191,16 @@ export function InteriorActions({ project, catalog, design, selection, dispatch,
           />
         </Suspense>
       )}
+      <Suspense fallback={null}>
+        <HingedFrontForm
+          key={cell.id}
+          cellId={cell.id}
+          project={project}
+          design={design}
+          catalog={catalog}
+          dispatch={dispatch}
+        />
+      </Suspense>
       <Button type="button" size="sm" variant="ghost" onClick={() => onSelect(null)}>
         Odznacz komorę
       </Button>

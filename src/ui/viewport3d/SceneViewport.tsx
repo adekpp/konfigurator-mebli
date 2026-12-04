@@ -203,7 +203,7 @@ export default function SceneViewport({
                 if (selectedLeaf) activate(selectedLeaf.id, event.detail > 0);
               }}
             >
-              Przesuń skrzydło
+              {selectedLeaf?.hinge ? 'Otwórz / zamknij skrzydło' : 'Przesuń skrzydło'}
             </Button>
           )}
         </div>
