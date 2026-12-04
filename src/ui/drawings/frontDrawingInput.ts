@@ -28,6 +28,9 @@ export function frontDrawingInput(design: BuildResult, unit: FurnitureUnit | und
     nodes: interiors.flatMap(({ nodes }) => nodes),
     rails: interiors.flatMap(({ rails }) => rails),
     accessories: interiors.flatMap((i) => i.accessories ?? []),
+    drawerFronts: interiors.flatMap((l) =>
+      l.drawers.flatMap((d) => d.metal?.profiles.filter((p) => p.role === 'front' || p.role === 'frontBracket') ?? []),
+    ),
     doors: sliding.flatMap(({ leaves, leafY0, leafY1, partPrefix }) =>
       leaves.map(({ x0, x1, channel, fillings, profiles }, leaf) => ({
         x0,

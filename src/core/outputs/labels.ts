@@ -124,7 +124,7 @@ export function identifyParts(
   panels: readonly Panel[],
   linear: readonly LinearPart[],
   sliding: readonly SlidingFrontLayout[] = [],
-  accessoryKeys: readonly string[] = [],
+  extraKeys: readonly PartKey[] = [],
 ): ReadonlyMap<PartKey, PartIdentity> {
   const tiers = indexTiers(project);
   const items = new Map<PartKey, PartIdentity>();
@@ -143,7 +143,7 @@ export function identifyParts(
   }
   for (const panel of panels) assign(panel.key, panel);
   for (const part of linear) assign(part.key);
-  for (const key of accessoryKeys) assign(key);
+  for (const key of extraKeys) assign(key);
   for (const layout of sliding) {
     const tier = tiers.get(layout.partPrefix.slice(0, layout.partPrefix.lastIndexOf('/')));
     if (!tier) continue;

@@ -4,6 +4,33 @@ import type { UnitSteps } from './steps';
 
 export function assembleDrawers(plan: UnitSteps, drawers: readonly InteriorDrawer[]) {
   for (const d of drawers) {
+    if (d.metal) {
+      const pre = [d.left, d.right, d.back, d.bottom];
+      plan.add('P2', {
+        key: 'metalDrawerBox',
+        token: d.id,
+        action: 'assemble',
+        title: `Złóż TANDEMBOX ${d.metal.heightClass} · ${plan.labels[d.bottom]}`,
+        instruction:
+          'Sprawdź płytę 16 mm. Przykręć lewy i prawy uchwyt do zewnętrznego lica tyłu według karty punktowania. Zatrzaśnij tył w stalowych bokach. Wsuń dno od przodu, odwróć złożenie i przykręć dno przez fabryczne otwory boków. Dobierz wkręty do otworów i płyty.',
+        add: pre,
+        facts: plan.facts('drawerBox', (f) => pre.includes(f.assembly.parts[0] ?? '')),
+        tools: ['tape', 'driver'],
+        warnings: ['verifyHardware'],
+      });
+      plan.add('P2', {
+        key: 'metalDrawerFront',
+        token: d.id,
+        action: 'attach',
+        title: `Zamontuj front wewnętrzny ${plan.labels[d.front]}`,
+        instruction: `Przytnij profil Z31L1036A do ${plan.linearLengths.get(d.front)} mm, usuń zadziory. Wstaw końcówki z kompletu i przykręć je dostarczonymi wkrętami. Wepnij front w boki i zamontuj uchwyt ZIF.80M5. Przy korpusie szerszym niż 600 mm zamocuj środek zgodnie z rysunkiem Blum 7b. Załóż zaślepki po regulacji.`,
+        add: [d.front],
+        context: pre,
+        facts: plan.facts('drawerBottom', (f) => f.assembly.parts[0] === d.front),
+        tools: ['tape', 'driver'],
+      });
+      continue;
+    }
     const walls = [d.left, d.right, d.front, d.back];
     plan.add('P2', {
       key: 'drawerBox',
@@ -34,6 +61,37 @@ export function assembleDrawers(plan: UnitSteps, drawers: readonly InteriorDrawe
 
 export function installDrawers(plan: UnitSteps, drawers: readonly InteriorDrawer[]) {
   for (const d of drawers) {
+    if (d.metal) {
+      const metal = d.metal;
+      const positions = d.supports.flatMap((key) => {
+        const panel = plan.panels.get(key);
+        if (!panel) return [];
+        const b = panelWorldBox(panel.placement, panel);
+        return `${plan.labels[key]}: oś ${(d.runnerY - b.min.y).toLocaleString('pl-PL')} mm nad dołem, płaszczyzna odniesienia ${(b.max.z - metal.runnerFront).toLocaleString('pl-PL')} mm za frontem płyty.`;
+      });
+      plan.add('P8', {
+        key: 'metalDrawerRunners',
+        token: d.id,
+        action: 'attach',
+        title: `Przykręć prowadnice BLUMOTION 578M · ${d.nl} mm`,
+        instruction: `${d.spacers.length ? 'Zamocuj oznaczone dystanse na całej długości do fizycznych boków komory. ' : ''}${positions.join(' ')} Od płaszczyzny odniesienia odmierz w głąb ${metal.screwOffsets.join(', ')} mm na obu prowadnicach. Sprawdź oznaczenia z nałożonymi prowadnicami. Karty podają płytkie punkty pod wkręty do płyty Ø4 × 15 mm. Dobierz pilot do materiału. Sprawdź poziom.`,
+        add: d.spacers,
+        context: d.supports,
+        facts: plan.facts('drawerRunner', (f) => f.assembly.parts[0] === d.left),
+        tools: ['level', 'tape', 'driver', 'depthStop'],
+      });
+      plan.add('P8', {
+        key: 'metalDrawerInsert',
+        token: d.id,
+        action: 'insert',
+        title: `Osadź i wyreguluj ${plan.labels[d.front]}`,
+        instruction:
+          'Osadź szufladę na obu prowadnicach Blum i sprawdź zatrzaśnięcie. Wyreguluj położenie frontu, zamknij zaślepki, sprawdź pełny wysuw i domykanie. Za odsuniętymi drzwiami sprawdź przejście wraz z uchwytem. Łączna masa ruchomej szuflady z zawartością nie może przekraczać 30 kg.',
+        context: [d.left, d.right, d.front, d.bottom, d.back, ...d.spacers],
+        tools: ['level', 'driver'],
+      });
+      continue;
+    }
     const side = plan.panels.get(d.left);
     if (!side) continue;
     const sideBox = panelWorldBox(side.placement, side);

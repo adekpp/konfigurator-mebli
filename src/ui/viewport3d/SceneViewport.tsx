@@ -196,6 +196,13 @@ export default function SceneViewport({
                 {a.kind === 'lift' ? 'Winda ubraniowa' : a.kind === 'shoeRack' ? 'Półka na buty' : 'Spodniarka'}
               </option>
             ))}
+            {result.interiors
+              ?.flatMap((l) => l.drawers.flatMap((d) => (d.metal ? [d.left, d.right] : [])))
+              .map((key) => (
+                <option key={key} value={key}>
+                  {partLabel?.(key) ?? key}
+                </option>
+              ))}
           </select>
           {picked && (
             <Button

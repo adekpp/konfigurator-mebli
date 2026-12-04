@@ -17,6 +17,8 @@ import rails from './data/rails.json';
 import shelfPins from './data/shelfPins.json';
 import slidingSystems from './data/slidingSystems.json';
 import wallFixings from './data/wallFixings.json';
+import { deriveBlumAntaro } from './drawers/blumAntaro';
+import { blumDrawerHardware, blumDrawerSystems } from './drawers/blumAntaroData';
 import { deriveGtvH45Prestige } from './drawers/gtvH45';
 import { deriveLagunaRamaGama } from './sliding/lagunaRamaGama';
 import { deriveSevrollGemini18 } from './sliding/sevrollGemini18';
@@ -39,11 +41,11 @@ export const CATALOG_DATA: unknown = {
   boards,
   glass,
   edgeBands,
-  hardware: [...hardware, ...accessories],
+  hardware: [...hardware, ...blumDrawerHardware, ...accessories],
   connectors,
   shelfPins,
   rails,
-  drawerSystems,
+  drawerSystems: [...drawerSystems, ...blumDrawerSystems],
   slidingSystems,
   wallFixings,
   cuttingServices,
@@ -53,7 +55,14 @@ export const CATALOG_DATA: unknown = {
 export function loadCatalog(raw: unknown = CATALOG_DATA): Catalog {
   const parsed = parseCatalogData(raw);
   if (!parsed.ok) throw new Error(`Katalog jest niepoprawny:\n${formatIssues(parsed.issues).join('\n')}`);
-  return createCatalog(parsed.value, slidingRegistry, new Map([['gtv-h45-prestige', deriveGtvH45Prestige]]));
+  return createCatalog(
+    parsed.value,
+    slidingRegistry,
+    new Map([
+      ['gtv-h45-prestige', deriveGtvH45Prestige],
+      ...blumDrawerSystems.map((s) => [s.id, deriveBlumAntaro] as const),
+    ]),
+  );
 }
 
 export const defaultCatalog: Catalog = loadCatalog();

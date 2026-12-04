@@ -103,6 +103,9 @@ function planUnit(
   const linear = result.linear.filter((part) => part.key.startsWith(prefix));
   const hardware = result.hardware.filter(({ assembly }) => assembly.parts[0]?.startsWith(prefix));
   const plan = new UnitSteps(unit.id, catalog, panels, linear, hardware, labels);
+  const interiors = result.interiors.filter((layout) => layout.unitId === unit.id);
+  const drawers = interiors.flatMap((layout) => layout.drawers);
+  const metalSides = drawers.flatMap((d) => (d.metal ? [d.left, d.right] : []));
   const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
   const glazing = layouts.flatMap((layout) =>
     layout.leaves.flatMap((leaf) => leaf.fillings.filter((f) => f.kind !== 'board')),
@@ -119,7 +122,6 @@ function planUnit(
     })
   )
     return unsupported('Do końcowego gniazda drążka potrzebna jest fizyczna płyta nośna.');
-  const interiors = result.interiors.filter((layout) => layout.unitId === unit.id);
   const accessories = interiors.flatMap((layout) => layout.accessories ?? []);
   const warnings: AssemblyStep['warnings'][number][] = [];
   if (!ceilingKnown) warnings.push('ceiling');
@@ -139,11 +141,10 @@ function planUnit(
     ]
       .filter(Boolean)
       .join(' '),
-    context: [...panels, ...linear, ...glazing, ...accessories].map((part) => part.key),
+    context: [...panels, ...linear, ...glazing, ...accessories].map((part) => part.key).concat(metalSides),
     tools: ['tape'],
     warnings,
   });
-  const drawers = interiors.flatMap((layout) => layout.drawers);
   if (modular) {
     if (!planModules(plan, unit, result, modules, ceiling))
       return unsupported('Brakuje dostępnego połączenia lub podparcia potrzebnego do zestawienia korpusów.');
@@ -176,7 +177,10 @@ function planUnit(
       view: 'detail',
     });
   }
-  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length + accessories.length + glazing.length) {
+  if (
+    plan.remaining.size ||
+    plan.fitted.size !== panels.length + linear.length + glazing.length + metalSides.length + accessories.length
+  ) {
     return unsupported('Nie wszystkie fizyczne elementy mają przypisaną obsługiwaną czynność montażową.');
   }
   return plan.steps;

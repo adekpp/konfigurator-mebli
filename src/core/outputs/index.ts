@@ -10,23 +10,20 @@ export { cutDimensions } from './cutList';
 export type { BillOfMaterials, BuildOutputs, CutListRow, PanelMachining } from './types';
 
 interface OutputParts {
-  readonly interiors?: readonly InteriorLayout[];
   readonly panels: readonly Panel[];
   readonly hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId'>>;
   readonly linear: readonly LinearPart[];
+  readonly interiors?: readonly InteriorLayout[];
   readonly sliding?: readonly SlidingFrontLayout[];
 }
 
 /** Etykiety i zestawienia mają jedno źródło: formatki, okucia i obróbki rozmieszczone przez silnik. */
 export function buildOutputs(project: Project, catalog: Catalog, parts: OutputParts): BuildOutputs {
   const { panels, linear } = parts;
-  const identities = identifyParts(
-    project,
-    panels,
-    linear,
-    parts.sliding,
-    parts.interiors?.flatMap((i) => i.accessories?.map((a) => a.key) ?? []),
-  );
+  const metalSides =
+    parts.interiors?.flatMap((l) => l.drawers.flatMap((d) => (d.metal ? [d.left, d.right] : []))) ?? [];
+  const accessories = parts.interiors?.flatMap((layout) => layout.accessories?.map((a) => a.key) ?? []) ?? [];
+  const identities = identifyParts(project, panels, linear, parts.sliding, [...metalSides, ...accessories]);
   const partLabels = Object.fromEntries([...identities].map(([key, { label }]) => [key, label]));
   return {
     partLabels,

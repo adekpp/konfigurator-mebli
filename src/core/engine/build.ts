@@ -161,7 +161,15 @@ function buildModule(
   const joinery = buildJoinery({
     unit,
     topOfColumn,
-    panels: applyMaterialOverrides(panels, unit, catalog, diagnostics),
+    panels: applyMaterialOverrides(
+      panels.map((panel) => {
+        const extra = drawers.marks.get(panel.key);
+        return extra ? { ...panel, machining: [...panel.machining, ...extra] } : panel;
+      }),
+      unit,
+      catalog,
+      diagnostics,
+    ),
     catalog,
     interiorRear: interiorOpening.zRear,
     interiorFront: carcass.opening.zFront - (doors?.layout?.frontClearance ?? 0),
@@ -178,7 +186,7 @@ function buildModule(
       ...drawers.hardware,
       ...accessories.hardware,
     ],
-    linear: [...(doors?.linear ?? []), ...interior.linear],
+    linear: [...(doors?.linear ?? []), ...interior.linear, ...drawers.linear],
     interiors: [
       {
         unitId: unit.id,
