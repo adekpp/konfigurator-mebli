@@ -12,6 +12,21 @@ export const standUp: Rule = ({ project, result }) => {
     const unit = units.get(module.unitId);
     if (!unit) return [];
     const { y: h, z: d } = boxSize(module.bounds);
+    if (unit.construction.assembly?.mode === 'upright') {
+      const topSystem = Math.max(
+        0,
+        ...result.sliding
+          .filter((f) => f.tierId === module.tierId && f.partPrefix.startsWith(`${module.partPrefix}/`))
+          .map((f) => f.aboveCarcass),
+      );
+      const required = Math.max(
+        h + (unit.construction.assembly.supportHeight ?? 0) + 10,
+        module.bounds.max.y + topSystem + 10,
+      );
+      return ceiling < required
+        ? [diagnostic('upright.height', 'warning', { required, ceiling }, { nodes: [module.tierId] })]
+        : [];
+    }
     const required = Math.hypot(h, d) + TILT_ALLOWANCE;
     const single = unit.bodies.length === 1 && unit.bodies[0]?.tiers.length === 1;
     const issues: Diagnostic[] = [];

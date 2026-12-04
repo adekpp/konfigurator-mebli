@@ -8,18 +8,21 @@ niezależnie od kodu, i są punktem odniesienia dla wyników złotych w `fixture
 | R1a — 1600 × 2300 × 650, 2 skrzydła, 2 kolumny | `fixtures/projects/R1a-szafa-przesuwna-2s.json` | [R1a.md](R1a.md) |
 | R1b — 2400 × 2300 × 650, 3 skrzydła, 3 kolumny, plecy dzielone | `fixtures/projects/R1b-szafa-przesuwna-3s.json` | [R1b.md](R1b.md) |
 | R2 — 1950 × 2400 × 650, dwie bryły z nadstawkami i szufladami | `fixtures/projects/R2-bryly-z-szufladami.json` | [R2.md](R2.md) |
+| M5 — szafa montowana pionowo przy suficie 2375 mm | `fixtures/projects/M5-montaz-pionowy.json` | [Plan i granice dostępu](montaz-pionowy.md) |
 
 Warianty stalowych szuflad sprawdzamy na przykładzie światła 564 mm oraz prowadnic 500 mm.
 Wymiary płyt, otwory, zakupy i kolejność montażu opisuje [wzorzec Blum TANDEMBOX antaro M/K](blum-tandembox-antaro.md).
 
 Projekt drzwi z płytą, lustrem i łącznikiem zawiera [ręczne wyliczenie Laguna RAMA/GAMA](laguna-rama-gama.md).
 
+Światła komór, zakres ruchu, udźwig pantografów i parking skrzydeł opisują [przykłady wyposażenia garderoby GTV](gtv-wyposazenie-garderoby.md).
+
 Dla obu szaf sprawdzamy również kolejność łączenia paneli, zużycie okuć w poszczególnych krokach oraz kolejność
 osadzania skrzydeł. [Ręczny wzorzec montażu](montaz-R1.md)
 
 [Wariant R1a z plecami we wpuście](plecy-we-wpuscie.md) podaje wymiary HDF, rowków i położenie tylnej listwy cokołu.
 
-Katalog: wersja `2026.12.10` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
+Katalog: wersja `2026.12.12` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
 w tych dokumentach i ręcznej akceptacji wyników złotych.
 
 ## Oznaczenia źródeł
