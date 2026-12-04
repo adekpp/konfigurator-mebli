@@ -44,7 +44,11 @@ export interface ManualHardware {
   name: string;
   qty: number;
   unit: string;
-  gauge?: { kind: 'confirmat' | 'screw' | 'nail' | 'pin'; diameter: number; length?: number };
+  gauge?: {
+    kind: 'confirmat' | 'screw' | 'nail' | 'pin' | 'woodDowel' | 'camBore' | 'boltPilot';
+    diameter: number;
+    length?: number;
+  };
   kind: string;
   manufacturerCode?: string;
 }
@@ -106,6 +110,19 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
         length: p.l,
         width: p.w,
       })),
+      ...design.interiors.flatMap((layout) =>
+        (layout.accessories ?? []).map((a) => ({
+          key: a.key,
+          label: design.partLabels[a.key] ?? a.key,
+          name: catalog.item(a.itemId)?.name ?? a.itemId,
+          dimensions: dimension(
+            a.bounds.max.x - a.bounds.min.x,
+            a.bounds.max.y - a.bounds.min.y,
+            a.bounds.max.z - a.bounds.min.z,
+          ),
+          length: a.bounds.max.x - a.bounds.min.x,
+        })),
+      ),
       ...design.linear.map((p) => ({
         key: p.key,
         label: design.partLabels[p.key] ?? p.key,
@@ -133,9 +150,15 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
       const gauge =
         item?.kind === 'fastener'
           ? { kind: item.fastener, diameter: item.d, length: item.l }
-          : item?.kind === 'shelfPin'
-            ? { kind: 'pin' as const, diameter: item.d }
-            : undefined;
+          : item?.kind === 'woodDowel'
+            ? { kind: 'woodDowel' as const, diameter: item.d, length: item.l }
+            : item?.kind === 'camHousing'
+              ? { kind: 'camBore' as const, diameter: item.boreDia }
+              : item?.kind === 'camBolt'
+                ? { kind: 'boltPilot' as const, diameter: item.pilotDia }
+                : item?.kind === 'shelfPin'
+                  ? { kind: 'pin' as const, diameter: item.d }
+                  : undefined;
       return {
         itemId,
         name,

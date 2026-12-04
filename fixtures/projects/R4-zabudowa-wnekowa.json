@@ -1,13 +1,13 @@
 {
   "format": "konfigurator-mebli/projekt",
   "schemaVersion": 3,
-  "catalogVersion": "2026.12.10",
+  "catalogVersion": "2026.12.15",
   "appVersion": "0.0.0",
   "project": {
     "schemaVersion": 3,
     "id": "r4-zabudowa",
     "name": "R4 – zabudowa nierównej wnęki",
-    "catalogVersion": "2026.12.10",
+    "catalogVersion": "2026.12.15",
     "cuttingService": {
       "presetId": "hurtownia-ogolna",
       "name": "Hurtownia — profil ogólny",
@@ -19,7 +19,7 @@
       "trim": 10,
       "minPart": {
         "long": 240,
-        "short": 50
+        "short": 100
       },
       "precision": 1,
       "tolerance": 1,
@@ -54,14 +54,15 @@
             "setback": 0
           },
           "connector": {
-            "systemId": "konfirmat-7x50",
-            "autoSwitch": false
+            "systemId": "minifix-15-m200",
+            "autoSwitch": true
           },
           "wallFixing": true,
           "assembly": {
             "mode": "upright",
             "leftSpace": 500,
             "rightSpace": 500,
+            "frontSpace": 2600,
             "rearSpace": 700,
             "rearWorkingDepth": 600,
             "toolSpace": 75,
@@ -168,7 +169,7 @@
             "side": 50,
             "top": 90
           },
-          "scribeAllowance": 20,
+          "scribeAllowance": 50,
           "topTrack": "header",
           "floorFixing": "Beton, fischer SX Plus 6×30 S z wkrętem 4,5×40. Sprawdź łeb w otworze toru",
           "obstacles": [

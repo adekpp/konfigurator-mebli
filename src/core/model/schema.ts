@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Model projektu (ADR 0002) przechowuje wybory użytkownika. Silnik wylicza formatki i ilości okuć.
  * Schematy zod są źródłem prawdy dla typów, pliku zapisu, linku udostępniania i komend edycji.
  *
@@ -89,6 +89,7 @@ export const ConstructionSchema = z.strictObject({
       mode: z.enum(['tilt', 'upright']),
       leftSpace: z.int().min(0).max(12000).exactOptional(),
       rightSpace: z.int().min(0).max(12000).exactOptional(),
+      frontSpace: z.int().min(0).max(12000).exactOptional(),
       rearSpace: z.int().min(0).max(12000).exactOptional(),
       rearWorkingDepth: z.int().positive().max(12000).exactOptional(),
       toolSpace: z.int().positive().max(1000).exactOptional(),

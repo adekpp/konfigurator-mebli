@@ -7,6 +7,7 @@ import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
 import { visibleModuleCaps } from './joints/moduleCaps';
 import { joinModules } from './joints/moduleConnectors';
+import { buildAccessories } from './layout/accessories';
 import { buildDrawerInserts } from './layout/drawers';
 import { solveModules } from './layout/modules';
 import { type NicheLayout, solveNiche } from './layout/niche';
@@ -149,6 +150,17 @@ function buildModule(
   });
   panels.push(...drawers.panels);
   diagnostics.push(...drawers.diagnostics);
+  const accessories = buildAccessories({
+    prefix,
+    unit,
+    tier,
+    catalog,
+    nodes: interior.nodes,
+    panels,
+    front: doors?.layout ?? sharedFront,
+    module: module.bounds,
+  });
+  diagnostics.push(...accessories.diagnostics);
   const joinery = buildJoinery({
     unit,
     topOfColumn,
@@ -170,7 +182,13 @@ function buildModule(
     panels: joinery.panels,
     diagnostics: [...diagnostics, ...joinery.diagnostics],
     sliding: doors?.layout ? [doors.layout] : [],
-    hardware: [...(doors?.hardware ?? []), ...interiorHardware, ...joinery.hardware, ...drawers.hardware],
+    hardware: [
+      ...(doors?.hardware ?? []),
+      ...interiorHardware,
+      ...joinery.hardware,
+      ...drawers.hardware,
+      ...accessories.hardware,
+    ],
     linear: [...(doors?.linear ?? []), ...interior.linear, ...drawers.linear],
     interiors: [
       {
@@ -180,6 +198,7 @@ function buildModule(
         dividers: interior.dividers,
         rails: interior.rails,
         drawers: drawers.drawers,
+        ...(accessories.accessories.length && { accessories: accessories.accessories }),
       },
     ],
   };

@@ -3,6 +3,7 @@ import type { BuildGeometry, Diagnostic } from '@/core/engine/types';
 import type { FurnitureUnit, Project } from '@/core/model/schema';
 import { iterateUnitNodes } from '@/core/model/traverse';
 import { moduleCode } from '@/core/outputs/labels';
+import { installAccessories } from './accessories';
 import { planCarcass, planInterior } from './carcass';
 import { assembleDrawers, installDrawers } from './drawers';
 import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
@@ -96,7 +97,13 @@ function planUnit(
   if (clearance) return clearance;
   // W P5 korpus obraca się wokół osi wysokości, dopiero w P6 wokół osi szerokości (reguła standUp).
   const turnClearance = Math.hypot(unit.dims.w, unit.dims.d);
-  if (!upright && !modular && ceiling !== undefined && turnClearance > ceiling) {
+  if (
+    !upright &&
+    !modular &&
+    unit.construction.connector?.systemId !== 'minifix-15-m200' &&
+    ceiling !== undefined &&
+    turnClearance > ceiling
+  ) {
     return blocker(
       unit,
       'standUp',
@@ -108,12 +115,7 @@ function planUnit(
   const niche = unit.type==='builtIn' ? unit.niche : undefined;
   if(niche && unit.fronts.length && (!niche.floorFixing || niche.topTrack==='ceiling' && !niche.ceilingFixing))
     return unsupported('Ustal rodzaj mocowania toru do posadzki i ewentualnie stropu. Wpisz w pomiarach zatwierdzone mocowania do rzeczywistych podłoży. Sprawdź przebieg instalacji.');
-  if (
-    unit.fronts.some((front) => front.kind !== 'sliding' || front.mount !== (niche?'niche':'inCarcass')) ||
-    [...iterateUnitNodes(unit)].some(
-      (node) => node.kind === 'cell' && node.insert && node.insert.kind !== 'rail' && node.insert.kind !== 'drawers',
-    )
-  ) {
+  if (unit.fronts.some((front) => front.kind !== 'sliding' || front.mount !== (niche?'niche':'inCarcass'))) {
     return unsupported(
       'Instrukcja obejmuje korpus szafy, półki, drążki, szuflady i drzwi przesuwne w korpusie. Wybrane wyposażenie wymaga odrębnego planu.',
     );
@@ -134,7 +136,8 @@ function planUnit(
       );
   }
   const plan = new UnitSteps(unit.id, catalog, panels, linear, hardware, labels);
-  const drawers = result.interiors.filter((layout) => layout.unitId === unit.id).flatMap((layout) => layout.drawers);
+  const interiors = result.interiors.filter((layout) => layout.unitId === unit.id);
+  const drawers = interiors.flatMap((layout) => layout.drawers);
   const metalSides = drawers.flatMap((d) => (d.metal ? [d.left, d.right] : []));
   const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
   if(niche && layouts.some(l=>l.tracks.some(t=>!t.screws.length)))
@@ -154,6 +157,7 @@ function planUnit(
     })
   )
     return unsupported('Do końcowego gniazda drążka potrzebna jest fizyczna płyta nośna.');
+  const accessories = interiors.flatMap((layout) => layout.accessories ?? []);
   const warnings: AssemblyStep['warnings'][number][] = [];
   if (!ceilingKnown) warnings.push('ceiling');
   if (unit.construction.wallFixing === false) warnings.push('wallFixing');
@@ -174,7 +178,7 @@ function planUnit(
     ]
       .filter(Boolean)
       .join(' '),
-    context: [...panels, ...linear, ...glazing].map((part) => part.key).concat(metalSides),
+    context: [...panels, ...linear, ...glazing, ...accessories].map((part) => part.key).concat(metalSides),
     tools: ['tape'],
     warnings,
   });
@@ -196,13 +200,12 @@ function planUnit(
       return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
   if(niche && !planNicheTrim(plan)) return unsupported('Brakuje podparcia lub mocowania elementów maskujących wnęki.');
-  const rails = result.interiors
-    .filter((layout) => layout.unitId === unit.id)
-    .flatMap(({ rails }) => rails.map((rail) => rail.key));
+  const rails = interiors.flatMap(({ rails }) => rails.map((rail) => rail.key));
   if (!planInterior(plan, rails)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
   installDrawers(plan, drawers);
+  installAccessories(plan, accessories);
   planFrontInstallation(plan, fronts, niche);
   const caps = plan.facts('finish');
   if (caps.length) {
@@ -216,7 +219,10 @@ function planUnit(
       view: 'detail',
     });
   }
-  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length + glazing.length + metalSides.length) {
+  if (
+    plan.remaining.size ||
+    plan.fitted.size !== panels.length + linear.length + glazing.length + metalSides.length + accessories.length
+  ) {
     return unsupported('Nie wszystkie fizyczne elementy mają przypisaną obsługiwaną czynność montażową.');
   }
   return plan.steps;

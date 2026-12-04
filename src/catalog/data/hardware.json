@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "id": "wkret-spax-4x30", "name": "Wkręt SPAX WIROX 4×30, łeb stożkowy", "maker": "SPAX",
     "verified": true, "unit": "szt", "kind": "fastener", "fastener": "screw", "d": 4, "l": 30,
@@ -624,5 +624,123 @@
         "note": "Rys. 2.3, przekrój mocowania wypełnienia. S. 3, rys. 3–5, montaż ramy."
       }
     ]
+  },
+  {
+    "id": "hafele-minifix15-15",
+    "name": "Mimośród Häfele Minifix 15 do płyty od 15 mm",
+    "maker": "Häfele",
+    "verified": true,
+    "manufacturerCode": "262.26.032",
+    "sources": [
+      {
+        "url": "https://files.hafele.co.uk/CatalogFiles/www/23T7-13.pdf",
+        "note": "Häfele, TCH 2023, s. 7.13. Obudowy Minifix 15 bez kołnierza, tabela jasnego odlewu, po 100 sztuk."
+      }
+    ],
+    "kind": "camHousing",
+    "minPanel": 15,
+    "axis": 7.5,
+    "boreDepth": 12,
+    "boreDia": 15,
+    "unit": "szt",
+    "pack": 100
+  },
+  {
+    "id": "hafele-minifix15-16",
+    "name": "Mimośród Häfele Minifix 15 do płyty od 16 mm",
+    "maker": "Häfele",
+    "verified": true,
+    "manufacturerCode": "262.26.033",
+    "sources": [
+      {
+        "url": "https://files.hafele.co.uk/CatalogFiles/www/23T7-13.pdf",
+        "note": "Häfele, TCH 2023, s. 7.13. Obudowy Minifix 15 bez kołnierza, tabela jasnego odlewu, po 100 sztuk."
+      }
+    ],
+    "kind": "camHousing",
+    "minPanel": 16,
+    "axis": 8,
+    "boreDepth": 12.5,
+    "boreDia": 15,
+    "unit": "szt",
+    "pack": 100
+  },
+  {
+    "id": "hafele-minifix15-18",
+    "name": "Mimośród Häfele Minifix 15 do płyty od 18 mm",
+    "maker": "Häfele",
+    "verified": true,
+    "manufacturerCode": "262.26.034",
+    "sources": [
+      {
+        "url": "https://files.hafele.co.uk/CatalogFiles/www/23T7-13.pdf",
+        "note": "Häfele, TCH 2023, s. 7.13. Obudowy Minifix 15 bez kołnierza, tabela jasnego odlewu, po 100 sztuk."
+      }
+    ],
+    "kind": "camHousing",
+    "minPanel": 18,
+    "axis": 9,
+    "boreDepth": 13.5,
+    "boreDia": 15,
+    "unit": "szt",
+    "pack": 100
+  },
+  {
+    "id": "hafele-minifix15-19",
+    "name": "Mimośród Häfele Minifix 15 do płyty od 19 mm",
+    "maker": "Häfele",
+    "verified": true,
+    "manufacturerCode": "262.26.035",
+    "sources": [
+      {
+        "url": "https://files.hafele.co.uk/CatalogFiles/www/23T7-13.pdf",
+        "note": "Häfele, TCH 2023, s. 7.13. Obudowy Minifix 15 bez kołnierza, tabela jasnego odlewu, po 100 sztuk."
+      }
+    ],
+    "kind": "camHousing",
+    "minPanel": 19,
+    "axis": 9.5,
+    "boreDepth": 14,
+    "boreDia": 15,
+    "unit": "szt",
+    "pack": 100
+  },
+  {
+    "id": "hafele-m200-b34",
+    "name": "Trzpień Häfele Minifix M200 B34",
+    "maker": "Häfele",
+    "verified": true,
+    "manufacturerCode": "262.28.624",
+    "sources": [
+      {
+        "url": "https://files.hafele.co.uk/CatalogFiles/www/23T7-17.pdf",
+        "note": "Häfele, TCH 2023, s. 7.17. Trzpień M200 B34, gwint 11 mm w otworze Ø5, otwór w czole Ø8."
+      }
+    ],
+    "kind": "camBolt",
+    "b": 34,
+    "pilotDia": 5,
+    "threadLength": 11,
+    "edgeDia": 8,
+    "unit": "szt",
+    "pack": 100
+  },
+  {
+    "id": "marcopol-kolek-8x35",
+    "name": "Kołek bukowy Marcopol 8 × 35 mm",
+    "maker": "Marcopol",
+    "verified": true,
+    "manufacturerCode": "Q6324",
+    "sources": [
+      {
+        "url": "https://marcopol.pl/wp-content/uploads/2021/03/Katalog_produktow-oferta_Simple_dla_branzy_meblarskiej_2019-1.pdf#page=40",
+        "note": "Marcopol, katalog Simple 2019, kołki drewniane bukowe Q6324. Wymiary 8 × 35 mm, opakowanie producenta 1000 szt."
+      }
+    ],
+    "kind": "woodDowel",
+    "d": 8,
+    "l": 35,
+    "unit": "szt",
+    "pack": 1000
   }
 ]
