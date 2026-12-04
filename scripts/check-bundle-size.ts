@@ -19,11 +19,12 @@ import { gzipSync } from 'node:zlib';
  *
  * Edytor przed podłączeniem widoków #26/#27: 101,94 kB JS startowego, 145,11 kB łącznie.
  * Edytor z widokami: 102,11 kB startowego i 398,12 kB łącznie, w tym osobne 249,26 kB podglądu 3D.
- * Budżet startowy pozostaje bez zmian. Suma ma zapas na dalsze widoki M1.
+ * Po dodaniu eksportu #24: 103,79 kB startowego i 429,71 kB łącznie. XLSX to osobny chunk 19,36 kB,
+ * pobierany przy eksporcie. Budżet startowy pozostaje bez zmian.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  totalJsGzip: 420_000,
+  totalJsGzip: 450_000,
 };
 
 export interface BundleBudgets {
