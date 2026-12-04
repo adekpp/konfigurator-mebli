@@ -5,15 +5,19 @@ import { defineConfig, devices } from '@playwright/test';
  * na razie tylko w chromium.
  *
  * Wzorce zrzutów ekranu (`toHaveScreenshot`) powstaną wyłącznie w obrazie Docker
- * `mcr.microsoft.com/playwright:v1.65.2-noble` (WebGL jest deterministyczny tylko tam) — teraz zrzut trafia
- * do CI jedynie jako artefakt do podglądu, bez porównania.
+ * `mcr.microsoft.com/playwright:v1.65.2-noble` (WebGL jest deterministyczny tylko tam; ADR 0007) — teraz zrzut
+ * trafia jedynie do raportu Playwright jako podgląd, bez porównania.
  *
  * Pierwsze uruchomienie lokalnie: `pnpm exec playwright install chromium`, potem `pnpm e2e`.
  */
 
-/** Osobny port (domyślny `vite preview` to 4173), żeby nie trafić na podgląd uruchomiony ręcznie. */
+/**
+ * Osobny port (domyślny `vite preview` to 4173), żeby nie trafić na podgląd uruchomiony ręcznie; `pnpm verify`
+ * podaje wolny port w `E2E_PORT`.
+ */
 const PORT = Number(process.env.E2E_PORT) || 4174;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
+/** `CI=1` ustawia `pnpm verify` (ADR 0007): zakaz `.only` i jedna powtórka niestabilnego testu. */
 const isCI = Boolean(process.env.CI);
 
 export default defineConfig({
@@ -22,7 +26,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 1 : 0,
-  reporter: isCI ? [['github'], ['list'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,
     locale: 'pl-PL',

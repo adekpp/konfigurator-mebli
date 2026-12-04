@@ -10,7 +10,8 @@
   w stylu IKEA i projekt JSON.
 - Kolejność prac: najpierw pełny łańcuch dla **szafy wolnostojącej z drzwiami przesuwnymi** (M0–M4), potem szuflady,
   Laguna i nadstawki (M5), drzwi uchylne (M6), szafy wnękowe (M7), komody/RTV/regały (M8).
-- Praca śledzona w prywatnym repo GitHub (Project, milestones, issues); agent scala PR-y po zielonym CI.
+- Praca śledzona w prywatnym repo GitHub (Project, milestones, issues); agent scala PR-y po zielonej weryfikacji
+  lokalnej `pnpm verify` (bez GitHub Actions — ADR 0007).
 
 ## Kontekst
 
@@ -28,7 +29,7 @@ dla każdej formatki oraz pełną instrukcję montażu z listą potrzebnych narz
 | Platforma | **aplikacja webowa (SPA)** uruchamiana lokalnie, później ewentualnie hosting statyczny |
 | Repo i śledzenie | **prywatne repo GitHub** `adekpp/konfigurator-mebli` + GitHub Project + milestones + issues (skill `github-project-manager`) |
 | Pierwszy mebel (wzorzec E2E) | **szafa wolnostojąca z drzwiami przesuwnymi** — na niej sprawdzamy cały łańcuch: model → formatki → okucia → wiercenia → instrukcja |
-| PR-y | agent **merguje sam po zielonym CI** i własnym przeglądzie; użytkownik ogląda efekt po każdym kamieniu milowym |
+| PR-y | agent **merguje sam po zielonej weryfikacji** i własnym przeglądzie (od 2026-12-04 weryfikacja lokalna `pnpm verify` zamiast CI — ADR 0007); użytkownik ogląda efekt po każdym kamieniu milowym |
 | Hurtownia | jeszcze nieznana → **eksport uniwersalny** (CSV + XLSX: wymiar gotowy i do cięcia, obrzeża D1/D2/S1/S2, słoje) + profil hurtowni (rzaz, okrawanie, min. wymiar) edytowalny |
 
 Środowisko: Node 26.1, pnpm 10.0, git 2.46, gh 2.96 (zalogowany, scopes `repo`, `project`).
@@ -182,7 +183,7 @@ spadają poniżej minimum); rozmiary flex metodą największych reszt; otwory 0,
 **Licencje i zasoby:** nie kopiujemy kodu ani danych z OpenCutList (GPL) i repozytoriów bez licencji; z kodu MIT
 (`furniture-designer`, `wood-cutting-optimizer`) korzystamy z atrybucją w `THIRD_PARTY_NOTICES.md`; tekstury CC0
 (ambientCG, Poly Haven) barwione per dekor zamiast zdjęć dekorów producentów; własne symbole okuć; żadnych zasobów z CDN
-(oświetlenie `RoomEnvironment`, czcionki lokalnie); CI blokuje licencje GPL/AGPL/SSPL i nieznane.
+(oświetlenie `RoomEnvironment`, czcionki lokalnie); `pnpm licenses:check` blokuje licencje GPL/AGPL/SSPL i nieznane.
 
 ### Aplikacja (UI, 3D, rysunki, eksport, instrukcja)
 
@@ -251,11 +252,10 @@ spadają poniżej minimum); rozmiary flex metodą największych reszt; otwory 0,
 ### Struktura repozytorium i granice zależności
 
 ```
-.github/workflows/  ci.yml  update-snapshots.yml  nightly.yml
 docs/               PROJECT_STATE.md  research/  adr/  glossary.md  fixtures/ (ręczne wyliczenia wzorców)
 fixtures/           projects/R1a-szafa-przesuwna-2s.json, R1b-… ·  golden/R1a/… (zatwierdzone wyniki)
 public/             fonts/  textures/ (CC0)
-scripts/            check-licenses.ts  check-bundle-size.ts  gen-font-metrics.ts
+scripts/            check-licenses.ts  check-bundle-size.ts  verify.ts  gen-font-metrics.ts
 e2e/                specs/  __screenshots__/
 src/core/           model/ edit/ geometry/ numeric/ formulas/ engine/ validation/ outputs/ assembly/ testing/
 src/catalog/        płyty, obrzeża, okucia (verified + źródła), systemy drzwi, profile hurtowni, cenniki
@@ -287,7 +287,7 @@ producentów przy ich systemach w `src/catalog/`.
 `src/core/geometry/panelFrame.ts` (ramy, `Axis6`), `src/core/catalog/types.ts`, `src/catalog/sliding/sevrollGemini18.ts`,
 `src/core/engine/build.ts` + `engine/layout/solve.ts`, `src/core/outputs/exporters/universalCsv.ts`,
 `src/core/assembly/planner.ts`, `src/render/scene/buildSceneModel.ts`, `src/drawings/ir.ts`, `src/export/package.ts`,
-`fixtures/projects/R1a-szafa-przesuwna-2s.json`, `.github/workflows/ci.yml`.
+`fixtures/projects/R1a-szafa-przesuwna-2s.json`.
 
 ## Kamienie milowe (najpierw szafa wolnostojąca z drzwiami przesuwnymi, end-to-end)
 
@@ -340,13 +340,14 @@ nad korpusem (u nas tory są pod wieńcem, więc H + 10 — wartość „+ 40 mm
 7. Repo `CLAUDE.md`: język (UI, dokumentacja i komentarze po polsku, identyfikatory po angielsku), komendy, granice
    architektury, zasada „każda liczba w katalogu ma źródło i flagę `verified`”, testy (wzory z odnośnikiem do źródła,
    wyniki złote nigdy nie aktualizują się automatycznie), workflow: issue → gałąź `issue/<nr>-<opis>` → PR
-   (`Closes #nr`) → `gh pr checks --watch` zielone → squash merge wykonywany przez agenta (zgoda użytkownika
-   z 2026-12-04; wymagane checki na prywatnym repo mogą wymagać płatnego planu, więc pilnuje tego procedura) →
+   (`Closes #nr`) → zielona weryfikacja (od ADR 0007 `pnpm verify --pr <nr> --merge`, wcześniej
+   `gh pr checks --watch`) → squash merge wykonywany przez agenta (zgoda użytkownika z 2026-12-04; GitHub nie
+   wymusza bramki, więc pilnuje tego procedura) →
    przekazanie pracy (Agent handoff) w issue/PR.
 8. ADR (`docs/adr/`): 0001 stos (SPA, React 19.3 + R3F, TS 7 + Biome); 0002 architektura silnika (czysty rdzeń,
    `BuildResult`, drzewo podziałów); 0003 konwencje geometrii i liczb (ramy, D1/S1, zaokrąglanie); 0004 format listy
    formatek (wymiar gotowy vs do cięcia, D1–S2, profil hurtowni); 0005 katalog (wzory w TS, `verified` + źródła);
-   0006 rozkrój (kod Nagatani za interfejsem `Nester`).
+   0006 rozkrój (kod Nagatani za interfejsem `Nester`); później: 0007 weryfikacja lokalna zamiast GitHub Actions.
 9. Pełne raporty researchu i projektowe (z URL-ami źródeł) w `docs/research/`: `01-konfiguratory-i-formaty.md`,
    `02-materialy-korpus-zlacza.md`, `03-okucia.md`, `04-projekt-silnika.md`, `05-projekt-aplikacji.md`.
    PDF-y producentów nie są w repozytorium — pobiera się je z URL-i podanych w raportach.
@@ -355,7 +356,8 @@ nad korpusem (u nas tory są pod wieńcem, więc H + 10 — wartość „+ 40 mm
 
 - **Komendy:** `pnpm lint` (`biome ci`), `pnpm typecheck` (`tsc -b`), `pnpm test` (Vitest: jednostkowe, własności,
   złote), `pnpm build` (+ budżet rozmiaru), `pnpm e2e` (Playwright; zrzuty tylko w obrazie Docker
-  `mcr.microsoft.com/playwright:v1.65.2-noble`). Wszystko w CI na każdym PR; nightly również na windows-latest.
+  `mcr.microsoft.com/playwright:v1.65.2-noble`). Wszystko w `pnpm verify` na czystej kopii HEAD PR-a przed jego
+  scaleniem (ADR 0007; do 2026-12-04 CI na GitHub Actions, nightly także na windows-latest).
 - **Wzory:** testy tabelaryczne, każdy przypadek z odnośnikiem do PDF producenta (np. Sevroll d = (D − 3 + Z)/N,
   Laguna bP = (S − 12)/2, Blum B i liczba zawiasów, GTV H45 LW − 25,4, L_max ≈ 740 / 590 mm, sufit dla 2400×600
   → 2499 mm). Pozycje `verified: false` mają testy oznaczone `assumption:`.

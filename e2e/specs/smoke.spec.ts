@@ -14,7 +14,7 @@ test.describe('powłoka aplikacji', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
     await expect(page.getByRole('banner').getByText('Konfigurator mebli', { exact: true })).toBeVisible();
 
-    // Zrzut tylko do podglądu (artefakt CI) — bez porównania ze wzorcem (wzorce wyłącznie z obrazu Docker).
+    // Zrzut tylko do podglądu w raporcie Playwright — bez porównania ze wzorcem (wzorce wyłącznie z obrazu Docker).
     const screenshot = await page.screenshot({ path: testInfo.outputPath('powloka.png'), fullPage: true });
     await testInfo.attach('powłoka aplikacji', { body: screenshot, contentType: 'image/png' });
   });

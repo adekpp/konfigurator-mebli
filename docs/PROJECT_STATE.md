@@ -29,7 +29,8 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 | Weryfikacja danych | `needs-verification` — wartość katalogu bez potwierdzenia producenta | etykieta |
 
 - Hierarchia: milestone → epik (issue `type:epic`) → zadania (natywne sub-issues) → PR.
-- Gałęzie: `issue/<nr>-<krótki-opis>`; PR z `Closes #<nr>`; squash merge przez agenta po zielonym CI.
+- Gałęzie: `issue/<nr>-<krótki-opis>`; PR z `Closes #<nr>`; squash merge przez agenta po zielonej weryfikacji
+  lokalnej `pnpm verify --pr <nr> --merge` (raport w komentarzu PR). Repo nie używa GitHub Actions (ADR 0007).
 
 ## Gdzie szukać bieżącej pracy
 
