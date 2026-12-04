@@ -2,6 +2,7 @@ import type { SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
 import type { Vec3 } from '@/core/geometry/vec';
+import type { InteriorDivider, InteriorNode, InteriorRail } from './layout/solve';
 import type { PanelRole } from './parts/roles';
 
 export type PartKey = string;
@@ -67,6 +68,14 @@ export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' |
   })[];
 }
 
+export interface InteriorLayout {
+  readonly unitId: string;
+  readonly tierId: string;
+  readonly nodes: readonly InteriorNode[];
+  readonly dividers: readonly InteriorDivider[];
+  readonly rails: readonly InteriorRail[];
+}
+
 export interface Diagnostic {
   readonly ruleId: string;
   readonly severity: 'error' | 'warning' | 'info';
@@ -85,5 +94,6 @@ export interface BuildResult {
   readonly hardware: readonly HardwarePlacement[];
   readonly linear: readonly LinearPart[];
   readonly sliding: readonly SlidingFrontLayout[];
+  readonly interiors: readonly InteriorLayout[];
   readonly diagnostics: readonly Diagnostic[];
 }

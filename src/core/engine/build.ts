@@ -1,8 +1,7 @@
 import type { Catalog } from '@/core/catalog/types';
-import type { Precision } from '@/core/model/cuttingService';
 import type { Body, FurnitureUnit, Project, Size, Tier } from '@/core/model/schema';
 import { approxEq } from '@/core/numeric/tolerance';
-import { solveSplitAxis } from './layout/axis';
+import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
 import { buildCarcass } from './parts/carcass';
 import { buildSlidingFront } from './parts/sliding';
@@ -10,15 +9,15 @@ import type {
   BuildResult,
   Diagnostic,
   HardwarePlacement,
+  InteriorLayout,
   LinearPart,
-  Opening,
   Panel,
   SlidingFrontLayout,
 } from './types';
 
 export type { BuildResult } from './types';
 
-const EMPTY: BuildResult = { panels: [], hardware: [], linear: [], diagnostics: [], sliding: [] };
+const EMPTY: BuildResult = { panels: [], hardware: [], linear: [], diagnostics: [], sliding: [], interiors: [] };
 
 type Cache = WeakMap<Body, { readonly signature: string; readonly result: BuildResult }>;
 const caches = new WeakMap<Catalog, Cache>();
@@ -29,48 +28,6 @@ function error(unit: FurnitureUnit, key: string, params: Diagnostic['params'] = 
 
 function fitsEnvelope(size: Size, extent: number): boolean {
   return 'flex' in size || approxEq(size.mm, extent);
-}
-
-function partitionCentres(
-  unit: FurnitureUnit,
-  tier: Tier,
-  opening: Opening,
-  catalog: Catalog,
-  precision: Precision,
-  overlaps: readonly number[],
-): number[] {
-  const root = tier.interior;
-  if (root.kind !== 'split' || root.axis !== 'x') return [];
-
-  const dividers = [];
-  for (const divider of root.dividers) {
-    if (divider.kind === 'virtual') {
-      dividers.push({ thickness: 0 });
-      continue;
-    }
-    const board = catalog.board(divider.boardId ?? unit.materials.carcass);
-    if (!board) return [];
-    if (divider.anchor) {
-      const overlap = overlaps[divider.anchor.index];
-      if (overlap === undefined) return [];
-      dividers.push({ thickness: board.tAct, center: overlap });
-    } else {
-      dividers.push({ thickness: board.tAct });
-    }
-  }
-
-  const solution = solveSplitAxis({
-    start: opening.x0,
-    end: opening.x1,
-    sizes: root.sizes,
-    dividers,
-    precision,
-  });
-  if (!solution.ok) return [];
-  return solution.dividers.flatMap((span) => {
-    // Plecy muszą zachodzić na materiał po obu stronach szczeliny.
-    return span.end - span.start >= 2 + 2 * precision ? [(span.start + span.end) / 2] : [];
-  });
 }
 
 function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project, catalog: Catalog): BuildResult {
@@ -103,8 +60,18 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
     front?.kind === 'sliding'
       ? buildSlidingFront({ prefix, unit, front, tierId: tier.id, opening: carcass.opening, catalog, precision })
       : undefined;
+  const interior = solveInterior({
+    prefix,
+    unit,
+    root: tier.interior,
+    opening: carcass.opening,
+    catalog,
+    precision,
+    frontClearance: doors?.layout?.frontClearance ?? 0,
+    overlapCentres: doors?.layout?.overlapCentres ?? [],
+  });
   const panels = [...carcass.panels];
-  const diagnostics = [...(doors?.diagnostics ?? [])];
+  const diagnostics = [...(doors?.diagnostics ?? []), ...interior.diagnostics];
   if (backBoard) {
     const back = buildBackPanels({
       prefix,
@@ -113,25 +80,21 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
       height: dims.h,
       baseHeight,
       service: project.cuttingService,
-      partitionCentres: partitionCentres(
-        unit,
-        tier,
-        carcass.opening,
-        catalog,
-        precision,
-        doors?.layout?.overlapCentres ?? [],
-      ),
+      partitionCentres: interior.partitionCentres,
     });
     if (back.ok) panels.push(...back.panels);
     else diagnostics.push(error(unit, `back.${back.reason}`));
   }
-  panels.push(...(doors?.panels ?? []));
+  panels.push(...interior.panels, ...(doors?.panels ?? []));
   return {
     panels,
     diagnostics,
     sliding: doors?.layout ? [doors.layout] : [],
-    hardware: doors?.hardware ?? [],
-    linear: doors?.linear ?? [],
+    hardware: [...(doors?.hardware ?? []), ...interior.hardware],
+    linear: [...(doors?.linear ?? []), ...interior.linear],
+    interiors: [
+      { unitId: unit.id, tierId: tier.id, nodes: interior.nodes, dividers: interior.dividers, rails: interior.rails },
+    ],
   };
 }
 
@@ -163,6 +126,7 @@ function buildUnit(unit: FurnitureUnit, project: Project, catalog: Catalog, cach
     unit.materials,
     body,
     unit.fronts,
+    unit.overrides,
     precision,
     trim,
     sheet,
@@ -187,6 +151,7 @@ export function build(project: Project, catalog: Catalog): BuildResult {
   const hardware: HardwarePlacement[] = [];
   const linear: LinearPart[] = [];
   const sliding: SlidingFrontLayout[] = [];
+  const interiors: InteriorLayout[] = [];
   for (const unit of project.units) {
     const result = buildUnit(unit, project, catalog, cache);
     panels.push(...result.panels);
@@ -194,6 +159,7 @@ export function build(project: Project, catalog: Catalog): BuildResult {
     hardware.push(...result.hardware);
     linear.push(...result.linear);
     sliding.push(...result.sliding);
+    interiors.push(...result.interiors);
   }
-  return { panels, hardware, linear, sliding, diagnostics };
+  return { panels, hardware, linear, sliding, interiors, diagnostics };
 }

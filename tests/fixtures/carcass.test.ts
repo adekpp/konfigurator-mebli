@@ -114,10 +114,16 @@ describe('korpus szafy przesuwnej', () => {
   });
 
   it('zachowuje korpus i zgłasza brak przegrody, gdy plecy wymagają podziału', () => {
-    const units = r1b.units.map((unit) => ({ ...unit, fronts: [] }));
+    const units = r1b.units.map((unit) => ({
+      ...unit,
+      bodies: unit.bodies.map((body) => ({
+        ...body,
+        tiers: body.tiers.map((tier) => ({ ...tier, interior: { id: tier.interior.id, kind: 'cell' as const } })),
+      })),
+    }));
     const result = build({ ...r1b, units }, defaultCatalog);
     expect(carcassPanels(result.panels)).toHaveLength(6);
-    expect(result.diagnostics).toMatchObject([{ ruleId: 'back.partition', severity: 'error' }]);
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ ruleId: 'back.partition', severity: 'error' }));
   });
 
   it('na pełnym zakresie typowych wymiarów jest deterministyczny i nie tworzy przenikających formatek', () => {

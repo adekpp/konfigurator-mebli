@@ -33,7 +33,7 @@ describe('drzwi przesuwne w build()', () => {
       expect(panel.key).toMatch(new RegExp(`/SK${index + 1}-WP$`));
       expect(result.sliding[0]?.leaves[index]?.fillingKey).toBe(panel.key);
     });
-    expect(result.linear).toMatchObject([
+    expect(result.linear.filter((part) => part.itemId.includes('tor'))).toMatchObject([
       { itemId: 'gemini-18-tor-gorny', length: s, stockLength },
       { itemId: 'gemini-18-tor-dolny', length: s, stockLength },
     ]);
@@ -46,6 +46,9 @@ describe('drzwi przesuwne w build()', () => {
     expect(deriveSlidingSystem).toHaveBeenCalledTimes(1);
     expect(result.sliding[0]?.overlapCentres).toEqual([809.5, 1590.5]);
     expect(result.panels.filter((panel) => panel.role === 'back')).toHaveLength(2);
+    const interior = result.interiors[0];
+    expect(interior?.dividers.filter((divider) => divider.kind === 'partition')).toHaveLength(2);
+    expect(interior?.rails).toHaveLength(3);
   });
 
   it('zachowuje korpus i zakładki, gdy brakuje handlowego odcinka toru', () => {
@@ -58,7 +61,9 @@ describe('drzwi przesuwne w build()', () => {
     const result = build(r1b, catalog);
     expect(result.sliding[0]?.overlapCentres).toEqual([809.5, 1590.5]);
     expect(result.panels.filter((panel) => panel.role === 'back')).toHaveLength(2);
-    expect(result.linear).toMatchObject([{ itemId: 'gemini-18-tor-dolny', length: 2364, stockLength: 3000 }]);
+    expect(result.linear.filter((part) => part.itemId.includes('tor'))).toMatchObject([
+      { itemId: 'gemini-18-tor-dolny', length: 2364, stockLength: 3000 },
+    ]);
     expect(result.diagnostics).toMatchObject([
       { ruleId: 'sliding.trackStock', severity: 'error', params: { id: 'gemini-18-tor-gorny', length: 2364 } },
     ]);
@@ -72,10 +77,14 @@ describe('drzwi przesuwne w build()', () => {
       ),
     }));
     const result = build({ ...r1a, units }, defaultCatalog);
-    expect(result.panels).toHaveLength(7);
+    expect(
+      result.panels.filter((panel) =>
+        ['sideLeft', 'sideRight', 'top', 'bottom', 'plinthFront', 'plinthRear', 'back'].includes(panel.role),
+      ),
+    ).toHaveLength(7);
     expect(result.sliding).toEqual([]);
-    expect(result.linear).toEqual([]);
-    expect(result.diagnostics).toMatchObject([{ ruleId: 'sliding.system', severity: 'error' }]);
+    expect(result.linear.filter((part) => part.itemId.startsWith('gemini-18'))).toEqual([]);
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ ruleId: 'sliding.system', severity: 'error' }));
   });
 
   it('assumption: formatki skrzydeł pozostają między strefą wnętrza i frontem oraz w świetle otworu', () => {

@@ -1,0 +1,88 @@
+import type { Catalog } from '@/core/catalog/types';
+import type { Box3, Vec3 } from '@/core/geometry/vec';
+import type { Precision } from '@/core/model/cuttingService';
+import type { Insert } from '@/core/model/schema';
+import { q } from '@/core/numeric/round';
+import { EPS } from '@/core/numeric/tolerance';
+import type { Diagnostic, HardwarePlacement, LinearPart, PartKey } from '../types';
+
+export interface InteriorRail {
+  readonly key: PartKey;
+  readonly cellId: string;
+  readonly systemId: string;
+  readonly from: Vec3;
+  readonly to: Vec3;
+  readonly section: 'oval' | 'round';
+  /** Wymiary przekroju zamontowanego drążka, odpowiednio wzdłuż Z i Y. */
+  readonly width: number;
+  readonly height: number;
+  /** Wolna wysokość pod rurą, od dołu komórki. */
+  readonly hangingHeight: number;
+}
+
+type RailResult =
+  | {
+      readonly ok: true;
+      readonly rail: InteriorRail;
+      readonly linear: LinearPart;
+      readonly hardware: HardwarePlacement[];
+    }
+  | { readonly ok: false; readonly diagnostic: Diagnostic };
+
+interface RailInput {
+  readonly prefix: string;
+  readonly cellId: string;
+  readonly insert: Extract<Insert, { kind: 'rail' }>;
+  readonly bounds: Box3;
+  readonly catalog: Catalog;
+  readonly precision: Precision;
+}
+
+/** Drążek wyśrodkowany w głębokości użytkowej, na wspornikach po obu stronach komórki. */
+export function solveRail(input: RailInput): RailResult {
+  const { prefix, cellId, insert, bounds, catalog, precision } = input;
+  const fail = (key: string, params: Diagnostic['params'] = {}): RailResult => ({
+    ok: false,
+    diagnostic: { ruleId: key, severity: 'error', key, params, targets: { nodes: [cellId] } },
+  });
+  const system = catalog.rail(insert.systemId);
+  if (!system) return fail('layout.missingRailSystem', { id: insert.systemId });
+  const profile = catalog.item(system.profileItemId);
+  if (profile?.kind !== 'railProfile') return fail('layout.missingRailProfile', { id: system.profileItemId });
+
+  const { min, max } = bounds;
+  const length = q(max.x - min.x - system.lengthAllowance, precision, 'down');
+  const y = max.y - (insert.axisBelowTop ?? system.axisBelowShelf);
+  const z = (min.z + max.z) / 2;
+  const hangingHeight = y - profile.h / 2 - min.y;
+  if (length <= 0 || hangingHeight < -EPS || y + profile.h / 2 > max.y + EPS || profile.w > max.z - min.z + EPS) {
+    return fail('layout.railDimensions');
+  }
+
+  const key = `${prefix}/rail:${insert.id}`;
+  const midX = (min.x + max.x) / 2;
+  const hardware = [
+    { itemId: system.endSupportItemId, position: { x: min.x, y, z } },
+    { itemId: system.endSupportItemId, position: { x: max.x, y, z } },
+  ];
+  if (length > system.maxSpanWithoutSupport) {
+    hardware.push({ itemId: system.centreSupportItemId, position: { x: midX, y, z } });
+  }
+
+  return {
+    ok: true,
+    rail: {
+      key,
+      cellId,
+      systemId: system.id,
+      from: { x: midX - length / 2, y, z },
+      to: { x: midX + length / 2, y, z },
+      section: profile.section,
+      width: profile.w,
+      height: profile.h,
+      hangingHeight,
+    },
+    linear: { key, itemId: system.profileItemId, length },
+    hardware,
+  };
+}
