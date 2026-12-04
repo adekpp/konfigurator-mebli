@@ -70,6 +70,7 @@ export function Viewport({
     const prefix = `${unit.id}/`;
     return {
       panels: design.panels.filter(({ key }) => key.startsWith(prefix)),
+      ...(design.niches && { niches: design.niches.filter((n) => n.unitId === unit.id) }),
       sliding: design.sliding.filter(({ partPrefix }) => partPrefix.startsWith(prefix)),
       linear: design.linear.filter(({ key }) => key.startsWith(prefix)),
       interiors: design.interiors.filter(({ unitId }) => unitId === unit.id),

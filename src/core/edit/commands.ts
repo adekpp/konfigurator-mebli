@@ -20,6 +20,7 @@ import {
   FillingSchema,
   HingedFrontSchema,
   MaterialsSchema,
+  NicheSchema,
   PartKeySchema,
   PartOverrideSchema,
   type Project,
@@ -63,6 +64,7 @@ export const EditCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('renameProject'), name: z.string().min(1).max(200) }),
   /** Wysokość pomieszczenia (do sprawdzenia stawiania szafy); `null` = nieznana. */
   z.strictObject({ type: z.literal('setRoom'), ceilingH: z.int().min(1500).max(6000).nullable() }),
+  z.strictObject({ type: z.literal('setNiche'), unitId: IdSchema, niche: NicheSchema }),
   z.strictObject({ type: z.literal('setCuttingService'), profile: CuttingServiceProfileSchema }),
   z.strictObject({
     type: z.literal('setDiagnosticAccepted'),
@@ -163,6 +165,7 @@ export type EditRefusalCode =
   | 'anchorNotAllowed'
   | 'anchorTaken'
   | 'tierHasSlidingFront'
+  | 'nicheFronts'
   | 'tooDeep'
   | 'limitReached';
 

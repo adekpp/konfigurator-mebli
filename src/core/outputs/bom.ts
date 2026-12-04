@@ -20,15 +20,29 @@ function itemDetails(itemId: string, item: HardwareItem | undefined) {
 }
 
 function hardwareRows(
-  hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId'>>,
+  hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId' | 'siteSpecification'>>,
   catalog: Catalog,
 ): readonly BomHardwareRow[] {
   const counts = new Map<string, number>();
-  for (const { itemId } of hardware) counts.set(itemId, (counts.get(itemId) ?? 0) + 1);
+  const siteOrders = new Map<string, Map<string, number>>();
+  for (const { itemId, siteSpecification } of hardware) {
+    counts.set(itemId, (counts.get(itemId) ?? 0) + 1);
+    if (siteSpecification) {
+      const orders = siteOrders.get(itemId) ?? new Map<string, number>();
+      orders.set(siteSpecification, (orders.get(siteSpecification) ?? 0) + 1);
+      siteOrders.set(itemId, orders);
+    }
+  }
   return [...counts.keys()].sort().map((itemId) => {
     const qty = counts.get(itemId) ?? 0;
     const item = catalog.item(itemId);
-    return { ...itemDetails(itemId, item), qty, ...purchase(qty, item?.pack) };
+    const orders = siteOrders.get(itemId);
+    return {
+      ...itemDetails(itemId, item),
+      qty,
+      ...purchase(qty, item?.pack),
+      ...(orders && { note: [...orders].map(([spec, n]) => `${n} × ${spec}`).join(' | ') }),
+    };
   });
 }
 
@@ -85,7 +99,8 @@ function edgeBandRows(panels: readonly Panel[], catalog: Catalog, allowance: num
     for (const edge of PANEL_EDGES) {
       const id = panel.edges[edge];
       if (!id) continue;
-      const length = edge === 'D1' || edge === 'D2' ? panel.l : panel.w;
+      const blank = panel.scribeBlank ?? panel;
+      const length = edge === 'D1' || edge === 'D2' ? blank.l : blank.w;
       const group = counts.get(id);
       if (group) {
         group.edges++;
@@ -117,7 +132,7 @@ function edgeBandRows(panels: readonly Panel[], catalog: Catalog, allowance: num
 
 export function buildBom(input: {
   readonly panels: readonly Panel[];
-  readonly hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId'>>;
+  readonly hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId' | 'siteSpecification'>>;
   readonly linear: readonly LinearPart[];
   readonly catalog: Catalog;
   readonly bandAllowance: number;

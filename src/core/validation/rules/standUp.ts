@@ -5,12 +5,15 @@ import { diagnostic, type Rule } from '../rule';
 const TILT_ALLOWANCE = 25;
 
 export const standUp: Rule = ({ project, result }) => {
-  const ceiling = project.room?.ceilingH;
-  if (ceiling === undefined) return [];
   const units = new Map(project.units.map((unit) => [unit.id, unit]));
   return result.modules.flatMap((module) => {
     const unit = units.get(module.unitId);
     if (!unit) return [];
+    const ceiling = Math.min(
+      project.room?.ceilingH ?? Infinity,
+      unit.niche && unit.type === 'builtIn' ? Math.min(...unit.niche.h) : Infinity,
+    );
+    if (!Number.isFinite(ceiling)) return [];
     const { y: h, z: d } = boxSize(module.bounds);
     if (unit.construction.assembly?.mode === 'upright') {
       const topSystem = Math.max(
@@ -44,7 +47,7 @@ export const standUp: Rule = ({ project, result }) => {
       { nodes: [single ? unit.id : module.tierId] },
     );
     const fixes: Diagnostic['fixes'] =
-      maxHeight > 0 && single
+      maxHeight > 0 && single && unit.type !== 'builtIn'
         ? [{ key: 'standUp.lower', commands: [{ type: 'setUnitDims', unitId: unit.id, dims: { h: maxHeight } }] }]
         : [];
     return [...issues, { ...issue, fixes }];

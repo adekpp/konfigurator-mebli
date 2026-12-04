@@ -20,6 +20,7 @@ R5 to otwarty regał, R6 komoda z czterema szufladami, a R7 szafka RTV z otwart�
 Możesz zmienić wymiary, układ wnętrza, fronty i materiały. Projekt zapisuje się automatycznie w przeglądarce.
 [Ręczne obliczenia dla wzorców](docs/fixtures/README.md)
 Wzorzec R3 ma drzwi uchylne. W kroku „Wnętrze” zaznacz komorę i wybierz obszar frontu, stronę zawiasów, osadzenie oraz system Blum albo GTV. W profilu hurtowni możesz zlecić wiercenie puszek. [Wymiary i okucia R3](docs/fixtures/R3.md)
+Wybierz R4 lub **Dopasuj tę szafę do wnęki**, aby wprowadzić pomiary ścian i przeszkody. Korpusy, maskownice do trasowania oraz wspólne drzwi ze specyfikacją mocowań przechodzą do paczki produkcyjnej. [Ręczne wyliczenie R4](docs/fixtures/R4.md)
 W inspektorze komory dodasz szuflady wewnętrzne i wybierzesz prowadnice GTV H45 albo stalowe boki Blum TANDEMBOX
 antaro M/K. Lista zakupów podaje elementy wybranej konstrukcji, a karty wiercenia i instrukcja wskazują jej mocowania.
 W kroku „Eksport” wybierz materiał i numer arkusza, aby obejrzeć orientacyjny rozkrój. Możesz tam także

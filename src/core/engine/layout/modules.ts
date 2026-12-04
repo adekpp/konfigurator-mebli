@@ -6,7 +6,7 @@ import type { CarcassModule, Diagnostic } from '../types';
 import { solveSplitAxis } from './axis';
 
 /** Sąsiadujące moduły mają własne ściany. Żaden dodatkowy dzielnik nie zabiera miejsca z ich obwiedni. */
-export function solveModules(unit: FurnitureUnit, precision: Precision) {
+export function solveModules(unit: FurnitureUnit, precision: Precision, xOffset = 0) {
   const modules: CarcassModule[] = [];
   const diagnostics: Diagnostic[] = [];
   function spans(sizes: readonly Size[], extent: number, axis: 'width' | 'height', nodeId: string) {
@@ -66,8 +66,8 @@ export function solveModules(unit: FurnitureUnit, precision: Precision) {
         tierIndex,
         partPrefix: `${unit.id}/${body.id}.${tier.id}`,
         bounds: {
-          min: { x: column.start, y: level.start, z: 0 },
-          max: { x: column.end, y: level.end, z: unit.dims.d },
+          min: { x: xOffset + column.start, y: level.start, z: 0 },
+          max: { x: xOffset + column.end, y: level.end, z: unit.dims.d },
         },
       });
     }

@@ -1,4 +1,5 @@
 import { accessoryFrontRect, accessoryShape } from '@/core/engine/layout/accessoryShape';
+import type { NicheLayout } from '@/core/engine/layout/niche';
 import type { InteriorNode, InteriorRail } from '@/core/engine/layout/solve';
 import type { InteriorAccessory, Panel } from '@/core/engine/types';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
@@ -19,6 +20,7 @@ export interface FrontDoorBox {
 }
 
 export interface FrontDrawingInput {
+  readonly niche?: NicheLayout | undefined;
   readonly modules?: readonly { bounds: Bounds2; partPrefix: string; code: string; bottom: boolean; doors: boolean }[];
   readonly panels: readonly Panel[];
   readonly nodes: readonly InteriorNode[];
@@ -74,8 +76,9 @@ export function buildFrontView(
   };
   const size = Math.max(max.x - min.x, max.y - min.y) / 39;
   const doorsVisible = showDoors && doors.length > 0;
+  const dimensionTop = Math.max(max.y, input.niche?.topMax ?? max.y);
   const dimensions: Dimension[] = [
-    dimension('x', { x: min.x, y: max.y }, max, max.y + size * 2.2),
+    dimension('x', { x: min.x, y: max.y }, max, dimensionTop + size * 2.2),
     dimension('y', min, { x: min.x, y: max.y }, min.x - size * 1.35),
   ];
 
@@ -88,7 +91,7 @@ export function buildFrontView(
       const w = b.x - a.x;
       const h = b.y - a.y;
       if (bottom && w < max.x - min.x - EPS)
-        dimensions.push(dimension('x', { x: a.x, y: max.y }, { x: b.x, y: max.y }, max.y + size * 0.85));
+        dimensions.push(dimension('x', { x: a.x, y: max.y }, { x: b.x, y: max.y }, dimensionTop + size * 0.85));
       if (h < max.y - min.y - EPS)
         dimensions.push({
           ...dimension('y', { x: b.x, y: a.y }, b, b.x - Math.min(size * 0.45, w * 0.08)),
@@ -108,7 +111,7 @@ export function buildFrontView(
     for (const { parentId, bounds } of nodes) {
       if (parentId !== outerSplit.id) continue;
       dimensions.push(
-        dimension('x', { x: bounds.min.x, y: max.y }, { x: bounds.max.x, y: max.y }, max.y + size * 0.88),
+        dimension('x', { x: bounds.min.x, y: max.y }, { x: bounds.max.x, y: max.y }, dimensionTop + size * 0.88),
       );
     }
   }
@@ -149,7 +152,10 @@ export function buildFrontView(
   const clearModules = new Set(
     doors.filter((door) => door.fillings?.some((f) => f.kind === 'glass')).map((door) => door.modulePrefix),
   );
-  const closed = new Set(modules.filter((m) => m.doors && !clearModules.has(m.partPrefix)).map((m) => m.partPrefix));
+  const sharedGlass = input.niche && clearModules.size > 0;
+  const closed = new Set(
+    modules.filter((m) => m.doors && !sharedGlass && !clearModules.has(m.partPrefix)).map((m) => m.partPrefix),
+  );
   const visibleInside = (key: string) =>
     !doorsVisible || (modules.length ? !closed.has(key.split('/').slice(0, 2).join('/')) : clearModules.size > 0);
   for (const panel of panels) {
@@ -171,11 +177,25 @@ export function buildFrontView(
     connections.set(ends, { kind: 'line', from: from.at, to: to.at });
   }
 
+  const niche = input.niche;
+  const outline: DrawingEntity[] = [];
+  if (niche) {
+    for (let i = 1; i < niche.survey.length; i++) {
+      const from = niche.survey[i - 1],
+        to = niche.survey[i];
+      if (from && to) outline.push({ kind: 'line', from, to });
+    }
+    for (const panel of panels.filter((p) => p.role.startsWith('niche') && p.role !== 'nicheReturn'))
+      outline.push(rectangle(panelWorldBox(panel.placement, panel)));
+  }
   return {
     title: doorsVisible ? pl.drawing.frontWithDoors : pl.drawing.frontWithoutDoors,
     bounds: {
-      min: { x: min.x - size * 2.55, y: min.y - size * 0.55 },
-      max: { x: max.x + size * 0.65, y: max.y + size * (modular ? 3.6 : 3.2) },
+      min: { x: Math.min(min.x, niche?.leftWall ?? min.x) - size * 2.55, y: min.y - size * 0.55 },
+      max: {
+        x: Math.max(max.x, niche?.rightWall ?? max.x) + size * 0.65,
+        y: Math.max(max.y, niche?.topMax ?? max.y) + size * (modular ? 3.6 : 3.2),
+      },
     },
     textSize: size,
     layers: [
@@ -183,6 +203,16 @@ export function buildFrontView(
       { name: 'FITTINGS', style: 'fitting', entities: fitting },
       { name: 'INTERIOR', style: 'interior', entities: inside },
       { name: 'STRUCTURE', style: 'structure', entities: carcass },
+      ...(niche
+        ? [
+            { name: 'NICHE', style: 'structure' as const, entities: outline },
+            {
+              name: 'OBSTACLES',
+              style: 'highlight' as const,
+              entities: niche.obstacles.map((o) => rectangle(o.bounds)),
+            },
+          ]
+        : []),
       ...(connections.size
         ? [{ name: 'MODULE_CONNECTORS', style: 'fitting' as const, entities: [...connections.values()] }]
         : []),

@@ -11,7 +11,9 @@ export function frontDrawingInput(design: BuildResult, unit: FurnitureUnit | und
   const prefix = `${unit?.id}/`;
   const sliding = design.sliding.filter((front) => front.partPrefix.startsWith(prefix));
   const panels = design.panels.filter((panel) => panel.key.startsWith(prefix));
+  const niche = design.niches?.find((n) => n.unitId === unit?.id);
   return {
+    ...(niche && { niche }),
     modules: unit
       ? design.modules
           .filter(({ unitId }) => unit.id === unitId)
@@ -20,7 +22,7 @@ export function frontDrawingInput(design: BuildResult, unit: FurnitureUnit | und
             partPrefix,
             code: moduleCode(unit, bodyIndex, tierIndex),
             bottom: tierIndex === 0,
-            doors: sliding.some((front) => front.tierId === tierId),
+            doors: sliding.some((front) => front.nicheMount || front.tierId === tierId),
           }))
       : [],
     panels,

@@ -19,6 +19,7 @@ export function planDrilling(plan: UnitSteps): void {
   for (const [partKey, panel] of plan.panels) {
     for (const [index, hole] of panel.machining.entries()) {
       if (hole.by !== 'diy') continue;
+      if (panel.role === 'nicheHeader' && hole.purpose === 'nicheFixing') continue;
       const { token } = drillSetup(hole);
       const group = groups.get(token) ?? { hole, panels: new Map<PartKey, number[]>() };
       const indices = group.panels.get(partKey) ?? [];
