@@ -17,9 +17,9 @@ import { gzipSync } from 'node:zlib';
 /**
  * Budżety w bajtach po gzip. Zmiana budżetu to świadoma decyzja: nowa wartość i pomiar w opisie PR.
  *
- * M0 przed #26: 112,92 kB JS startowego i łącznie. Pomiar powłoki z podglądem R1b w #26: 115,61 kB
- * JS startowego i 379,92 kB w sumie, w tym 249,36 kB ładowane dopiero dla R3F i three.js.
- * Budżet startowy pozostaje bez zmian. Suma obejmuje osobny chunk 3D z zapasem na pozostałe widoki M1.
+ * Edytor przed podłączeniem widoków #26/#27: 101,94 kB JS startowego, 145,11 kB łącznie.
+ * Edytor z widokami: 102,11 kB startowego i 398,12 kB łącznie, w tym osobne 249,26 kB podglądu 3D.
+ * Budżet startowy pozostaje bez zmian. Suma ma zapas na dalsze widoki M1.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,

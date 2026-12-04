@@ -92,7 +92,6 @@ export const pl = {
     stepsHeading: 'Kroki',
     inspectorHeading: 'Inspektor',
     inspectorEmpty: 'Zaznacz element, aby zobaczyć jego wymiary, materiał i obróbki.',
-    viewportPlaceholder: 'Podgląd modelu szafy jest w przygotowaniu.',
     noWarnings: 'Brak ostrzeżeń',
     sheets: 'Arkusze',
     price: 'Cena',

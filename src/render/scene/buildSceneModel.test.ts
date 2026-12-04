@@ -46,7 +46,9 @@ describe('model sceny 3D', () => {
   });
 
   it('renderuje pusty wynik bez obwiedni', () => {
-    expect(buildSceneModel({ panels: [], hardware: [], linear: [], diagnostics: [], sliding: [] })).toEqual({
+    expect(
+      buildSceneModel({ panels: [], hardware: [], linear: [], diagnostics: [], sliding: [], interiors: [] }),
+    ).toEqual({
       panels: [],
       profiles: [],
       leaves: [],

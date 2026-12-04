@@ -48,9 +48,16 @@ class CanvasBoundary extends Component<{ readonly children: ReactNode }, { reado
   }
 }
 
-export default function SceneViewport({ result, catalog, selectedKey, onSelect, partLabel }: Viewport3DProps) {
+export default function SceneViewport({
+  result,
+  catalog,
+  selectedKey,
+  onSelect,
+  partLabel,
+  initialCamera = 'iso',
+}: Viewport3DProps) {
   const model = useMemo(() => buildSceneModel(result, catalog), [result, catalog]);
-  const [view, setView] = useState<{ readonly preset: CameraPreset }>({ preset: 'iso' });
+  const [view, setView] = useState<{ readonly preset: CameraPreset }>({ preset: initialCamera });
   const [hoveredKey, setHoveredKey] = useState<PartKey | null>(null);
   const [slide, setSlide] = useState<LeafAction | null>(null);
   const selectId = useId();

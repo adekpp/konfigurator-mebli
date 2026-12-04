@@ -10,6 +10,7 @@ export interface Viewport3DProps {
   readonly selectedKey: PartKey | null;
   readonly onSelect: (key: PartKey | null) => void;
   readonly partLabel?: (key: PartKey) => string;
+  readonly initialCamera?: 'iso' | 'front' | 'side';
 }
 
 /** Three.js i renderer są pobierane dopiero po wejściu w tryb 3D. */
