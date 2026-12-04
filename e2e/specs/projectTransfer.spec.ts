@@ -4,6 +4,8 @@ test('otwiera link w nowej przeglądarce, a otwartą kopię można cofnąć i za
   page,
   browser,
 }) => {
+  // Osobny kontekst odbiorcy i ponowne uruchomienie aplikacji po autozapisie.
+  test.setTimeout(60_000);
   await page.goto('/');
   await page.getByLabel('Wzorzec szafy').selectOption('r1b');
   await page.getByRole('button', { name: 'Udostępnij' }).click();
