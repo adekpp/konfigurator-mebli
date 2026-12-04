@@ -291,7 +291,7 @@ export const SlidingFrontSchema = z.strictObject({
 });
 export type SlidingFront = z.infer<typeof SlidingFrontSchema>;
 
-/** Drzwi uchylne — szkic modelu (M6). */
+/** Drzwi uchylne przypisane do komory lub poddrzewa wnętrza. */
 export const HingedFrontSchema = z.strictObject({
   kind: z.literal('hinged'),
   id: IdSchema,

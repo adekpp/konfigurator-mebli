@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import { defaultCatalog as catalog } from '@/catalog';
+import { build } from '@/core/engine/build';
+import { decodeProjectFile } from '@/core/model/file';
+import type { HingedFront, Project } from '@/core/model/schema';
+import file from '../../fixtures/projects/R3-szafa-uchylna.json';
+
+function reference(): Project {
+  const parsed = decodeProjectFile(file);
+  if (!parsed.ok) throw Error('R3');
+  return parsed.project;
+}
+function variant(changes: Partial<HingedFront>, cups = false, b?: number) {
+  const p = reference();
+  return build(
+    {
+      ...p,
+      cuttingService: { ...p.cuttingService, services: { groove: false, cups, ...(b !== undefined && { cupB: b }) } },
+      units: p.units.map((u) => ({
+        ...u,
+        fronts: u.fronts.map((f) => (f.kind === 'hinged' ? { ...f, ...changes } : f)),
+      })),
+    },
+    catalog,
+  );
+}
+describe('R3 – skrzydła, okucia i obróbka', () => {
+  it('assumption: szczeliny projektu wynoszą 1,5 mm przy zewnętrznych bokach oraz 3 mm między skrzydłami', () => {
+    const [left, right] = variant({}).interiors[0]?.hinged ?? [];
+    expect(left?.bounds.min.x).toBe(1.5);
+    expect(1000 - (right?.bounds.max.x ?? 0)).toBe(1.5);
+    expect((right?.bounds.min.x ?? 0) - (left?.bounds.max.x ?? 0)).toBe(3);
+  });
+  it('zamyka wszystkie dwa skrzydła na czterech rzeczywistych zawiasach każde i zachowuje dostęp do dwóch szuflad', () => {
+    const r = variant({});
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(r.assemblyPlan.blockers).toEqual([]);
+    const layout = r.interiors[0];
+    expect(layout?.drawers).toHaveLength(2);
+    expect(layout?.hinged).toHaveLength(2);
+    for (const leaf of layout?.hinged ?? []) {
+      expect(leaf.hinges).toHaveLength(4);
+      expect(leaf).toMatchObject({
+        variant: 'full',
+        overlay: 16.5,
+        cupB: 5.5,
+        angle: 110,
+        hingeItemId: 'blum-110-full',
+      });
+      const panel = r.panels.find((p) => p.key === leaf.key);
+      expect(panel).toMatchObject({ l: 2097, w: 497, t: 18 });
+      expect(panel?.machining.filter((h) => h.purpose === 'hingeCup')).toHaveLength(4);
+      expect(panel?.machining.filter((h) => h.purpose === 'hingePull')).toHaveLength(2);
+      for (const h of panel?.machining.filter((h) => h.purpose === 'hingeCup') ?? [])
+        expect(h).toMatchObject({ face: 'A', dia: 35, depth: 13, y: 23, by: 'diy' });
+    }
+    for (const [item, qty] of [
+      ['blum-110-full', 8],
+      ['blum-173l6100', 8],
+      ['blum-609-15', 16],
+      ['blum-609-17', 16],
+      ['gtv-ray-128', 2],
+    ] as const)
+      expect(r.bom.hardware.find((i) => i.itemId === item)?.qty).toBe(qty);
+  });
+  it('przekazuje wyłącznie puszki do hurtowni i odrzuca zły profil B', () => {
+    const r = variant({}, true, 5.5);
+    expect(r.panels.flatMap((p) => p.machining.filter((h) => h.by === 'service'))).toHaveLength(8);
+    expect(variant({}, true, 3).diagnostics.some((d) => d.ruleId === 'hinge.overlay')).toBe(true);
+    expect(variant({}, true, 5).interiors[0]?.hinged?.[0]).toMatchObject({ cupB: 5, adjustment: 0.5 });
+  });
+  it.each([
+    ['blum-clip-top-110', 'blum-110-half', 6],
+    ['gtv-echc-prestige', 'gtv-echc-half', 4.5],
+  ] as const)('dwóch sąsiadów na jednej przegrodzie, %s', (hingeSystemId, hingeItemId, cupB) => {
+    const p = reference();
+    const half = (id: string, covers: string, hingeSide: 'L' | 'R'): HingedFront => ({
+      kind: 'hinged',
+      id,
+      covers,
+      hingeSide,
+      leaves: 1,
+      style: 'overlay',
+      hingeSystemId,
+    });
+    const result = build(
+      { ...p, units: p.units.map((u) => ({ ...u, fronts: [half('left', 'n5', 'R'), half('right', 'n7', 'L')] })) },
+      catalog,
+    );
+    const leaves = result.interiors[0]?.hinged ?? [];
+    expect(leaves).toHaveLength(2);
+    for (const leaf of leaves) expect(leaf).toMatchObject({ variant: 'half', overlay: 7.5, cupB, hingeItemId });
+    expect(leaves[0]?.support).toBe(leaves[1]?.support);
+    expect((leaves[1]?.bounds.min.x ?? 0) - (leaves[0]?.bounds.max.x ?? 0)).toBe(3);
+    const axis = leaves[0]?.hinges ?? [];
+    expect(leaves[1]?.hinges.every((x) => axis.every((y) => Math.abs(x - y) >= 16))).toBe(true);
+  });
+  it('stosuje odrębne geometrie, kody i kompletację GTV oraz frontów wpuszczanych', () => {
+    const g = variant({ hingeSystemId: 'gtv-echc-prestige' });
+    expect(g.interiors[0]?.hinged?.[0]).toMatchObject({ cupB: 3.5, angle: 102, hingeItemId: 'gtv-echc-full' });
+    expect(g.bom.hardware.find((i) => i.itemId === 'gtv-echc-full')?.qty).toBe(8);
+    const b = variant({ style: 'inset' });
+    expect(b.interiors[0]?.hinged?.[0]).toMatchObject({
+      cupB: 5,
+      overlay: -2,
+      variant: 'inset',
+      hingeItemId: 'blum-110-inset',
+    });
+  });
+  it('odsuwa zawias od przedniej krawędzi półki stałej w rzeczywistej szafie', () => {
+    const p = reference();
+    const root = p.units[0]?.bodies[0]?.tiers[0]?.interior;
+    if (root?.kind !== 'split' || root.children[1]?.kind !== 'split') throw Error('Brak pól R3');
+    root.children[1].sizes = [{ mm: 707 }, { flex: 1 }];
+    const r = build(p, catalog);
+    const [left, right] = r.interiors[0]?.hinged ?? [];
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(left?.hinges).toEqual([201.5, 833.8, 1466.2, 2098.5]);
+    // Półka od 118+707 do 843. Ramię nie może znaleźć się w tym zakresie ani dotykać płyty.
+    expect(right?.hinges).toHaveLength(4);
+    expect(right?.hinges.every((y) => y + 57 / 2 + 2 <= 825 || y - 57 / 2 - 2 >= 843)).toBe(true);
+  });
+  it('zgłasza zbyt mały dystans przy wysuwie i zbyt płytką komorę dla szuflady', () => {
+    const p = reference();
+    const root = p.units[0]?.bodies[0]?.tiers[0]?.interior;
+    if (root?.kind !== 'split' || root.children[1]?.kind !== 'split') throw Error('Brak pól R3');
+    const cell = root.children[1].children[0];
+    if (cell?.kind !== 'cell' || cell.insert?.kind !== 'drawers') throw Error('Brak szuflady');
+    cell.insert.spacer = 0;
+    expect(build(p, catalog).diagnostics.map((d) => d.key)).toContain('drawer.passage');
+    expect(variant({ style: 'inset', hingeSystemId: 'gtv-echc-prestige' }).diagnostics.map((d) => d.key)).toContain(
+      'drawer.depth',
+    );
+  });
+});

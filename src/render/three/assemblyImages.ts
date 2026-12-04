@@ -97,6 +97,11 @@ async function stepFrame(
       caption = `${design.partLabels[sample.key]} · ${isEdge ? 'krawędź' : 'lico'} ${face}`;
       hint = 'Punkty według karty wierceń';
     }
+  } else if (step.titleKey === 'assembly.prepareHinged' && sample) {
+    axes = loosePanelView(sample, vector(dirOf(sample.placement.axes.n)), false);
+    marks = sample.machining.filter((h) => h.purpose === 'hingeCup').map((h) => toWorld(sample.placement, h));
+    caption = `${design.partLabels[sample.key]} · lico A na stole`;
+    hint = 'Puszki na stronie wewnętrznej';
   } else if (step.phase === 'P3' && sample) {
     const sockets = contact.map((fact) => fact.position);
     marks = sockets;

@@ -13,6 +13,7 @@ export interface FrontDoorBox {
   readonly y0: number;
   readonly y1: number;
   readonly channel: number;
+  readonly hingeSide?: 'L' | 'R';
   readonly fillings?: readonly { key: string; kind: 'board' | 'mirror' | 'glass'; bounds: Bounds2; label: string }[];
   readonly profiles?: readonly { bounds: Bounds2 }[];
 }
@@ -139,14 +140,22 @@ export function buildFrontView(
   const fitting: DrawingEntity[] = [];
   const inside: Rectangle[] = [];
   const rearLeaves: Rectangle[] = [];
-  const frontLeaves: Rectangle[] = [];
+  const frontLeaves: DrawingEntity[] = [];
   if (doorsVisible) {
-    for (const { x0, x1, y0, y1, channel, fillings, profiles } of [...doors].sort((a, b) => a.channel - b.channel)) {
+    for (const { x0, x1, y0, y1, channel, fillings, profiles, hingeSide } of [...doors].sort(
+      (a, b) => a.channel - b.channel,
+    )) {
       const target = channel === 0 ? rearLeaves : frontLeaves;
       if (!fillings?.length) target.push(rectangle({ min: { x: x0, y: y0 }, max: { x: x1, y: y1 } }));
       for (const f of fillings ?? [])
         target.push({ ...rectangle(f.bounds), surface: f.kind, part: { key: f.key, label: f.label } });
       for (const profile of profiles ?? []) target.push({ ...rectangle(profile.bounds), surface: 'profile' });
+      if (hingeSide) {
+        const x = hingeSide === 'L' ? x0 : x1;
+        const other = hingeSide === 'L' ? x1 : x0;
+        for (const y of [y0, y1])
+          frontLeaves.push({ kind: 'line', from: { x: other, y }, to: { x, y: (y0 + y1) / 2 } });
+      }
     }
   }
   if (showDoors)

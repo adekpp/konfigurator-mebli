@@ -64,6 +64,18 @@ function catalogRefs(project: Project): [string, string, boolean][] {
           front.systemId,
           defaultCatalog.slidingSystem(front.systemId) !== undefined,
         ]);
+      } else {
+        refs.push([
+          `${unit.code}: zawiasy ${front.id}`,
+          front.hingeSystemId,
+          defaultCatalog.hingeSystem(front.hingeSystemId) !== undefined,
+        ]);
+        if (front.handleId)
+          refs.push([
+            `${unit.code}: uchwyt ${front.id}`,
+            front.handleId,
+            defaultCatalog.item(front.handleId)?.kind === 'frontPull',
+          ]);
       }
     }
   }
@@ -79,6 +91,7 @@ describe('pliki wzorców w fixtures/projects', () => {
       'R1a-szafa-przesuwna-2s.json',
       'R1b-szafa-przesuwna-3s.json',
       'R2-bryly-z-szufladami.json',
+      'R3-szafa-uchylna.json',
       'R5-regal.json',
       'R6-komoda.json',
       'R7-rtv.json',

@@ -322,6 +322,8 @@ function panelRole(role: Panel['role']): MaterialRole {
       return 'shelves';
     case 'drawerFacade':
     case 'slidingFilling':
+    case 'hingedLeft':
+    case 'hingedRight':
       return 'fronts';
     default:
       return 'carcass';

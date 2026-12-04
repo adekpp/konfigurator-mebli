@@ -27,7 +27,9 @@ export function buildDrawerFacade(input: Input) {
   const { drawer, board, catalog, hosts, bounds, y, slot, gaps, precision } = input;
   const handle = catalog.item('gtv-ray-128');
   if (
-    handle?.kind !== 'drawerHandle' ||
+    handle?.kind !== 'frontPull' ||
+    handle.screwLength === undefined ||
+    handle.threadDepth === undefined ||
     board.kind === 'hdf' ||
     handle.screwLength - board.tAct < 3 ||
     handle.screwLength - board.tAct > handle.threadDepth
@@ -72,7 +74,7 @@ export function buildDrawerFacade(input: Input) {
   const faceHole = (x: number, py: number, dia: number, depth: Hole['depth'], purpose: string) =>
     facadeHoles.push(drill(panel, facadeSide, { x, y: py, z: min.z }, { dia, depth, purpose }));
   for (const sign of [-1, 1])
-    faceHole(handleCentre.x + (sign * handle.pitch) / 2, handleCentre.y, 4.5, 'through', 'handleBore');
+    faceHole(handleCentre.x + (sign * handle.spacing) / 2, handleCentre.y, 4.5, 'through', 'handleBore');
   at(handle.id, handleCentre.x, handleCentre.y);
   if (drawer.metal) {
     if (board.tAct < 14 || !catalog.item('blum-zsf39a2')) return undefined;
@@ -133,7 +135,7 @@ export function buildDrawerFacade(input: Input) {
       length: handle.length,
       width: handle.width,
       projection: handle.projection,
-      pitch: handle.pitch,
+      pitch: handle.spacing,
       stabilizers,
     },
     panel: { ...panel, machining: facadeHoles },
