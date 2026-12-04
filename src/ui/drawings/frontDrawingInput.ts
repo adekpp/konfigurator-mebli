@@ -1,4 +1,5 @@
 import type { BuildResult } from '@/core/engine/types';
+import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { FurnitureUnit } from '@/core/model/schema';
 import { moduleCode } from '@/core/outputs/labels';
 import { moduleConnections } from '@/core/outputs/moduleConnections';
@@ -24,6 +25,27 @@ export function frontDrawingInput(design: BuildResult, unit: FurnitureUnit | und
           }))
       : [],
     panels,
+    legs: interiors.flatMap((l) => l.legs ?? []),
+    facades: interiors.flatMap((l) =>
+      l.drawers.flatMap((d) => {
+        const f = d.facade;
+        if (!f) return [];
+        const panel = panels.find((p) => p.key === f.key);
+        if (!panel) return [];
+        const { x, y } = f.handleCentre;
+        return [
+          {
+            key: f.key,
+            label: design.partLabels[f.key] ?? 'Front szuflady',
+            bounds: panelWorldBox(panel.placement, panel),
+            handle: {
+              min: { x: x - f.length / 2, y: y - f.width / 2 },
+              max: { x: x + f.length / 2, y: y + f.width / 2 },
+            },
+          },
+        ];
+      }),
+    ),
     connections: moduleConnections(panels, design.hardware),
     nodes: interiors.flatMap(({ nodes }) => nodes),
     rails: interiors.flatMap(({ rails }) => rails),

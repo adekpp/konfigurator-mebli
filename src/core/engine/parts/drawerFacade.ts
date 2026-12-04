@@ -1,0 +1,123 @@
+import type { Board, Catalog } from '@/core/catalog/types';
+import { faceTowards, panelWorldBox } from '@/core/geometry/panelFrame';
+import type { Box3 } from '@/core/geometry/vec';
+import type { Precision } from '@/core/model/cuttingService';
+import { q } from '@/core/numeric/round';
+import { EPS } from '@/core/numeric/tolerance';
+import { canDrill, drill } from '../joints/holes';
+import type { HardwarePlacement, Hole, InteriorDrawer, Panel } from '../types';
+import { createPanel } from './panel';
+
+interface Input {
+  drawer: InteriorDrawer;
+  boxPanels: readonly Panel[];
+  hosts: readonly [Panel, Panel];
+  boundaries: readonly Panel[];
+  bounds: Box3;
+  y: number;
+  slot: number;
+  precision: Precision;
+  board: Board;
+  catalog: Catalog;
+  gaps: { outer: number; between: number };
+}
+
+/** Front pokrywa cały skrajny wieniec/bok i pół grubości wspólnej przegrody lub półki. */
+export function buildDrawerFacade(input: Input) {
+  const { drawer, board, catalog, hosts, bounds, y, slot, gaps, precision } = input;
+  const handle = catalog.item('gtv-ray-128');
+  if (
+    handle?.kind !== 'drawerHandle' ||
+    board.kind === 'hdf' ||
+    handle.screwLength - board.tAct < 3 ||
+    handle.screwLength - board.tAct > handle.threadDepth
+  )
+    return undefined;
+  const overlay = (panel?: Panel) => {
+    if (!panel) return -gaps.between / 2;
+    if (['sideLeft', 'sideRight', 'bottom', 'top'].includes(panel.role)) return panel.t - gaps.outer;
+    return (panel.t - gaps.between) / 2;
+  };
+  const lower = input.boundaries.find((p) => {
+    const b = panelWorldBox(p.placement, p);
+    return Math.abs(b.max.y - y) < EPS && b.min.x <= bounds.min.x + EPS && b.max.x >= bounds.max.x - EPS;
+  });
+  const upper = input.boundaries.find((p) => {
+    const b = panelWorldBox(p.placement, p);
+    return Math.abs(b.min.y - (y + slot)) < EPS && b.min.x <= bounds.min.x + EPS && b.max.x >= bounds.max.x - EPS;
+  });
+  const x0 = bounds.min.x - overlay(hosts[0]),
+    x1 = bounds.max.x + overlay(hosts[1]);
+  const y0 = y - overlay(lower),
+    y1 = y + slot + overlay(upper);
+  const l = q(x1 - x0, precision, 'down'),
+    w = q(y1 - y0, precision, 'down');
+  if (l < handle.length + 8 || w < 46) return undefined;
+  const min = { x: (x0 + x1 - l) / 2, y: (y0 + y1 - w) / 2, z: bounds.max.z };
+  const key = drawer.left.replace(/:BL$/, ':FZ');
+  const panel = createPanel({ key, role: 'drawerFacade', boardId: board.id, l, w, t: board.tAct, min });
+  const handleCentre = { x: min.x + l / 2, y: min.y + w - 20, z: min.z + board.tAct };
+  const facadeSide = faceTowards(panel.placement.axes, '-z');
+  const facadeHoles: Hole[] = [];
+  const front = input.boxPanels.find((p) => p.role === 'drawerFront');
+  const jointHoles: Hole[] = [];
+  const hardware: HardwarePlacement[] = [];
+  const at = (itemId: string, x: number, py: number) =>
+    hardware.push({
+      itemId,
+      position: { x, y: py, z: min.z },
+      assembly: { action: 'drawerFacade', parts: [key, ...(front ? [front.key] : [drawer.left, drawer.right])] },
+    });
+  const faceHole = (x: number, py: number, dia: number, depth: Hole['depth'], purpose: string) =>
+    facadeHoles.push(drill(panel, facadeSide, { x, y: py, z: min.z }, { dia, depth, purpose }));
+  for (const sign of [-1, 1])
+    faceHole(handleCentre.x + (sign * handle.pitch) / 2, handleCentre.y, 4.5, 'through', 'handleBore');
+  at(handle.id, handleCentre.x, handleCentre.y);
+  if (drawer.metal) {
+    if (board.tAct < 14 || !catalog.item('blum-zsf39a2')) return undefined;
+    // Blum s. 7 / 11: osie od wewnętrznych ścian i dolnego punktu profilu prowadnicy; dolna min. 47,5 od brzegu.
+    const bottomAxis = drawer.runnerY - 33 + 47.5;
+    if (bottomAxis - min.y < 47.5 - EPS) return undefined;
+    for (const x of [bounds.min.x + drawer.leftSpacer + 15.5, bounds.max.x - drawer.rightSpacer - 15.5]) {
+      for (let i = 0; i < (drawer.metal.heightClass === 'M' ? 2 : 3); i++)
+        faceHole(x, bottomAxis + i * 32, 10, 12, 'blumInserta');
+      at('blum-zsf39a2', x, bottomAxis);
+    }
+  } else if (front) {
+    const b = panelWorldBox(front.placement, front);
+    if (handleCentre.y - 4 < b.max.y) return undefined;
+    const screw = [30, 25]
+      .map((n) => catalog.item(`klimas-kmh-4x${n}`))
+      .find((i) => i?.kind === 'fastener' && i.l - front.t >= 8 && front.t + panel.t - i.l >= 3);
+    if (screw?.kind !== 'fastener' || front.l < 84 || front.w < 50) return undefined;
+    for (const x of [b.min.x + 32, b.max.x - 32])
+      for (const py of [b.min.y + 18, b.max.y - 18]) {
+        const hole = drill(
+          front,
+          faceTowards(front.placement.axes, '-z'),
+          { x, y: py, z: b.min.z },
+          { dia: 4.5, depth: 'through', purpose: 'facadeFix', cb: { dia: 8 } },
+        );
+        if (!canDrill(front, hole, [...front.machining, ...jointHoles])) return undefined;
+        jointHoles.push(hole);
+        faceHole(x, py, 2, 2, 'facadePilot');
+        at(screw.id, x, py);
+      }
+  } else return undefined;
+  if (facadeHoles.some((h, i) => !canDrill(panel, h, facadeHoles.slice(0, i)))) return undefined;
+  return {
+    facade: {
+      key,
+      handleId: handle.id,
+      handleCentre,
+      length: handle.length,
+      width: handle.width,
+      projection: handle.projection,
+      pitch: handle.pitch,
+    },
+    panel: { ...panel, machining: facadeHoles },
+    hardware,
+    frontKey: front?.key,
+    jointHoles,
+  };
+}

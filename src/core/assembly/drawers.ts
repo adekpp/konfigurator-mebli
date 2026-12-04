@@ -2,6 +2,26 @@ import type { InteriorDrawer } from '@/core/engine/types';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { UnitSteps } from './steps';
 
+function attachFacade(plan: UnitSteps, d: InteriorDrawer, box: string[]) {
+  if (!d.facade) return false;
+  const { key } = d.facade;
+  plan.add('P2', {
+    key: 'drawerFacade',
+    token: d.id,
+    action: 'attach',
+    title: `Zamocuj front nakładany ${plan.labels[key]}`,
+    instruction:
+      (d.metal
+        ? 'Wywierć na tylnej stronie frontu gniazda INSERTA według karty z ogranicznikiem głębokości 12 mm. Zamontuj oba mocowania ZSF.39A2, zamknij dźwignie i wepnij front w stalowe boki.'
+        : 'Ustaw nakładany front na podkładkach szczelinowych i przytrzymaj ściskami. Od środka skrzynki przeprowadź cztery wkręty przez otwory czoła. Sprawdź głębokość na odpadzie, aby zachować zewnętrzne lico.') +
+      ' Przykręć uchwyt RAY od tyłu frontu, sprawdź osadzenie śrub M4. Po zamontowaniu szuflady sprawdź odstępy po wszystkich stronach i ruch uchwytu.',
+    add: [key],
+    context: box,
+    facts: plan.facts('drawerFacade', (f) => f.assembly.parts[0] === key),
+    tools: ['driver', 'drill', 'depthStop', 'tape'],
+  });
+  return true;
+}
 export function assembleDrawers(plan: UnitSteps, drawers: readonly InteriorDrawer[]) {
   for (const d of drawers) {
     if (d.metal) {
@@ -18,6 +38,7 @@ export function assembleDrawers(plan: UnitSteps, drawers: readonly InteriorDrawe
         tools: ['tape', 'driver'],
         warnings: ['verifyHardware'],
       });
+      if (attachFacade(plan, d, pre)) continue;
       plan.add('P2', {
         key: 'metalDrawerFront',
         token: d.id,
@@ -56,6 +77,7 @@ export function assembleDrawers(plan: UnitSteps, drawers: readonly InteriorDrawe
       tools: ['hammer', 'tape'],
       explode: '-y',
     });
+    attachFacade(plan, d, [...walls, d.bottom]);
   }
 }
 
@@ -123,7 +145,7 @@ export function installDrawers(plan: UnitSteps, drawers: readonly InteriorDrawer
       title: `Wsuń szufladę ${plan.labels[d.front]}`,
       instruction:
         'Wprowadź oba prowadniki równolegle do zatrzaśnięcia. Sprawdź pełny wysuw i zamknięcie. Po zawieszeniu drzwi sprawdź przejście szuflady przy odsuniętych skrzydłach.',
-      context: [d.left, d.right, d.front, d.back, d.bottom, ...d.spacers],
+      context: [d.left, d.right, d.front, d.back, d.bottom, ...d.spacers, ...(d.facade ? [d.facade.key] : [])],
       tools: ['level'],
     });
   }

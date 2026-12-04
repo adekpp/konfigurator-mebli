@@ -112,6 +112,11 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
       return ok({ ...project, units: project.units.filter((u) => u.id !== cmd.unitId) });
     }
 
+    case 'setUnitType':
+      return withUnit(project, cmd.unitId, (unit) =>
+        unit.type === cmd.unitType ? unit : { ...unit, type: cmd.unitType, code: nextUnitCode(project, cmd.unitType) },
+      );
+
     case 'setUnitDims':
       return withUnit(project, cmd.unitId, (unit) => ({
         ...unit,

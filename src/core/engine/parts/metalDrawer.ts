@@ -21,6 +21,7 @@ interface Input {
   spacerBoard: Board;
   sideHeight: number;
   runnerScrew: { d: number; l: number };
+  external: boolean;
 }
 const bounds = (x: number, y: number, z: number, w: number, h: number, d: number): Box3 => ({
   min: { x, y, z },
@@ -52,7 +53,7 @@ export function buildMetalDrawer(input: Input) {
   const sideY = y + (system.heightClass === 'M' ? 95.5 : 127.5) - sideHeight;
   const left = key('BL'),
     right = key('BP'),
-    front = key('CZ');
+    front = key(input.external ? 'FZ' : 'CZ');
   const bottom = createPanel({
     key: key('DN'),
     role: 'drawerBottom',
@@ -128,42 +129,44 @@ export function buildMetalDrawer(input: Input) {
       { key: `${side}/runner`, parent: side, role: 'runner', bounds: bounds(edgeX, y, z, 37.5, 33, nl) },
     );
   }
-  const frontX = x + (lw - supply.frontLength) / 2;
-  // Zespół czoła łączy boki z odcinkiem Z31L1036A poprzez dwa mocowania ZIF.71.
-  // Obwiednie uchwytu i mocowań są uproszczone do prezentacji. Wymiary cięcia pochodzą z katalogu.
-  const frontY = y + 3;
-  const lip = 37.5;
-  const bracketWidth = frontX - (x + lip);
-  profiles.push(
-    {
-      key: front,
-      parent: front,
-      role: 'front',
-      bounds: bounds(frontX, frontY, frontZ - 20, supply.frontLength, 97.9, 8),
-    },
-    {
-      key: `${front}/L`,
-      parent: front,
-      role: 'frontBracket',
-      bounds: bounds(x + lip, frontY, frontZ - 20, bracketWidth, 97.9, 8),
-    },
-    {
-      key: `${front}/P`,
-      parent: front,
-      role: 'frontBracket',
-      bounds: bounds(frontX + supply.frontLength, frontY, frontZ - 20, bracketWidth, 97.9, 8),
-    },
-    {
-      key: `${front}/handle`,
-      parent: front,
-      role: 'handle',
-      bounds: bounds(x + lw / 2 - 20, sideY + 24, frontZ - 12, 40, 28, 12),
-    },
-  );
+  if (!input.external) {
+    const frontX = x + (lw - supply.frontLength) / 2;
+    // Zespół czoła łączy boki z odcinkiem Z31L1036A poprzez dwa mocowania ZIF.71.
+    // Obwiednie uchwytu i mocowań są uproszczone do prezentacji. Wymiary cięcia pochodzą z katalogu.
+    const frontY = y + 3;
+    const lip = 37.5;
+    const bracketWidth = frontX - (x + lip);
+    profiles.push(
+      {
+        key: front,
+        parent: front,
+        role: 'front',
+        bounds: bounds(frontX, frontY, frontZ - 20, supply.frontLength, 97.9, 8),
+      },
+      {
+        key: `${front}/L`,
+        parent: front,
+        role: 'frontBracket',
+        bounds: bounds(x + lip, frontY, frontZ - 20, bracketWidth, 97.9, 8),
+      },
+      {
+        key: `${front}/P`,
+        parent: front,
+        role: 'frontBracket',
+        bounds: bounds(frontX + supply.frontLength, frontY, frontZ - 20, bracketWidth, 97.9, 8),
+      },
+      {
+        key: `${front}/handle`,
+        parent: front,
+        role: 'handle',
+        bounds: bounds(x + lw / 2 - 20, sideY + 24, frontZ - 12, 40, 28, 12),
+      },
+    );
+  }
   add(supply.sides, 'drawerBox', [left, right], { x, y: sideY, z });
   add(system.backBracket, 'drawerBox', [back.key, left, right], { x, y: sideY, z });
   add(system.assemblyFixings, 'drawerBox', [back.key, bottom.key], { x, y: sideY, z });
-  for (const item of [system.frontBrackets, system.handle])
+  for (const item of input.external ? [] : [system.frontBrackets, system.handle])
     add(item, 'drawerBottom', [front], { x: x + lw / 2, y: sideY, z: frontZ });
   add(box.runnerItemId, 'drawerRunner', [left, right, ...hosts.map((p) => p.key)], { x, y: runnerY, z });
   const drawer: InteriorDrawer = {
@@ -187,9 +190,9 @@ export function buildMetalDrawer(input: Input) {
     rightSpacer: layers[1] * spacerBoard.tAct,
     metal: { heightClass: system.heightClass, profiles, screwOffsets: supply.screwOffsets, runnerFront: frontZ },
   };
-  const linear: LinearPart[] = [
-    { key: front, itemId: system.frontProfile, length: supply.frontLength, stockLength: 1036 },
-  ];
+  const linear: LinearPart[] = input.external
+    ? []
+    : [{ key: front, itemId: system.frontProfile, length: supply.frontLength, stockLength: 1036 }];
   return {
     drawer,
     panels: [

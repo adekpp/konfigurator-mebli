@@ -122,6 +122,7 @@ export function buildSceneModel(
   const profiles: SceneBox[] = [];
   let parking: Readonly<Record<string, number>> = {};
   const glazing: SceneBox[] = [];
+  const moving = new Map<string, number>();
 
   for (const interior of result.interiors ?? []) {
     for (const a of interior.accessories ?? []) {
@@ -136,7 +137,54 @@ export function buildSceneModel(
           surfaces: metalSurfaces,
         });
     }
+    for (const leg of interior.legs ?? []) {
+      const { x, y, z } = leg.centre;
+      const piece = (suffix: string, cy: number, sx: number, sy: number, sz: number, cz = z) =>
+        profiles.push({
+          ...profile(`${leg.key}/${suffix}`, { x, y: cy, z: cz }, { x: sx, y: sy, z: sz }),
+          partKey: leg.key,
+        });
+      // Poziome paski odtwarzają koło w obwiedni nogi, również w wektorowej instrukcji 3D.
+      const round = (suffix: string, cy: number, d: number, h: number) => {
+        const pitch = d / 7;
+        for (let i = 0; i < 7; i++) {
+          const offset = (i - 3) * pitch;
+          piece(suffix + i, cy, 2 * Math.sqrt((d * d) / 4 - offset * offset), h, pitch, z + offset);
+        }
+      };
+      if (leg.section === 'round') {
+        round('rura', y + leg.height / 2, leg.shaftSize, leg.height - 4);
+        round('stopa', y + 1, leg.plateSize, 2);
+        round('plytka', y + leg.height - 1, leg.plateSize, 2);
+      } else {
+        piece('plytka', y + leg.height - 1.5, leg.plateSize, 3, leg.plateSize);
+        piece('trzon', y + leg.height - 46, leg.shaftSize, 86, leg.shaftSize);
+        piece('gwint', y + (leg.height - 90) / 2, 12, leg.height - 90, 12);
+        round('stopa', y + 2, leg.shaftSize, 4);
+      }
+    }
     for (const drawer of interior.drawers) {
+      const facade = drawer.facade;
+      if (facade) {
+        const { x, y, z } = facade.handleCentre;
+        const bar = (suffix: string, cx: number, cz: number, width: number, depth: number) =>
+          profiles.push({
+            ...profile(`${facade.key}/${suffix}`, { x: cx, y, z: cz }, { x: width, y: facade.width, z: depth }),
+            partKey: facade.key,
+          });
+        bar('uchwyt', x, z + facade.projection - 3, facade.length, 6);
+        for (const sign of [-1, 1])
+          bar(
+            `stopka${sign}`,
+            x + (sign * facade.pitch) / 2,
+            z + (facade.projection - 6) / 2,
+            12,
+            facade.projection - 6,
+          );
+        if (openAccessory === facade.key)
+          for (const key of [drawer.left, drawer.right, drawer.back, drawer.bottom, drawer.front, facade.key])
+            moving.set(key, drawer.nl);
+      }
       if (drawer.metal) {
         for (const p of drawer.metal.profiles) {
           const { min, max } = p.bounds;
@@ -278,6 +326,24 @@ export function buildSceneModel(
       : box;
     return panelSolids(panel, panelBox(panel, catalog, leafByPanel.get(panel.key)));
   });
+  if (bounds) {
+    for (const layout of result.interiors ?? []) {
+      for (const leg of layout.legs ?? [])
+        bounds = { ...bounds, min: { ...bounds.min, y: Math.min(bounds.min.y, leg.centre.y) } };
+      for (const drawer of layout.drawers)
+        if (drawer.facade)
+          bounds = {
+            ...bounds,
+            max: {
+              ...bounds.max,
+              z: Math.max(
+                bounds.max.z,
+                drawer.facade.handleCentre.z + drawer.facade.projection + (moving.get(drawer.facade.key) ?? 0),
+              ),
+            },
+          };
+    }
+  }
   // Symbol łba na licu płyty. Przekrój symbolu służy wyłącznie czytelności podglądu.
   const fittings = moduleConnections(result.panels, result.hardware ?? []).flatMap(({ from, to }, i) =>
     [from, to].map(({ key, at, direction }) => {
@@ -289,6 +355,8 @@ export function buildSceneModel(
     }),
   );
   const park = (box: SceneBox) => {
+    const dz = moving.get(box.partKey);
+    if (dz && !box.id.endsWith('/runner')) return { ...box, centre: { ...box.centre, z: box.centre.z + dz } };
     const dx = box.leafId && parking[box.leafId];
     return dx ? { ...box, centre: { ...box.centre, x: box.centre.x + dx } } : box;
   };
