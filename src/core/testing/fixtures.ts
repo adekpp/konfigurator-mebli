@@ -4,7 +4,7 @@
  */
 import type { CuttingServiceProfile } from '@/core/model/cuttingService';
 import { createProject } from '@/core/model/factory';
-import type { Materials, Project } from '@/core/model/schema';
+import { type Materials, type Project, SCHEMA_VERSION } from '@/core/model/schema';
 
 export const TEST_CUTTING_SERVICE: CuttingServiceProfile = {
   name: 'Profil testowy',
@@ -39,7 +39,7 @@ export function emptyProject(): Project {
  */
 export function r1aLikeProject(): Project {
   return {
-    schemaVersion: 1,
+    schemaVersion: SCHEMA_VERSION,
     id: 'p-r1a',
     name: 'Szafa przesuwna R1a',
     catalogVersion: 'test',
