@@ -14,6 +14,9 @@ function attachFacade(plan: UnitSteps, d: InteriorDrawer, box: string[]) {
       (d.metal
         ? 'Wywierć na tylnej stronie frontu gniazda INSERTA według karty z ogranicznikiem głębokości 12 mm. Zamontuj oba mocowania ZSF.39A2, zamknij dźwignie i wepnij front w stalowe boki.'
         : 'Ustaw nakładany front na podkładkach szczelinowych i przytrzymaj ściskami. Od środka skrzynki przeprowadź cztery wkręty przez otwory czoła. Sprawdź głębokość na odpadzie, aby zachować zewnętrzne lico.') +
+      (d.facade.stabilizers.length
+        ? ' Dopasuj stabilizacje Z96.10E1 do gniazd EXPANDO w dolnej części frontu. Przyłóż płytki od spodu dna i przykręć przez ich otwory, dobierając wkręty z zestawu mocowań do płyty 16 mm.'
+        : '') +
       ' Przykręć uchwyt RAY od tyłu frontu, sprawdź osadzenie śrub M4. Po zamontowaniu szuflady sprawdź odstępy po wszystkich stronach i ruch uchwytu.',
     add: [key],
     context: box,

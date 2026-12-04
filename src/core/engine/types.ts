@@ -185,6 +185,7 @@ export interface InteriorDrawer {
     readonly width: number;
     readonly projection: number;
     readonly pitch: number;
+    readonly stabilizers: readonly Vec3[];
   };
   readonly runnerHeight: number;
   readonly runnerY: number;

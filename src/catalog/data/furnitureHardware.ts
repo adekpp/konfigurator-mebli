@@ -76,6 +76,21 @@ export const furnitureHardware = [
       },
     ],
   },
+  {
+    id: 'blum-z9610e1',
+    kind: 'drawerComponent',
+    unit: 'szt',
+    maker: 'Blum',
+    verified: true,
+    manufacturerCode: 'Z96.10E1',
+    name: 'Stabilizacja frontu i dna TANDEMBOX EXPANDO',
+    sources: [
+      {
+        url: 'https://d2.blum.com/services/BEC003/cme108331_ep_dok_bau_%24spl-pl_%24aof_%24v1.pdf',
+        note: 'S. 45, liczba zależna od szerokości korpusu i wysokości frontu. Gniazda w froncie w rozstawie 32 mm.',
+      },
+    ],
+  },
   ...[16, 25, 30].map((l) => ({
     id: `klimas-kmh-4x${l}`,
     name: `Wkręt do płyty Ø4 × ${l} mm, łeb stożkowy PZ`,

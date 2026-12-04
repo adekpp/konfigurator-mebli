@@ -94,6 +94,7 @@ export function buildDrawerInserts(input: DrawersInput) {
       report('unknownSystem');
       continue;
     }
+    const metalMin = system.metal ? (external ? system.metal.externalMinSlot : system.metal.minSlot) : 0;
     const wood = catalog.board(system.metal?.boardId ?? unit.materials.drawerBox ?? unit.materials.carcass);
     const hdf = system.metal ? wood : catalog.board(unit.materials.back);
     const spacerBoard = catalog.board(unit.materials.carcass);
@@ -172,14 +173,14 @@ export function buildDrawerInserts(input: DrawersInput) {
           system.metal && ['depth', 'precision', 'length', 'height'].includes(supply.reason)
             ? `metal${supply.reason[0]?.toUpperCase()}${supply.reason.slice(1)}`
             : supply.reason,
-          { index: boxes.length + 1, ...(system.metal && { minimum: system.metal.minSlot }) },
+          { index: boxes.length + 1, ...(system.metal && { minimum: metalMin }) },
         );
         break;
       }
       const z = max.z - supply.nl;
       const bottom = y + bottomGap;
       const wall = bottom + (system.metal ? 0 : hdf.tAct);
-      const wallTop = wall + (system.metal ? system.metal.minSlot : supply.sideHeight);
+      const wallTop = wall + (system.metal ? metalMin : supply.sideHeight);
       const lhs = sideSupport(hosts, min.x, true, wall, wallTop, z, max.z);
       const rhs = sideSupport(hosts, max.x, false, wall, wallTop, z, max.z);
       if (!lhs || !rhs) {

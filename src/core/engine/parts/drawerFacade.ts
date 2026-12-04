@@ -1,6 +1,6 @@
 import type { Board, Catalog } from '@/core/catalog/types';
 import { faceTowards, panelWorldBox } from '@/core/geometry/panelFrame';
-import type { Box3 } from '@/core/geometry/vec';
+import type { Box3, Vec3 } from '@/core/geometry/vec';
 import type { Precision } from '@/core/model/cuttingService';
 import { q } from '@/core/numeric/round';
 import { EPS } from '@/core/numeric/tolerance';
@@ -59,6 +59,7 @@ export function buildDrawerFacade(input: Input) {
   const handleCentre = { x: min.x + l / 2, y: min.y + w - 20, z: min.z + board.tAct };
   const facadeSide = faceTowards(panel.placement.axes, '-z');
   const facadeHoles: Hole[] = [];
+  const stabilizers: Vec3[] = [];
   const front = input.boxPanels.find((p) => p.role === 'drawerFront');
   const jointHoles: Hole[] = [];
   const hardware: HardwarePlacement[] = [];
@@ -82,6 +83,20 @@ export function buildDrawerFacade(input: Input) {
       for (let i = 0; i < (drawer.metal.heightClass === 'M' ? 2 : 3); i++)
         faceHole(x, bottomAxis + i * 32, 10, 12, 'blumInserta');
       at('blum-zsf39a2', x, bottomAxis);
+    }
+    // Blum s. 45. KB to światło prowadnic z grubością obu ścian nośnych.
+    const kb = bounds.max.x - bounds.min.x - drawer.leftSpacer - drawer.rightSpacer + hosts[0].t + hosts[1].t;
+    const count = w < 300 ? (kb > 900 ? 1 : 0) : kb > 900 ? 3 : kb >= 450 ? 2 : 1;
+    if (count && !catalog.item('blum-z9610e1')) return undefined;
+    const left = bounds.min.x + drawer.leftSpacer + 15.5;
+    const right = bounds.max.x - drawer.rightSpacer - 15.5;
+    for (let i = 1; i <= count; i++) {
+      const x = left + (i * (right - left)) / (count + 1);
+      const py = bottomAxis - 39.5;
+      if (x - 16 - left < 105 - EPS || right - x - 16 < 105 - EPS) return undefined;
+      for (const pin of [x - 16, x + 16]) faceHole(pin, py, 10, 10, 'blumExpando');
+      at('blum-z9610e1', x, py);
+      stabilizers.push({ x, y: py, z: min.z });
     }
   } else if (front) {
     const b = panelWorldBox(front.placement, front);
@@ -114,6 +129,7 @@ export function buildDrawerFacade(input: Input) {
       width: handle.width,
       projection: handle.projection,
       pitch: handle.pitch,
+      stabilizers,
     },
     panel: { ...panel, machining: facadeHoles },
     hardware,

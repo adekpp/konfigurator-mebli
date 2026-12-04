@@ -17,7 +17,8 @@ describe('Regał, komoda i szafka RTV', () => {
     expect(layout?.drawers.map((dd) => dd.nl)).toEqual([400, 400, 400, 400]);
     const fronts = d.panels.filter((p) => p.role === 'drawerFacade');
     expect(fronts.map((p) => p.l)).toEqual([996, 996, 996, 996]);
-    expect(fronts.map((p) => p.machining.length)).toEqual([8, 8, 8, 8]);
+    expect(fronts.map((p) => p.machining.length)).toEqual([10, 10, 10, 10]);
+    expect(d.hardware.filter((f) => f.itemId === 'blum-z9610e1')).toHaveLength(4);
     expect(layout?.legs).toHaveLength(6);
     expect(d.hardware.filter((f) => f.itemId === 'blum-zsf39a2')).toHaveLength(8);
     expect(d.linear.filter((f) => f.itemId === 'blum-z31l1036a')).toHaveLength(0);

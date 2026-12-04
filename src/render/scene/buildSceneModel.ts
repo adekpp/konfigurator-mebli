@@ -167,6 +167,11 @@ export function buildSceneModel(
       const facade = drawer.facade;
       if (facade) {
         const { x, y, z } = facade.handleCentre;
+        for (const [index, s] of facade.stabilizers.entries())
+          profiles.push({
+            ...profile(`${facade.key}/expando:${index}`, { x: s.x, y: s.y - 2, z: s.z - 18 }, { x: 48, y: 4, z: 36 }),
+            partKey: facade.key,
+          });
         const bar = (suffix: string, cx: number, cz: number, width: number, depth: number) =>
           profiles.push({
             ...profile(`${facade.key}/${suffix}`, { x: cx, y, z: cz }, { x: width, y: facade.width, z: depth }),

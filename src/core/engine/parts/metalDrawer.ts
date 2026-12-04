@@ -54,6 +54,8 @@ export function buildMetalDrawer(input: Input) {
   const left = key('BL'),
     right = key('BP'),
     front = key(input.external ? 'FZ' : 'CZ');
+  const bottomY = input.external ? y + 9 : sideY;
+  const backZ = input.external ? frontZ - box.bottomDepth - wood.tAct : z;
   const bottom = createPanel({
     key: key('DN'),
     role: 'drawerBottom',
@@ -61,7 +63,7 @@ export function buildMetalDrawer(input: Input) {
     l: box.bottomDepth,
     w: box.bottomWidth,
     t: wood.tAct,
-    min: { x: x + 37.5, y: sideY, z: z + wood.tAct },
+    min: { x: x + 37.5, y: bottomY, z: backZ + wood.tAct },
   });
   const back = createPanel({
     key: key('TY'),
@@ -70,7 +72,7 @@ export function buildMetalDrawer(input: Input) {
     l: box.endWidth,
     w: system.backHeight,
     t: wood.tAct,
-    min: { x: x + (lw - box.endWidth) / 2, y: sideY, z },
+    min: { x: x + (lw - box.endWidth) / 2, y: bottomY, z: backZ },
   });
   type Geometry = NonNullable<InteriorDrawer['metal']>['profiles'][number];
   const profiles: Geometry[] = [];
@@ -115,7 +117,9 @@ export function buildMetalDrawer(input: Input) {
     }
     const backEdge = i === 0 ? x + (lw - box.endWidth) / 2 + 9 : x + (lw + box.endWidth) / 2 - 9;
     for (const down of system.heightClass === 'M' ? [20, 52] : [22, 54, 86]) {
-      backHoles.push(mark(back, '-z', { x: backEdge, y: sideY + system.backHeight - down, z }, 'blumBackMark'));
+      backHoles.push(
+        mark(back, '-z', { x: backEdge, y: bottomY + system.backHeight - down, z: backZ }, 'blumBackMark'),
+      );
     }
     // Rysunek przekrojowy podaje 37,5 mm na okucia po każdej stronie dna. Modele profili są obwiedniami poglądowymi.
     const edgeX = i === 0 ? x : x + lw - 37.5;

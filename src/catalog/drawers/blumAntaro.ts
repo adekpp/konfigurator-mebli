@@ -11,7 +11,7 @@ export const deriveBlumAntaro: DeriveDrawerSystem = (input, system) => {
   if (Math.abs(sideThickness - 16) > EPS || Math.abs(bottomThickness - 16) > EPS)
     return { ok: false, reason: 'metalMaterials' };
   const external = input.placement === 'external';
-  const minSlot = external ? (system.metal.heightClass === 'M' ? 98.5 : 130.5) : system.metal.minSlot;
+  const minSlot = external ? system.metal.externalMinSlot : system.metal.minSlot;
   if (height + EPS < minSlot) return { ok: false, reason: 'height' };
   const variants = system.variants.filter((v) => nl === 'auto' || v.nl === nl);
   if (!variants.length) return { ok: false, reason: 'length' };

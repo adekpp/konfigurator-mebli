@@ -103,6 +103,7 @@ const PURPOSE_NAMES: Readonly<Record<string, string>> = {
   facadeFix: 'Wkręt łączący czoło skrzynki z frontem nakładanym',
   facadePilot: 'Punkt pod wkręt frontu nakładanego',
   blumInserta: 'Gniazdo mocowania frontu Blum INSERTA',
+  blumExpando: 'Gniazdo EXPANDO stabilizacji frontu i dna Blum',
   confirmat: 'Konfirmat',
   shelfPin: 'Podpórka półki',
   moduleConnector: 'Śruba łącząca korpusy',
