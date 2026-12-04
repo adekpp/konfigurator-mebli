@@ -1,4 +1,4 @@
-import type { SlidingDeriveResult } from '@/core/catalog/types';
+﻿import type { SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
 import type { Vec3 } from '@/core/geometry/vec';
@@ -26,6 +26,8 @@ export interface Panel extends PanelSize {
   readonly key: PartKey;
   readonly role: PanelRole;
   readonly boardId: string;
+  /** Nadpisanie kierunku rozkroju/dekoru niezależne od fizycznego materiału. */
+  readonly grain?: boolean;
   readonly placement: PanelPlacement;
   readonly edges: Readonly<Partial<Record<PanelEdge, string>>>;
   readonly machining: readonly Hole[];

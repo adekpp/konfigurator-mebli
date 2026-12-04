@@ -15,10 +15,12 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 - GitHub Project: https://github.com/users/adekpp/projects/1 („Konfigurator mebli”, pola Status i Priority)
 - Kamienie milowe: M0–M9 (opis rezultatu w każdym milestonie; szczegóły w `docs/plan-wdrozenia.md`)
 - Epiki: #1 (M0) … #10 (M9); zadania są ich natywnymi sub-issues
-- Ukończone: **M0 Fundament** (epik #1) i **M1 Szafa przesuwna — silnik i podgląd** (epik #2).
-- Następny milestone: **M2 Edytor wnętrza i drzwi** (epik #3). Start po przeglądzie M1 przez użytkownika.
-- M1 do przeglądu: `pnpm dev`, presety R1a/R1b, edycja wymiarów i drzwi, podgląd 2D/3D oraz lista formatek CSV/XLSX.
-- Weryfikacja danych przed produkcją pozostaje w zgłoszeniach #43, #44, #56, #57 i #58. Aplikacja oznacza użyte
+- Ukończone są **M0 Fundament** (epik #1), **M1 Szafa przesuwna — silnik i podgląd** (epik #2) oraz
+  **M2 Edytor wnętrza i drzwi** (epik #3).
+- Następny jest **M3 Dokumentacja produkcyjna** (epik #4). Start po przeglądzie M2 przez użytkownika.
+- Do przeglądu M2 uruchom `pnpm dev` i wybierz „Pusta szafa” lub R1a/R1b. Sprawdź edycję wnętrza i drzwi,
+  materiały, przybliżanie i naprawę ostrzeżeń oraz zapis i ponowne otwarcie projektu z JSON lub linku.
+- Weryfikacja danych przed produkcją pozostaje w zgłoszeniach #43, #44, #56, #57, #58 i #76. Aplikacja oznacza użyte
   pozycje niezweryfikowane w diagnostyce.
 
 ## Konwencje

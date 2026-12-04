@@ -45,6 +45,12 @@ export const BoardSchema = z.strictObject({
   sheet: z.strictObject({ l: mm, w: mm }),
   /** Czy kierunek słojów ma znaczenie (dekor drewnopodobny). */
   grain: z.boolean(),
+  /** Kod i przybliżony kolor dekoru do wyboru materiału oraz podglądu. */
+  decorCode: z.string().min(1).max(40).exactOptional(),
+  previewColor: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .exactOptional(),
   /** Czy obydwa lica mają równoważne wykończenie i można zamienić strony przy oklejaniu. */
   interchangeableFaces: z.boolean().exactOptional(),
   /** Masa powierzchniowa (kg/m²): waga frontów, skrzydeł i mebla. */
@@ -57,6 +63,7 @@ export type Board = z.infer<typeof BoardSchema>;
 export const EdgeBandSchema = z.strictObject({
   ...metaShape,
   material: z.enum(['abs', 'pvc', 'pp', 'melamine']),
+  decorCode: z.string().min(1).max(40).exactOptional(),
   decor: z.string().min(1).max(100),
   /** Szerokość taśmy (mm). */
   w: mm,

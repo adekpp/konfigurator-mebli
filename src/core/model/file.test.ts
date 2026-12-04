@@ -61,6 +61,16 @@ describe('koperta pliku projektu', () => {
 });
 
 describe('łańcuch migracji', () => {
+  it('zachowuje akceptacje z v2 i domyślną orientację materiału formatki', () => {
+    const current = { ...r1aLikeProject(), acceptedDiagnostics: ['[test]'] };
+    const file = {
+      ...encodeProjectFile(current, '0.0.0'),
+      schemaVersion: 2,
+      project: { ...current, schemaVersion: 2 },
+    };
+    expect(decodeProjectFile(file)).toStrictEqual({ ok: true, project: current, migratedFrom: 2 });
+  });
+
   it('otwiera plik v1 bez wpisów akceptacji po migracji do bieżącego schematu', () => {
     const current = r1aLikeProject();
     const file = {

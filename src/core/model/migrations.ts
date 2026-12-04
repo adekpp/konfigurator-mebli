@@ -16,6 +16,8 @@ export type MigrationRegistry = Readonly<Record<number, Migration>>;
 export const MIGRATIONS: MigrationRegistry = {
   // Starszy projekt nie miał zaakceptowanych diagnostyk. Pole jest opcjonalne.
   1: (raw) => ({ ...raw, schemaVersion: 2 }),
+  // Brak nadpisania słojów oznacza dziedziczenie orientacji z katalogu.
+  2: (raw) => ({ ...raw, schemaVersion: 3 }),
 };
 
 export type MigrateResult =

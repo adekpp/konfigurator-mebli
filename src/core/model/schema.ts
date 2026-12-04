@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Model projektu v1 (ADR 0002): wyłącznie wybory użytkownika, bez wartości wyliczanych (formatek, okuć, cen).
  * Schematy zod są źródłem prawdy dla typów, pliku zapisu, linku udostępniania i komend edycji.
  *
@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { CuttingServiceProfileSchema } from './cuttingService';
 import { IdSchema, numericIdValue } from './ids';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const DiagnosticFingerprintSchema = z.string().min(1);
 
@@ -294,9 +294,11 @@ export type Front = z.infer<typeof FrontSchema>;
 
 export const PanelEdgeSchema = z.enum(['D1', 'D2', 'S1', 'S2']);
 
-/** Nadpisanie formatki: płyta i obrzeża krawędzi (`null` = bez obrzeża). */
+/** Nadpisanie formatki: płyta, kierunek słojów i obrzeża krawędzi (`null` = bez obrzeża). */
 export const PartOverrideSchema = z.strictObject({
   boardId: CatalogIdSchema.exactOptional(),
+  /** Czy długość formatki musi przebiegać wzdłuż arkusza. Brak = zgodnie z płytą. */
+  grain: z.boolean().exactOptional(),
   edges: z
     .strictObject({
       D1: CatalogIdSchema.nullable().exactOptional(),

@@ -1,4 +1,4 @@
-import type { Catalog } from '@/core/catalog/types';
+﻿import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult, Panel, PartKey } from '@/core/engine/types';
 import { type Axis6, IDENTITY_AXES } from '@/core/geometry/axis6';
 import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
@@ -11,6 +11,8 @@ export interface SceneBox {
   readonly partKey: PartKey;
   readonly leafId?: string;
   readonly centre: Vec3;
+  /** Przybliżony odcień dekoru na licach formatki. */
+  readonly faceColor?: string;
   readonly size: Vec3;
   readonly axes: Axis6;
   /** Kolejność ścian BoxGeometry: +x, −x, +y, −y, +z, −z w lokalnej ramie formatki. */
@@ -42,10 +44,12 @@ const metalSurfaces = ['metal', 'metal', 'metal', 'metal', 'metal', 'metal'] as 
 
 function panelBox(panel: Panel, catalog?: SceneCatalog, leafId?: string): SceneBox {
   const { key, l, w, t, placement, edges, boardId } = panel;
-  const laminate = panel.role === 'back' ? 'back' : catalog?.board(boardId)?.grain ? 'wood' : 'laminate';
+  const board = catalog?.board(boardId);
+  const laminate = panel.role === 'back' ? 'back' : board?.grain ? 'wood' : 'laminate';
   return {
     id: key,
     partKey: key,
+    ...(board?.previewColor === undefined ? {} : { faceColor: board.previewColor }),
     ...(leafId === undefined ? {} : { leafId }),
     centre: toWorld(placement, { x: l / 2, y: w / 2, z: t / 2 }),
     size: { x: l, y: w, z: t },

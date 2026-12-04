@@ -1,4 +1,4 @@
-import {
+﻿import {
   BoxGeometry,
   EdgesGeometry,
   Group,
@@ -57,7 +57,7 @@ export class FurnitureBuilder {
     depthWrite: false,
     toneMapped: false,
   });
-  private readonly materials = new Map<Surface, MeshStandardMaterial>();
+  private readonly materials = new Map<string, MeshStandardMaterial>();
   private readonly entries = new Map<string, MeshEntry>();
   private readonly byLeaf = new Map<string, MeshEntry[]>();
   private readonly matrix = new Matrix4();
@@ -139,7 +139,7 @@ export class FurnitureBuilder {
     ) {
       this.place(entry.mesh, box);
     }
-    if (old.surfaces.some((surface, index) => box.surfaces[index] !== surface)) {
+    if (old.faceColor !== box.faceColor || old.surfaces.some((surface, index) => box.surfaces[index] !== surface)) {
       entry.mesh.material = this.materialsFor(box);
     }
     if (old.partKey !== box.partKey || old.leafId !== box.leafId) {
@@ -171,11 +171,15 @@ export class FurnitureBuilder {
   }
 
   private materialsFor(box: SceneBox): MeshStandardMaterial[] {
-    return box.surfaces.map((surface) => {
-      const existing = this.materials.get(surface);
+    return box.surfaces.map((surface, index) => {
+      const color = index >= 4 ? box.faceColor : undefined;
+      const key = color === undefined ? surface : `${surface}:${color}`;
+      const existing = this.materials.get(key);
       if (existing) return existing;
-      const material = new MeshStandardMaterial(palette[surface]);
-      this.materials.set(surface, material);
+      const material = new MeshStandardMaterial(
+        color === undefined ? palette[surface] : { ...palette[surface], color },
+      );
+      this.materials.set(key, material);
       return material;
     });
   }
