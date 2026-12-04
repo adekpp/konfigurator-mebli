@@ -5,11 +5,12 @@ import { formatMm } from '@/i18n/pl';
 interface PanelDrawingProps {
   readonly panels: readonly Panel[];
   readonly selectedKey: PartKey | null;
+  readonly highlightedParts?: ReadonlySet<PartKey>;
   readonly onSelect: (key: PartKey) => void;
   readonly partLabel: (key: PartKey) => string;
 }
 
-export function PanelDrawing({ panels, selectedKey, onSelect, partLabel }: PanelDrawingProps) {
+export function PanelDrawing({ panels, selectedKey, highlightedParts, onSelect, partLabel }: PanelDrawingProps) {
   const selectId = useId();
   const panel = panels.find(({ key }) => key === selectedKey) ?? panels[0];
   if (!panel) {
@@ -17,6 +18,7 @@ export function PanelDrawing({ panels, selectedKey, onSelect, partLabel }: Panel
   }
   const { l, w, t } = panel;
   const margin = Math.max(l, w) * 0.06;
+  const highlighted = highlightedParts?.has(panel.key) ?? false;
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label="Widok formatki">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
@@ -51,8 +53,9 @@ export function PanelDrawing({ panels, selectedKey, onSelect, partLabel }: Panel
             y={0}
             width={l}
             height={w}
-            className="fill-secondary stroke-foreground/80"
-            strokeWidth={2}
+            className="fill-secondary stroke-foreground/80 data-[highlighted=true]:stroke-[#9a5522]"
+            data-highlighted={highlighted}
+            strokeWidth={highlighted ? 4 : 2}
             vectorEffect="non-scaling-stroke"
           />
         </svg>

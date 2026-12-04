@@ -105,6 +105,7 @@ function Editor({ store }: { store: AppStore }) {
           dispatchMany={dispatchMany}
           highlightedNodes={highlight.nodes}
           highlightedParts={highlight.parts}
+          highlightedAreas={highlight.areas}
           focus={focus?.focus}
           onClearFocus={() => setShown(null)}
         />

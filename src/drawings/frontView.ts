@@ -37,7 +37,11 @@ function dimension(axis: 'x' | 'y', from: Point2, to: Point2, at: number): Dimen
 }
 
 /** Rzut ortogonalny gotowych formatek i światła komórek na płaszczyznę XY. */
-export function buildFrontView(input: FrontDrawingInput, showDoors: boolean): Drawing | undefined {
+export function buildFrontView(
+  input: FrontDrawingInput,
+  showDoors: boolean,
+  highlightedAreas: readonly Bounds2[] = [],
+): Drawing | undefined {
   const { panels, nodes, rails, doors = [] } = input;
   const carcass = panels.filter(({ role }) => STRUCTURE.has(role)).map((p) => rectangle(panelWorldBox(p.placement, p)));
   if (!carcass.length) return undefined;
@@ -112,6 +116,7 @@ export function buildFrontView(input: FrontDrawingInput, showDoors: boolean): Dr
       { name: 'STRUCTURE', style: 'structure', entities: carcass },
       { name: 'DOORS_REAR', style: 'rearDoor', entities: rearLeaves },
       { name: 'DOORS_FRONT', style: 'door', entities: frontLeaves },
+      { name: 'DIAGNOSTICS', style: 'highlight', entities: highlightedAreas.map(rectangle) },
       { name: 'DIMENSIONS', style: 'dimension', entities: dimensions },
     ],
   };

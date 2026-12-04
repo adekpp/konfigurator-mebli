@@ -31,14 +31,15 @@ export function diagnosticTargets(design: BuildResult, diagnostic: Diagnostic | 
   const requestedNodes = new Set(diagnostic?.targets.nodes);
   const parts = new Set<PartKey>(requestedParts);
   const nodes = new Set<string>();
-  const boxes: Box3[] = [];
+  const nodeBoxes: Box3[] = [];
+  const dividerBoxes: Box3[] = [];
   let tierId: string | undefined;
   let focusedSelection: EditorSelection | null = null;
   for (const layout of design.interiors) {
     for (const node of layout.nodes) {
       if (requestedNodes.has(node.id)) {
         tierId ??= layout.tierId;
-        boxes.push(node.bounds);
+        nodeBoxes.push(node.bounds);
         focusedSelection ??= { kind: 'cell', id: node.id };
       }
       if (requestedNodes.has(node.id) || (node.parentId && nodes.has(node.parentId))) nodes.add(node.id);
@@ -46,7 +47,7 @@ export function diagnosticTargets(design: BuildResult, diagnostic: Diagnostic | 
     for (const divider of layout.dividers) {
       if (divider.partKey && parts.has(divider.partKey)) {
         tierId ??= layout.tierId;
-        boxes.push(divider.bounds);
+        dividerBoxes.push(divider.bounds);
         focusedSelection = { kind: 'divider', id: divider.id };
       }
       if (divider.partKey && nodes.has(divider.nodeId)) parts.add(divider.partKey);
@@ -55,21 +56,23 @@ export function diagnosticTargets(design: BuildResult, diagnostic: Diagnostic | 
       if (nodes.has(rail.cellId)) parts.add(rail.key);
     }
   }
-  const interiorBounds = unionBoxes(boxes);
+  const interiorBounds = unionBoxes([...nodeBoxes, ...dividerBoxes]);
   for (const front of design.sliding) {
     if (!requestedNodes.has(front.frontId)) continue;
     for (const leaf of front.leaves) if (leaf.fillingKey) parts.add(leaf.fillingKey);
   }
   const panels = design.panels.filter(({ key }) => parts.has(key) || requestedNodes.has(key.split('/')[0] ?? ''));
   for (const panel of panels) parts.add(panel.key);
+  const areas = [...nodeBoxes, ...panels.map((panel) => panelWorldBox(panel.placement, panel))];
   const firstKey = requestedParts.find((key) => design.panels.some((panel) => key === panel.key)) ?? panels[0]?.key;
   const mode: ViewModeKey = tierId ? 'interior' : 'view3d';
   return {
     parts,
     nodes,
+    areas,
     tierId,
     mode,
     selection: focusedSelection ?? (firstKey ? selectPart(design, firstKey) : null),
-    bounds: interiorBounds ?? unionBoxes(panels.map((panel) => panelWorldBox(panel.placement, panel))),
+    bounds: interiorBounds ?? unionBoxes(areas),
   };
 }

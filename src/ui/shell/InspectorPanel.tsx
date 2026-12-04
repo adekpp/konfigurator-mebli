@@ -7,6 +7,7 @@ import { countOf, editRefusalMessage, pl, type StepKey } from '@/i18n/pl';
 import { type PresetKey, presets } from '@/state/presets';
 import { DiagnosticsPanel } from '@/ui/diagnostics/DiagnosticsPanel';
 import { SelectedElement } from '@/ui/diagnostics/SelectedElement';
+import { diagnosticTargets } from '@/ui/diagnosticTargets';
 import { CutListExport } from '@/ui/exports/CutListExport';
 import { CuttingServiceForm } from '@/ui/forms/CuttingServiceForm';
 import { DimensionsForm } from '@/ui/forms/DimensionsForm';
@@ -110,6 +111,7 @@ export function InspectorPanel({
           <DiagnosticsPanel
             project={project}
             diagnostics={design.diagnostics}
+            canShow={(issue) => Boolean(diagnosticTargets(design, issue).bounds)}
             onHighlight={onHighlightDiagnostic}
             onShow={onShowDiagnostic}
             dispatchMany={dispatchMany}

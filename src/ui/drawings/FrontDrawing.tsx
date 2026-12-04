@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { buildFrontView, type FrontDrawingInput } from '@/drawings/frontView';
+import type { Bounds2 } from '@/drawings/ir';
 import { toSvgString } from '@/drawings/svg';
 import { pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
@@ -7,15 +8,16 @@ import './front-drawing.css';
 
 interface FrontDrawingProps {
   readonly input: FrontDrawingInput;
+  readonly highlightedAreas?: readonly Bounds2[];
   readonly initialShowDoors?: boolean;
 }
 
-export function FrontDrawing({ input, initialShowDoors = true }: FrontDrawingProps) {
+export function FrontDrawing({ input, highlightedAreas, initialShowDoors = true }: FrontDrawingProps) {
   const [showDoors, setShowDoors] = useState(initialShowDoors);
   const markup = useMemo(() => {
-    const drawing = buildFrontView(input, showDoors);
+    const drawing = buildFrontView(input, showDoors, highlightedAreas);
     return drawing ? toSvgString(drawing) : null;
-  }, [input, showDoors]);
+  }, [input, showDoors, highlightedAreas]);
 
   if (!markup) {
     return <p className="m-auto max-w-sm p-6 text-center text-muted-foreground text-sm">{pl.drawing.unavailable}</p>;

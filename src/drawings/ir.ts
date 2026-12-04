@@ -26,7 +26,7 @@ export type DrawingEntity =
 
 export interface DrawingLayer {
   readonly name: string;
-  readonly style: 'back' | 'structure' | 'interior' | 'fitting' | 'door' | 'rearDoor' | 'dimension';
+  readonly style: 'back' | 'structure' | 'interior' | 'fitting' | 'door' | 'rearDoor' | 'highlight' | 'dimension';
   readonly entities: readonly DrawingEntity[];
 }
 
