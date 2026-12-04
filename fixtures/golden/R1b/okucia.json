@@ -1,0 +1,203 @@
+{
+  "hardware": [
+    {
+      "itemId": "gemini-18-zestaw",
+      "name": "Sevroll Gemini 18 — zestaw okuć jednego skrzydła",
+      "verified": false,
+      "unit": "kpl",
+      "qty": 3,
+      "purchaseQty": 3
+    },
+    {
+      "itemId": "gwozdz-1.2x16",
+      "name": "Gwóźdź 1,2×16 (do pleców HDF)",
+      "verified": false,
+      "unit": "szt",
+      "qty": 167,
+      "purchaseQty": 167
+    },
+    {
+      "itemId": "katownik-meblowy",
+      "name": "Kątownik do mocowania mebla do ściany",
+      "verified": false,
+      "unit": "szt",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "podporka-polki-d5",
+      "name": "Podpórka półki Ø5, stalowa",
+      "verified": true,
+      "unit": "szt",
+      "qty": 16,
+      "purchaseQty": 16
+    },
+    {
+      "itemId": "wkret-3.5x16",
+      "name": "Wkręt do drewna 3,5×16",
+      "verified": true,
+      "unit": "szt",
+      "qty": 20,
+      "purchaseQty": 20
+    },
+    {
+      "itemId": "wkret-konfirmat-7x50",
+      "name": "Wkręt meblowy konfirmat 7×50",
+      "verified": true,
+      "unit": "szt",
+      "qty": 56,
+      "purchaseQty": 56
+    },
+    {
+      "itemId": "wspornik-drazka-koncowy-30x15",
+      "name": "Wspornik końcowy drążka owalnego 30×15 (do boku lub przegrody)",
+      "verified": true,
+      "unit": "szt",
+      "qty": 6,
+      "purchaseQty": 6
+    },
+    {
+      "itemId": "zaslepka-konfirmatu-biala",
+      "name": "Zaślepka łba konfirmatu, biała",
+      "verified": false,
+      "unit": "szt",
+      "qty": 48,
+      "purchaseQty": 48
+    }
+  ],
+  "linear": [
+    {
+      "itemId": "gemini-18-tor-dolny",
+      "name": "Sevroll Gemini 18 — tor dolny",
+      "verified": true,
+      "unit": "szt",
+      "totalLengthMm": 2364,
+      "cuts": [
+        {
+          "partKey": "n1/n2.n3/sliding:n28/TD",
+          "label": "SZ1-TD",
+          "length": 2364,
+          "stockLength": 3000
+        }
+      ],
+      "stock": [
+        {
+          "length": 3000,
+          "qty": 1,
+          "purchaseQty": 1
+        }
+      ]
+    },
+    {
+      "itemId": "gemini-18-tor-gorny",
+      "name": "Sevroll Gemini 18 — tor górny",
+      "verified": true,
+      "unit": "szt",
+      "totalLengthMm": 2364,
+      "cuts": [
+        {
+          "partKey": "n1/n2.n3/sliding:n28/TG",
+          "label": "SZ1-TG",
+          "length": 2364,
+          "stockLength": 3000
+        }
+      ],
+      "stock": [
+        {
+          "length": 3000,
+          "qty": 1,
+          "purchaseQty": 1
+        }
+      ]
+    },
+    {
+      "itemId": "gemini-18-uchwyt-linia",
+      "name": "Sevroll Gemini 18 — profil uchwytu Fiona",
+      "verified": true,
+      "unit": "szt",
+      "totalLengthMm": 12732,
+      "cuts": [
+        {
+          "partKey": "n1/n2.n3/sliding:n28/SK1-PRF:L",
+          "label": "SZ1-SK1-PRF:L",
+          "length": 2122,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "n1/n2.n3/sliding:n28/SK1-PRF:R",
+          "label": "SZ1-SK1-PRF:R",
+          "length": 2122,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "n1/n2.n3/sliding:n28/SK2-PRF:L",
+          "label": "SZ1-SK2-PRF:L",
+          "length": 2122,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "n1/n2.n3/sliding:n28/SK2-PRF:R",
+          "label": "SZ1-SK2-PRF:R",
+          "length": 2122,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "n1/n2.n3/sliding:n28/SK3-PRF:L",
+          "label": "SZ1-SK3-PRF:L",
+          "length": 2122,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "n1/n2.n3/sliding:n28/SK3-PRF:R",
+          "label": "SZ1-SK3-PRF:R",
+          "length": 2122,
+          "stockLength": 2700
+        }
+      ],
+      "stock": [
+        {
+          "length": 2700,
+          "qty": 6,
+          "purchaseQty": 6
+        }
+      ]
+    },
+    {
+      "itemId": "rura-drazka-owalna-30x15",
+      "name": "Drążek owalny 30×15 mm (rura stalowa lub aluminiowa)",
+      "verified": true,
+      "unit": "mb",
+      "totalLengthMm": 2337,
+      "cuts": [
+        {
+          "partKey": "n1/n2.n3/rail:n7",
+          "label": "SZ1-DR1",
+          "length": 779
+        },
+        {
+          "partKey": "n1/n2.n3/rail:n22",
+          "label": "SZ1-DR2",
+          "length": 779
+        },
+        {
+          "partKey": "n1/n2.n3/rail:n24",
+          "label": "SZ1-DR3",
+          "length": 779
+        }
+      ],
+      "stock": []
+    }
+  ],
+  "edgeBands": [
+    {
+      "itemId": "abs-22x0.8-bialy",
+      "name": "Obrzeże ABS 22×0,8 mm, białe",
+      "verified": true,
+      "edges": 14,
+      "lengthMm": 19558,
+      "allowanceMm": 420,
+      "totalLengthMm": 19978,
+      "metres": 19.978
+    }
+  ]
+}

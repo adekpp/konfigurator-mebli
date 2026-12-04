@@ -1,0 +1,46 @@
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'vitest';
+import { defaultCatalog } from '@/catalog';
+import { build } from '@/core/engine/build';
+import { decodeProjectJson } from '@/core/model/file';
+import { universalCsv } from '@/core/outputs/exporters/universalCsv';
+import { expectGolden } from './harness';
+
+const EXPORTED_AT = '2026-12-04T00:00:00.000Z';
+
+describe.each([
+  ['R1a', 'R1a-szafa-przesuwna-2s.json'],
+  ['R1b', 'R1b-szafa-przesuwna-3s.json'],
+])('wyniki złote %s', (fixture, file) => {
+  const raw = readFileSync(new URL(`../../fixtures/projects/${file}`, import.meta.url), 'utf8');
+  const decoded = decodeProjectJson(raw);
+  if (!decoded.ok) throw new Error(`Nie można odczytać wzorca ${file}`);
+  const { project } = decoded;
+  const result = build(project, defaultCatalog);
+
+  // Ręczne wymiary gotowe i do cięcia, obrzeża, słoje i ilości: docs/fixtures/R1a.md oraz R1b.md, §6.
+  it('zachowuje bajty listy formatek CSV', () => {
+    const csv = universalCsv({
+      rows: result.cutList,
+      catalog: defaultCatalog,
+      profile: project.cuttingService,
+      projectName: project.name,
+      exportedAt: EXPORTED_AT,
+    });
+    expectGolden(fixture, 'formatki.csv', csv);
+  });
+
+  // Zapotrzebowanie i długości: R1a/R1b, §3, §6–§8. Odcinek rączki 2700 mm pochodzi ze źródła S1, s. 1.
+  it('zachowuje listę okuć, cięć i obrzeży', () => {
+    expectGolden(fixture, 'okucia.json', `${JSON.stringify(result.bom, null, 2)}\n`);
+  });
+
+  // R1a/R1b, §9. Każde wystąpienie kodu zostaje zapisane, a przy wpisach katalogu pozostaje także ich ID.
+  it('zachowuje poziomy, kody i liczbę wystąpień diagnostyk', () => {
+    const codes = result.diagnostics
+      .map(({ severity, ruleId, params }) => [severity, ruleId, ruleId === 'catalog.unverified' ? params.id : ''])
+      .map((fields) => fields.join('\t').trimEnd())
+      .sort();
+    expectGolden(fixture, 'diagnostyki.txt', `${codes.join('\n')}\n`);
+  });
+});

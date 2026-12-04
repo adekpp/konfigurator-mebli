@@ -15,4 +15,4 @@
 *.glb binary
 
 # Wzorcowe pliki CSV dla hurtowni mają mieć CRLF — porównujemy je bajt po bajcie
-fixtures/golden/**/*.csv -text
+fixtures/golden/**/*.csv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
