@@ -17,7 +17,7 @@ test('pokazuje rzut SVG z wymiarami, drzwiami i wnętrzem', async ({ page }) => 
   await expect(interior.locator('[data-layer="INTERIOR"]')).toBeVisible();
 
   await modes.getByRole('button', { name: 'Wnętrze', exact: true }).click();
-  await expect(interior).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Edytor wnętrza' })).toBeVisible();
   await expect(toggle).toHaveCount(0);
   await modes.getByRole('button', { name: 'Formatka', exact: true }).click();
   await expect(page.getByRole('img', { name: 'Obrys formatki' })).toBeVisible();

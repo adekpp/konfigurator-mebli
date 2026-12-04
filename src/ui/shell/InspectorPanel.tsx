@@ -9,6 +9,8 @@ import { CuttingServiceForm } from '@/ui/forms/CuttingServiceForm';
 import { DimensionsForm } from '@/ui/forms/DimensionsForm';
 import { fieldClass } from '@/ui/forms/NumberField';
 import { SlidingDoorsForm } from '@/ui/forms/SlidingDoorsForm';
+import { InteriorActions } from '@/ui/interior/InteriorActions';
+import type { EditorSelection } from '@/ui/selection';
 
 interface InspectorPanelProps {
   step: StepKey;
@@ -17,6 +19,8 @@ interface InspectorPanelProps {
   catalog: Catalog;
   refusal: EditRefusal | null;
   dispatch: (command: EditCommand) => void;
+  selection: EditorSelection | null;
+  onSelect: (selection: EditorSelection | null) => void;
   onSelectPreset: (preset: PresetKey) => void;
 }
 
@@ -27,10 +31,12 @@ export function InspectorPanel({
   catalog,
   refusal,
   dispatch,
+  selection,
+  onSelect,
   onSelectPreset,
 }: InspectorPanelProps) {
   const [unit] = project.units;
-  const preset = project.id === presets.r1a.id ? 'r1a' : project.id === presets.r1b.id ? 'r1b' : '';
+  const preset = (Object.keys(presets) as PresetKey[]).find((key) => presets[key].id === project.id) ?? '';
   return (
     <aside
       id="project-inspector"
@@ -47,12 +53,13 @@ export function InspectorPanel({
               value={preset}
               onChange={(event) => {
                 const value = event.currentTarget.value;
-                if (value === 'r1a' || value === 'r1b') onSelectPreset(value);
+                if (value === 'r1a' || value === 'r1b' || value === 'empty') onSelectPreset(value);
               }}
             >
               {!preset && <option value="">{pl.configuration.choosePreset}</option>}
               <option value="r1a">{pl.configuration.presets.r1a}</option>
               <option value="r1b">{pl.configuration.presets.r1b}</option>
+              <option value="empty">Pusta szafa</option>
             </select>
           </label>
           {unit && (
@@ -64,6 +71,16 @@ export function InspectorPanel({
             />
           )}
         </div>
+      )}
+      {step === 'interior' && (
+        <InteriorActions
+          project={project}
+          design={design}
+          catalog={catalog}
+          selection={selection}
+          dispatch={dispatch}
+          onSelect={onSelect}
+        />
       )}
       {step === 'slidingDoors' &&
         (unit ? (
@@ -91,9 +108,9 @@ export function InspectorPanel({
           <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
         </div>
       )}
-      {step !== 'dimensions' && step !== 'slidingDoors' && step !== 'summary' && step !== 'export' && (
+      {step === 'hardware' || step === 'materials' ? (
         <p className="text-muted-foreground text-sm">{pl.configuration.stepUnavailable}</p>
-      )}
+      ) : null}
       {refusal && (
         <p className="mt-4 text-destructive text-sm" role="alert">
           {editRefusalMessage(refusal)}
