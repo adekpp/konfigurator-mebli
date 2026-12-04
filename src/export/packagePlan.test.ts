@@ -24,7 +24,7 @@ function packageInput(project = presets.r1a, catalog = defaultCatalog) {
   };
 }
 
-describe('paczka produkcyjna M3', () => {
+describe('paczka produkcyjna projektu', () => {
   it.each([presets.r1a, presets.r1b])(
     'zachowuje ścieżki, dane projektu oraz osobne CSV każdego materiału',
     (project) => {
@@ -53,6 +53,7 @@ describe('paczka produkcyjna M3', () => {
       expect(decodeProjectJson(read('07_projekt/projekt.json'))).toMatchObject({ ok: true, project });
       const readme = read('00_PRZECZYTAJ_MNIE.txt');
       expect(readme).toContain(project.name);
+      expect(readme).toContain('instrukcja_montazu.pdf');
       expect(readme).toContain('50 × 50 mm');
       expect(readme).toContain('100%');
       expect(readme).toContain('100 mm');
@@ -62,6 +63,16 @@ describe('paczka produkcyjna M3', () => {
       expect(readme).not.toContain('sevroll-gemini-18-oaza');
     },
   );
+
+  it('przy niewystarczającym prześwicie zachowuje produkcję i wyjaśnia pominięcie instrukcji', () => {
+    const plan = preparePackagePlan(packageInput({ ...presets.r1a, room: { ceilingH: 2350 } }));
+    expect(plan.binaries).not.toContain('assemblyManualPdf');
+    expect(plan.binaries).toEqual(
+      expect.arrayContaining(['cutListXlsx', 'doorOrderPdf', 'hardwareXlsx', 'drillingCardsPdf']),
+    );
+    expect(plan.textFiles['00_PRZECZYTAJ_MNIE.txt']).toContain('SZ1 — Przy wysokości sufitu 2350 mm');
+    expect(plan.textFiles['00_PRZECZYTAJ_MNIE.txt']).not.toContain('Plik instrukcja_montazu.pdf');
+  });
 
   it('ignorowanie informacji w edytorze zachowuje użyte pozycje niezweryfikowane w README', () => {
     const input = packageInput();

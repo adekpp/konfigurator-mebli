@@ -5,7 +5,7 @@
  * (ten sam origin, bez CDN) i trzyma w pamięci między zadaniami.
  */
 import { expose, transfer } from 'comlink';
-import type { ExportWorkerApi } from '@/export/exportWorkerApi';
+import type { AssemblyManualRequest, ExportWorkerApi } from '@/export/exportWorkerApi';
 import { composePackageZip } from '@/export/packageZip';
 import { createCalibrationSheetPdf } from '@/export/pdf/calibrationSheet';
 import { createDoorOrderPdf } from '@/export/pdf/doorOrder';
@@ -27,7 +27,7 @@ function loadFonts(): Promise<PdfFontFiles> {
 }
 
 const api: ExportWorkerApi = {
-  async createProjectPackage({ plan, assets, creationDate, labels, nesting, doorOrder, drilling }) {
+  async createProjectPackage({ plan, assets, creationDate, labels, nesting, doorOrder, drilling, manual }) {
     const fonts = await loadFonts();
     const documents = {
       labelsPdf: () => createLabelsPdf(fonts, labels, creationDate),
@@ -40,8 +40,16 @@ const api: ExportWorkerApi = {
       const key = asset as keyof typeof documents;
       if (plan.binaries.includes(key)) assets[key] = await generate();
     }
+    if (plan.binaries.includes('assemblyManualPdf')) {
+      if (!manual) throw new RangeError('Brak ilustracji i danych instrukcji montażu.');
+      assets.assemblyManualPdf = await manualPdf(manual, creationDate);
+    }
     const zip = composePackageZip(plan, assets);
     return transfer(zip, [zip.buffer]);
+  },
+  async createAssemblyManualPdf(manual, creationDate) {
+    const pdf = await manualPdf(manual, creationDate);
+    return transfer(pdf, [pdf.buffer]);
   },
   async createCalibrationSheetPdf(options) {
     const pdf = await createCalibrationSheetPdf(await loadFonts(), options);
@@ -63,3 +71,8 @@ const api: ExportWorkerApi = {
 };
 
 expose(api);
+
+async function manualPdf(manual: AssemblyManualRequest, creationDate: Date) {
+  const [{ createAssemblyManualPdf }, fonts] = await Promise.all([import('@/export/pdf/assemblyManual'), loadFonts()]);
+  return createAssemblyManualPdf(fonts, manual.data, manual.images, creationDate);
+}

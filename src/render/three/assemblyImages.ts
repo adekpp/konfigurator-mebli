@@ -1,0 +1,340 @@
+import { Quaternion, Vector3 } from 'three';
+import type { AssemblyCamera, AssemblyStep } from '@/core/assembly/types';
+import type { Catalog } from '@/core/catalog/types';
+import type { BuildResult, HardwarePlacement, Panel } from '@/core/engine/types';
+import { dirOf } from '@/core/geometry/axis6';
+import { faceNormalWorld, toWorld } from '@/core/geometry/panelFrame';
+import { add, scale, type Vec3 } from '@/core/geometry/vec';
+import type { SceneBox } from '@/render/scene/buildSceneModel';
+import { arrow, checkAnnotations, legend, target } from './assemblyNotes';
+import { drawAssemblyView, type Frame } from './assemblyProjection';
+import { assemblyBoxes, visibleParts } from './assemblyScene';
+import { FurnitureBuilder } from './FurnitureBuilder';
+
+export interface AssemblyImages {
+  cover: Uint8Array<ArrayBuffer>;
+  steps: Record<string, Uint8Array<ArrayBuffer>>;
+  overlays: Record<string, string>;
+}
+
+const WIDTH = 2000,
+  HEIGHT = 1500;
+const FRAME: Frame = { x: 65, y: 35, w: WIDTH - 130, h: HEIGHT - 170 };
+function viewAxes(pose: AssemblyCamera['pose'], view: AssemblyCamera['view']) {
+  const inverse = new Quaternion();
+  if (pose === 'lyingOnLeft') inverse.setFromAxisAngle(new Vector3(0, 0, 1), -Math.PI / 2);
+  if (pose === 'frontDown' || pose === 'lyingOnBack')
+    inverse.setFromAxisAngle(new Vector3(1, 0, 0), pose === 'frontDown' ? -Math.PI / 2 : Math.PI / 2);
+  const direction =
+    view === 'front'
+      ? new Vector3(0.1, 0.055, 1)
+      : view === 'top'
+        ? new Vector3(0.03, 1, 0.13)
+        : new Vector3(0.69, 0.5, 1.22);
+  return {
+    direction: direction.normalize().applyQuaternion(inverse),
+    up: (view === 'top' ? new Vector3(0, 0, -1) : new Vector3(0, 1, 0)).applyQuaternion(inverse),
+  };
+}
+
+function vector(v: Vec3) {
+  return new Vector3(v.x, v.y, v.z);
+}
+
+function loosePanelView(panel: Panel, normal: Vec3, edge: boolean) {
+  const axes = panel.placement.axes;
+  const up = vector(dirOf(edge ? axes.n : axes.v));
+  const direction = vector(normal).addScaledVector(up, edge ? 0.36 : 0.12);
+  return { direction: direction.normalize(), up };
+}
+
+const POSES: Record<AssemblyCamera['pose'], string> = {
+  standing: 'Korpus pionowo',
+  lyingOnLeft: 'Lewy bok na dole',
+  lyingOnBack: 'Tył na dole',
+  frontDown: 'Front na dole',
+};
+
+function update(builder: FurnitureBuilder, boxes: SceneBox[]) {
+  builder.update({ panels: boxes, profiles: [], leaves: [] });
+}
+
+async function stepFrame(
+  ctx: CanvasRenderingContext2D,
+  builder: FurnitureBuilder,
+  source: SceneBox[],
+  step: AssemblyStep,
+  fitted: Set<string>,
+  design: Pick<BuildResult, 'panels' | 'partLabels'>,
+  contact: readonly HardwarePlacement[],
+  yieldToUI: () => void | Promise<void>,
+) {
+  const svg: string[] = [];
+  const { fresh, visible } = visibleParts(step, fitted);
+  const { camera } = step;
+  let axes = viewAxes(camera.pose, camera.view);
+  let caption = POSES[camera.pose];
+  let marks: Vec3[] = [];
+  let hint = '';
+  const offsets = new Map(camera.explode.map((op) => [op.key, scale(dirOf(op.dir), op.dist)]));
+  let boxes = source.filter((box) => visible.has(box.partKey));
+  const drilling = step.drilling[0];
+  const sample = design.panels.find((panel) => panel.key === (drilling?.partKey ?? camera.focus[0]));
+  if (drilling && sample) {
+    const holes = drilling.holeIndices.flatMap((index) => sample.machining[index] ?? []);
+    const face = holes[0]?.face;
+    if (face) {
+      boxes = boxes.filter((box) => box.partKey === sample.key);
+      const isEdge = face !== 'A' && face !== 'B';
+      axes = loosePanelView(sample, faceNormalWorld(sample.placement.axes, face), isEdge);
+      marks = holes.filter((hole) => hole.face === face).map((hole) => toWorld(sample.placement, hole));
+      caption = `${design.partLabels[sample.key]} · ${isEdge ? 'krawędź' : 'lico'} ${face}`;
+      hint = 'Punkty według karty wierceń';
+    }
+  } else if (step.phase === 'P3' && sample) {
+    const sockets = contact.map((fact) => fact.position);
+    marks = sockets;
+    const box = boxes.find((part) => part.partKey === sample.key);
+    const normal = vector(dirOf(sample.placement.axes.n));
+    const socket = sockets[0];
+    if (box && socket && vector(socket).sub(vector(box.centre)).dot(normal) < 0) normal.negate();
+    axes = loosePanelView(sample, normal, false);
+    caption = `${design.partLabels[sample.key]} · formatka na płasko`;
+    hint = 'Miejsce gniazda drążka';
+  } else if (step.phase === 'P2') {
+    // W powtarzanych skrzydłach pokazujemy jeden rzeczywisty komplet, przygotowywany osobno na stole.
+    const leaf = boxes.find((part) => part.partKey.endsWith('-WP'));
+    if (leaf) {
+      const prefix = leaf.partKey.slice(0, -2);
+      boxes = boxes.filter((box) => box.partKey.startsWith(prefix));
+      for (const box of boxes) {
+        if (box.partKey.endsWith('PRF:L')) offsets.set(box.partKey, { x: -110, y: 0, z: 0 });
+        if (box.partKey.endsWith('PRF:R')) offsets.set(box.partKey, { x: 110, y: 0, z: 0 });
+        if (box.partKey.endsWith('-KD')) offsets.set(box.partKey, { x: 0, y: -100, z: 0 });
+      }
+      axes = { direction: new Vector3(0.1, 0.15, 1).normalize(), up: new Vector3(1, 0, 0) };
+      caption = `${design.partLabels[leaf.partKey]} · skrzydło na płasko`;
+      hint = step.repeat > 1 ? `Powtórz dla ${step.repeat} skrzydeł` : 'Montaż profili';
+    }
+  } else {
+    if (step.action === 'inventory') {
+      boxes = source;
+      caption = 'Elementy szafy';
+      const left = boxes.find((box) => box.partKey.endsWith('/side:L'));
+      const right = boxes.find((box) => box.partKey.endsWith('/side:R'));
+      if (left && right) {
+        const shift = (right.centre.x - left.centre.x) * 1.18;
+        for (const box of boxes) if (/\/SK\d+-/.test(box.partKey)) offsets.set(box.partKey, { x: shift, y: 0, z: 0 });
+      }
+    }
+    if (step.phase === 'P6' && step.action === 'attach')
+      axes = { direction: new Vector3(0.35, -1, -0.28).normalize(), up: new Vector3(0, 0, -1) };
+    if (step.action === 'finish') {
+      boxes = boxes.filter((box) => !/\/SK\d+-/.test(box.partKey));
+      if (boxes.length < visible.size) hint = 'Widok z odsłoniętym wnętrzem';
+    }
+    if (step.action === 'hang') {
+      for (const key of fresh) offsets.set(key, { x: 0, y: 35, z: 110 });
+      axes = viewAxes('standing', 'iso');
+    }
+    if (step.action === 'fix') axes = { direction: new Vector3(0.52, 0.67, -1).normalize(), up: new Vector3(0, 1, 0) };
+    marks = contact.map((fact) => fact.position);
+  }
+  if (!boxes.length) throw new RangeError(`Brak części do ilustracji: ${step.title}.`);
+  const marked = new Set(fresh);
+  if (!marked.size && ['adjust', 'fix', 'lay'].includes(step.action)) for (const key of camera.focus) marked.add(key);
+  const shifted = boxes.map((box) => {
+    const displacement = offsets.get(box.partKey);
+    return displacement ? { ...box, centre: add(box.centre, displacement) } : box;
+  });
+  update(builder, shifted);
+  if (step.action === 'flip' || step.action === 'raise') {
+    const before = step.action === 'flip' ? 'lyingOnLeft' : 'frontDown';
+    const old = viewAxes(before, 'iso');
+    await drawAssemblyView(
+      ctx,
+      builder.group,
+      shifted,
+      { x: 30, y: 100, w: 870, h: 1170 },
+      old.direction,
+      old.up,
+      marked,
+      false,
+      yieldToUI,
+    );
+    await drawAssemblyView(
+      ctx,
+      builder.group,
+      shifted,
+      { x: 1100, y: 100, w: 870, h: 1170 },
+      axes.direction,
+      axes.up,
+      marked,
+      false,
+      yieldToUI,
+    );
+    arrow(svg, { x: 921, y: 690 }, { x: 1079, y: 690 });
+    legend(svg, ctx, POSES[before], POSES[camera.pose]);
+    return svg;
+  }
+  const project = await drawAssemblyView(
+    ctx,
+    builder.group,
+    shifted,
+    FRAME,
+    axes.direction,
+    axes.up,
+    marked,
+    step.action === 'inventory',
+    yieldToUI,
+    step.action === 'fix' ? marks : undefined,
+  );
+  // Przy gęstych połączeniach sąsiednie oznaczenia dzielą jeden znacznik ekranowy.
+  const projected: { x: number; y: number }[] = [];
+  for (const point of marks.map(project)) {
+    if (projected.some((other) => Math.hypot(other.x - point.x, other.y - point.y) < 15)) continue;
+    target(svg, point, drilling && marks.length > 10 ? 7 : 12);
+    projected.push(point);
+  }
+  for (const box of boxes) {
+    const delta = offsets.get(box.partKey);
+    if (!delta || step.action === 'inventory' || (step.action === 'hang' && !box.partKey.endsWith('-WP'))) continue;
+    const site = contact.find((fact) => fact.assembly.parts.includes(box.partKey));
+    const end = site?.position ?? box.centre;
+    arrow(svg, project(add(end, delta)), project(end));
+  }
+  hint = checkAnnotations(svg, step, design.panels, visible, boxes, sample, project) || hint;
+  if (!hint && fresh.size)
+    hint = boxes
+      .filter((box) => fresh.has(box.partKey))
+      .map((box) => design.partLabels[box.partKey])
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(' · ');
+  if (!hint && projected.length) hint = 'Zaznaczono miejsca mocowania';
+  legend(svg, ctx, caption, hint);
+  return svg;
+}
+
+async function jpeg(canvas: HTMLCanvasElement): Promise<Uint8Array<ArrayBuffer>> {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.84));
+  if (!blob) throw new Error('Nie udało się zapisać ilustracji montażowej.');
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/** Jedna scena FurnitureBuilder i jedna płaszczyzna druku dla całej instrukcji. Bez odczytu aktywnego viewportu. */
+export async function renderAssemblyImages(
+  design: BuildResult,
+  catalog: Catalog,
+  onProgress?: (done: number, total: number) => void,
+): Promise<AssemblyImages> {
+  const plan = design.assemblyPlan;
+  if (plan.blockers.length || !plan.steps.length)
+    throw new RangeError(plan.blockers[0]?.message ?? 'Brak kroków montażu.');
+  const units = Map.groupBy(assemblyBoxes(design, catalog), (box) => box.partKey.split('/')[0]);
+  const canvas = document.createElement('canvas');
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  if (!ctx) throw new Error('Nie można przygotować ilustracji montażowych.');
+  const builder = new FurnitureBuilder();
+  function clear(context: CanvasRenderingContext2D) {
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, WIDTH, HEIGHT);
+  }
+  const fitted = new Map<string, Set<string>>();
+  const panels = Map.groupBy(design.panels, (panel) => panel.key.split('/')[0]);
+  const hardware = Map.groupBy(design.hardware, (fact) => [fact.itemId, ...fact.assembly.parts].join('|'));
+  const bySize = new Map<number, Uint8Array<ArrayBuffer>[]>();
+  // Każda instrukcja zachowuje własne opisy wektorowe, ale powtarzalne meble mogą współdzielić identyczne obrazy.
+  function intern(bytes: Uint8Array<ArrayBuffer>) {
+    const candidates = bySize.get(bytes.length) ?? [];
+    for (const candidate of candidates) {
+      let i = 0;
+      while (i < bytes.length && bytes[i] === candidate[i]) i++;
+      if (i === bytes.length) return candidate;
+    }
+    candidates.push(bytes);
+    bySize.set(bytes.length, candidates);
+    return bytes;
+  }
+  let lastYield = performance.now();
+  function yieldToUI() {
+    if (performance.now() - lastYield < 20) return;
+    return new Promise<void>((resolve) =>
+      setTimeout(() => {
+        lastYield = performance.now();
+        resolve();
+      }, 0),
+    );
+  }
+  const total = plan.steps.length + 1;
+  try {
+    clear(ctx);
+    onProgress?.(0, total);
+    const cols = Math.ceil(Math.sqrt((units.size * WIDTH) / HEIGHT)),
+      columns = Math.min(units.size, cols);
+    const rows = Math.ceil(units.size / columns);
+    const w = WIDTH / columns,
+      h = HEIGHT / rows;
+    const axes = viewAxes('standing', 'iso');
+    let index = 0;
+    for (const boxes of units.values()) {
+      const x = (index % columns) * w,
+        y = Math.floor(index / columns) * h;
+      update(builder, boxes);
+      await drawAssemblyView(
+        ctx,
+        builder.group,
+        boxes,
+        { x, y, w, h: h * 0.92 },
+        axes.direction,
+        axes.up,
+        new Set(),
+        true,
+        yieldToUI,
+      );
+      const key = boxes[0]?.partKey;
+      const label = key && design.partLabels[key]?.split('-')[0];
+      if (label) {
+        ctx.fillStyle = '#344c41';
+        ctx.textAlign = 'center';
+        ctx.font = `bold ${Math.round(Math.min(42, w / 10, h / 13))}px Arial, sans-serif`;
+        ctx.fillText(label, x + w / 2, y + h * 0.945);
+        ctx.textAlign = 'left';
+      }
+      index++;
+    }
+    const cover = await jpeg(canvas);
+    onProgress?.(1, total);
+    const steps: AssemblyImages['steps'] = {};
+    const overlays: AssemblyImages['overlays'] = {};
+    for (const [n, step] of plan.steps.entries()) {
+      clear(ctx);
+      const keys = fitted.get(step.unitId) ?? new Set<string>();
+      fitted.set(step.unitId, keys);
+      const contact = step.hardware.flatMap(({ itemId, joints }) =>
+        joints.flatMap((parts) => hardware.get([itemId, ...parts].join('|')) ?? []),
+      );
+      const notes = await stepFrame(
+        ctx,
+        builder,
+        units.get(step.unitId) ?? [],
+        step,
+        keys,
+        { panels: panels.get(step.unitId) ?? [], partLabels: design.partLabels },
+        contact,
+        yieldToUI,
+      );
+      overlays[step.id] =
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">${notes.join('')}</svg>`;
+      steps[step.id] = intern(await jpeg(canvas));
+      onProgress?.(n + 2, total);
+    }
+    return { cover, steps, overlays };
+  } finally {
+    builder.dispose();
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}

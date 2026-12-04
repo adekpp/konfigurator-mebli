@@ -19,8 +19,9 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
   **M2 Edytor wnętrza i drzwi** (epik #3).
 - W **M3 Dokumentacja produkcyjna** (epik #4) centrum eksportu zbiera rozkrój i etykiety (#34), listę okuć (#35),
   dokumenty drzwi (#36) i wierceń (#37) w paczce ZIP (#38). M3 czeka na odbiór wydruku.
-- W **M4 Instrukcja montażu** (epik #5) kolejne zadania to [planer montażu](https://github.com/adekpp/konfigurator-mebli/issues/39),
-  obrazy i instrukcja PDF (#40), zatwierdzenie wyników i test całej ścieżki (#41) oraz próba montażu z użytkownikiem (#42).
+- W **M4 Instrukcja montażu** (epik #5) planer (#39) wiąże części i okucia z kolejnością czynności.
+  Instrukcja A4 z ilustracjami (#40) jest dostępna w eksporcie oraz w paczce projektu.
+  Odbiór cyfrowy R1a/R1b obejmuje wyniki złote i scenariusz od edycji po ZIP (#41). Test rzeczywisty z użytkownikiem ma osobne zgłoszenie (#42).
 - Karty wierceń i szablony 1:1 mają format PDF. Do odbioru #37 pozostaje pomiar kwadratu 50 × 50 mm
   i podziałki 100 mm na wydruku A4. Próba DXF zależy od potrzeb pierwszego wykonawcy CNC (#84).
 - Konfigurator podaje ilości potrzebne do zamówienia. Wycena zamówienia należy do wybranej hurtowni,
