@@ -96,6 +96,8 @@ function project(face: PanelFace, { l, w }: PanelSize, { x, y, z }: Hole) {
 }
 
 const PURPOSE_NAMES: Readonly<Record<string, string>> = {
+  blumRunnerMark: 'Punkt pod wkręt prowadnicy Blum. Pilot zgodnie z wkrętem i płytą',
+  blumBackMark: 'Punkt mocowania uchwytu drewnianego tyłu Blum',
   confirmat: 'Konfirmat',
   shelfPin: 'Podpórka półki',
   moduleConnector: 'Śruba łącząca korpusy',

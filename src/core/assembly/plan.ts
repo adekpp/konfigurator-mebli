@@ -130,6 +130,8 @@ function planUnit(
       );
   }
   const plan = new UnitSteps(unit.id, catalog, panels, linear, hardware, labels);
+  const drawers = result.interiors.filter((layout) => layout.unitId === unit.id).flatMap((layout) => layout.drawers);
+  const metalSides = drawers.flatMap((d) => (d.metal ? [d.left, d.right] : []));
   const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
   const glazing = layouts.flatMap((layout) =>
     layout.leaves.flatMap((leaf) => leaf.fillings.filter((f) => f.kind !== 'board')),
@@ -166,11 +168,10 @@ function planUnit(
     ]
       .filter(Boolean)
       .join(' '),
-    context: [...panels, ...linear, ...glazing].map((part) => part.key),
+    context: [...panels, ...linear, ...glazing].map((part) => part.key).concat(metalSides),
     tools: ['tape'],
     warnings,
   });
-  const drawers = result.interiors.filter((layout) => layout.unitId === unit.id).flatMap((layout) => layout.drawers);
   if (modular) {
     const assembled = planModules(plan, unit, result, modules, ceiling);
     if (typeof assembled !== 'boolean') return assembled;
@@ -208,7 +209,7 @@ function planUnit(
       view: 'detail',
     });
   }
-  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length + glazing.length) {
+  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length + glazing.length + metalSides.length) {
     return unsupported('Nie wszystkie fizyczne elementy mają przypisaną obsługiwaną czynność montażową.');
   }
   return plan.steps;

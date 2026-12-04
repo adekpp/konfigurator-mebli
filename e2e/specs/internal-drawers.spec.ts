@@ -20,6 +20,75 @@ async function pdfText(data: Uint8Array) {
   }
 }
 
+test('zmienia konstrukcję szuflady na Blum K, zachowuje wybór i eksportuje faktyczne okucia i obróbki', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await page.getByLabel('Wzorzec szafy').selectOption('empty');
+  const width = page.getByLabel('Szerokość', { exact: true });
+  await width.fill('1050');
+  await width.press('Enter');
+  const nav = page.getByRole('navigation', { name: 'Kroki' });
+  await nav.getByRole('button', { name: 'Drzwi przesuwne', exact: true }).click();
+  await page.getByRole('button', { name: 'Dodaj drzwi przesuwne', exact: true }).click();
+  const interior = nav.getByRole('button', { name: 'Wnętrze' });
+  await interior.click();
+  const editor = page.getByRole('region', { name: 'Edytor wnętrza' });
+  const inspector = page.getByRole('complementary', { name: 'Inspektor' });
+  const cell = editor.getByRole('button', { name: /^Komora / }).first();
+  await cell.click();
+  await inspector.getByRole('button', { name: 'Przegrody pionowe' }).click();
+  await cell.click();
+  await inspector.getByRole('button', { name: 'Dodaj szuflady wewnętrzne' }).click();
+  const system = inspector.getByRole('combobox', { name: 'System szuflad' });
+  await system.selectOption('blum-tandembox-antaro-k');
+  await page.getByRole('button', { name: 'Cofnij', exact: true }).click();
+  await expect(system).toHaveValue('gtv-h45-prestige');
+  await page.getByRole('button', { name: 'Ponów', exact: true }).click();
+  await inspector.getByLabel('Długość prowadnic').selectOption('500');
+  await expect(inspector.getByText('500 mm · 578.5001M')).toBeVisible();
+  await expect(editor.getByLabel('Czoło szuflady SZ1-SF1-CZ')).toHaveCount(1);
+  await expect(page.getByRole('banner').getByRole('status')).toContainText('Zapisano na tym urządzeniu');
+  await page.reload();
+  await interior.click();
+  await cell.click();
+  await expect(system).toHaveValue('blum-tandembox-antaro-k');
+  await page.getByRole('navigation', { name: 'Tryb widoku' }).getByRole('button', { name: '3D', exact: true }).click();
+  const view = page.getByRole('region', { name: 'Podgląd 3D' });
+  await expect(view.locator('canvas')).toBeVisible();
+  await view.getByRole('combobox', { name: 'Element modelu' }).selectOption({ label: 'SZ1-SF1-BL' });
+  await nav.getByRole('button', { name: 'Eksport', exact: true }).click();
+  const [file] = await Promise.all([
+    page.waitForEvent('download', { timeout: 60_000 }),
+    page.getByRole('button', { name: 'Pobierz paczkę ZIP' }).click(),
+  ]);
+  const zip = unzipSync(await readFile(await file.path()));
+  const read = (name: string) => {
+    const data = zip[name];
+    if (!data) throw new Error(`Brak ${name}`);
+    return data;
+  };
+  const order = strFromU8(read('04_okucia/lista_okuc.csv'));
+  for (const sku of ['378K5002SA', '578.5001M', 'Z30K000S', 'ZIF.71K0', 'Z31L1036A', 'ZIF.80M5'])
+    expect(order).toContain(sku);
+  const cuts = Object.entries(zip)
+    .filter(([k]) => k.startsWith('01_hurtownia_plyt/') && k.endsWith('.csv'))
+    .map(([, v]) => strFromU8(v))
+    .join('\n');
+  expect(cuts).toContain('SZ1-SF1-DN');
+  expect(cuts).toContain('SZ1-SF1-TY');
+  expect(cuts).not.toContain('SZ1-SF1-BL');
+  expect(cuts).not.toContain('SZ1-SF1-CZ');
+  expect(await pdfText(read('05_wiercenie/karty_wiercen.pdf'))).toContain(
+    'Punkt mocowania uchwytu drewnianego tyłu Blum',
+  );
+  const manual = await pdfText(read('06_montaz/instrukcja_montazu.pdf'));
+  expect(manual).toContain('Złóż TANDEMBOX K');
+  expect(manual).toContain('37, 261, 293');
+  expect(strFromU8(read('07_projekt/projekt.json'))).toContain('blum-tandembox-antaro-k');
+});
+
 test('dobiera szuflady za drzwiami, cofa edycję i uwzględnia zapisane komory w paczce produkcyjnej', async ({
   page,
 }) => {

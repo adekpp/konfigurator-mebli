@@ -8,6 +8,7 @@ const HAND_CLEARANCE = 35;
 const BOTTOM_INSET = 1;
 
 export const deriveGtvH45Prestige: DeriveDrawerSystem = (input, system) => {
+  if (system.metal) return { ok: false, reason: 'unknownSystem' };
   const { openingWidth, usableDepth, height, sideThickness, bottomThickness, nl, precision } = input;
   if ([openingWidth, usableDepth, height, sideThickness, bottomThickness].some((v) => !Number.isFinite(v) || v <= 0))
     return { ok: false, reason: 'dimensions' };

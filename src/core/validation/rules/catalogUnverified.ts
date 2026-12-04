@@ -25,6 +25,7 @@ export const catalogUnverified: Rule = ({ catalog, project, result }) => {
   }
   for (const layout of result.interiors) {
     for (const rail of layout.rails) ids.add(rail.systemId);
+    for (const drawer of layout.drawers) ids.add(drawer.systemId);
   }
   for (const item of hardware) ids.add(item);
   return [...ids].sort().flatMap((id) => {

@@ -84,6 +84,20 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
       };
     }),
     parts: [
+      ...design.interiors.flatMap((l) =>
+        l.drawers.flatMap(
+          (d) =>
+            d.metal?.profiles
+              .filter((p) => p.role === 'left' || p.role === 'right')
+              .map((p) => ({
+                key: p.key,
+                label: design.partLabels[p.key] ?? p.key,
+                name: `Stalowy bok TANDEMBOX ${p.role === 'left' ? 'lewy' : 'prawy'}`,
+                dimensions: dimension(d.nl, p.bounds.max.y - p.bounds.min.y),
+                length: d.nl,
+              })) ?? [],
+        ),
+      ),
       ...design.panels.map((p) => ({
         key: p.key,
         label: design.partLabels[p.key] ?? p.key,

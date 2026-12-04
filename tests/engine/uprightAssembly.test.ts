@@ -132,7 +132,9 @@ describe('montaż na stojąco', () => {
     const steps = result.assemblyPlan.steps;
     const index = steps.findIndex((s) => s.titleKey === 'assembly.groovedBack');
     expect(index).toBeGreaterThan(0);
-    expect(steps[index]).toMatchObject({ camera: { pose: 'standing', view: 'rear' } });
+    expect(steps[index]).toMatchObject({
+      camera: { pose: 'standing', view: 'rear', explode: [{ dir: '+x', dist: 787 }] },
+    });
     expect(steps[index + 1]?.title).toContain('Zamknij korpus prawym bokiem');
     expect(steps.some((s) => s.titleKey === 'assembly.nailBack')).toBe(false);
     expect(result.bom.hardware.some((h) => h.itemId.startsWith('gwozdz'))).toBe(false);

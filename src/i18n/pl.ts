@@ -271,6 +271,22 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Pod drążkiem jest ${mm('height')} wolnej wysokości. Na krótkie ubrania potrzeba co najmniej ${mm('minimum')}.`;
     case 'drawer.unknownSystem':
       return 'Wybierz szufladę wewnętrzną na obsługiwanej parze prowadnic.';
+    case 'drawer.metalMaterials':
+      return 'TANDEMBOX wymaga płyty wiórowej 16 mm na dno i tył. Sprawdź materiał przypisany tym formatkom.';
+    case 'drawer.metalWidth':
+      return 'Światło po dystansach musi umożliwić cięcie frontu LW − 132 mm z profilu 1036 mm.';
+    case 'drawer.metalPrecision':
+      return 'Dokładność cięcia musi pozwalać wykonać wymiary dna i tyłu Blum dla wybranego światła.';
+    case 'drawer.metalDepth':
+      return 'TANDEMBOX wymaga głębokości co najmniej NL + 3 mm za przeszkodami. Skróć prowadnice lub pogłęb komorę.';
+    case 'drawer.metalLength':
+      return 'Wybierz długość z dostępnej tabeli prowadnic Blum 578M.';
+    case 'drawer.metalHeight':
+      return `Na tę szufladę TANDEMBOX potrzebne jest co najmniej ${mm('minimum')} wysokości.`;
+    case 'drawer.runnerCollision':
+      return 'Wkręt prowadnicy koliduje z innym mocowaniem lub ma zbyt małą grubość podparcia. Zmień poziom szuflady albo dystanse.';
+    case 'drawer.metalCheck':
+      return 'Limit 30 kg obejmuje całą ruchomą szufladę z zawartością. Zważ gotowy zestaw. Punkty na kartach wyznaczają mocowania, a docelowy pilot i wkręty do dna oraz tyłu dobierz do zakupionych okuć.';
     case 'drawer.unsupportedFront':
       return 'Nie można sprawdzić przejścia przez drzwi tej komory. Wybierz obsługiwany front przesuwny w korpusie.';
     case 'drawer.weight':

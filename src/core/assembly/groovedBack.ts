@@ -63,7 +63,7 @@ export function insertBackBefore(
     context: crowns.map((p) => p.key),
     warnings: ['diagonals'],
     tools: ['tape'],
-    ...(station && { view: 'rear' as const }),
+    ...(station && { view: 'rear' as const, explodeDistance: sheet.w / 2 }),
     explode: '+x',
   });
   return true;
