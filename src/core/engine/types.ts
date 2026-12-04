@@ -1,4 +1,5 @@
-﻿import type { SlidingDeriveResult } from '@/core/catalog/types';
+﻿import type { AssemblyPlan } from '@/core/assembly/types';
+import type { SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
 import type { Vec3 } from '@/core/geometry/vec';
@@ -38,6 +39,11 @@ export interface Panel extends PanelSize {
 export interface HardwarePlacement {
   readonly itemId: string;
   readonly position: Vec3;
+  /** Powiązanie ze złożeniem mebla nadane w miejscu, w którym generator rozmieszcza okucie. */
+  readonly assembly: {
+    readonly action: 'join' | 'finish' | 'back' | 'anchor' | 'shelf' | 'rail' | 'leaf' | 'track';
+    readonly parts: readonly PartKey[];
+  };
 }
 
 export interface LinearPart {
@@ -96,11 +102,15 @@ export interface Diagnostic {
 }
 
 /** Wspólne dane dla widoków i eksportów, w ramie świata danej bryły. */
-export interface BuildResult extends BuildOutputs {
+export interface BuildGeometry {
   readonly panels: readonly Panel[];
   readonly hardware: readonly HardwarePlacement[];
   readonly linear: readonly LinearPart[];
   readonly sliding: readonly SlidingFrontLayout[];
   readonly interiors: readonly InteriorLayout[];
   readonly diagnostics: readonly Diagnostic[];
+}
+
+export interface BuildResult extends BuildOutputs, BuildGeometry {
+  readonly assemblyPlan: AssemblyPlan;
 }

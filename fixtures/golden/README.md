@@ -5,7 +5,7 @@ Zatwierdzone wyniki, z którymi testy porównują wynik bajt po bajcie (`tests/g
 | Katalog | Zawartość |
 |---|---|
 | `katalog/` | raport pozycji katalogu bez potwierdzenia producenta |
-| `R1a/`, `R1b/` | wyniki wzorców (lista formatek, okucia, diagnostyki — dochodzą razem z silnikiem w M1) |
+| `R1a/`, `R1b/` | lista formatek, okucia, diagnostyki oraz `montaz.txt` z kolejnością kroków, etykietami i ilościami okuć |
 
 **Pliki w tym katalogu nigdy nie są aktualizowane automatycznie.** Przy różnicy test zapisuje obok wzorca plik
 `*.actual` (ignorowany przez git) i kończy się błędem. Akceptacja zmiany:

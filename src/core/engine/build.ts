@@ -1,15 +1,18 @@
-﻿import type { Catalog } from '@/core/catalog/types';
+﻿import { buildAssemblyPlan } from '@/core/assembly/plan';
+import type { Catalog } from '@/core/catalog/types';
 import type { Body, FurnitureUnit, Project, Size, Tier } from '@/core/model/schema';
 import { approxEq } from '@/core/numeric/tolerance';
-import { type BuildOutputs, buildOutputs } from '@/core/outputs';
+import { buildOutputs } from '@/core/outputs';
 import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
+import { attachRailSupports } from './layout/rail';
 import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
 import { buildCarcass } from './parts/carcass';
 import { applyMaterialOverrides } from './parts/materialOverrides';
 import { buildSlidingFront } from './parts/sliding';
 import type {
+  BuildGeometry,
   BuildResult,
   Diagnostic,
   HardwarePlacement,
@@ -21,7 +24,7 @@ import type {
 
 export type { BuildResult } from './types';
 
-type BodyResult = Omit<BuildResult, keyof BuildOutputs>;
+type BodyResult = BuildGeometry;
 
 const EMPTY: BodyResult = { panels: [], hardware: [], linear: [], diagnostics: [], sliding: [], interiors: [] };
 
@@ -99,11 +102,12 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
     interiorRear: carcass.opening.zRear,
     interiorFront: carcass.opening.zFront - (doors?.layout?.frontClearance ?? 0),
   });
+  const interiorHardware = attachRailSupports(interior.hardware, joinery.panels, catalog, diagnostics);
   return {
     panels: joinery.panels,
     diagnostics: [...diagnostics, ...joinery.diagnostics],
     sliding: doors?.layout ? [doors.layout] : [],
-    hardware: [...(doors?.hardware ?? []), ...interior.hardware, ...joinery.hardware],
+    hardware: [...(doors?.hardware ?? []), ...interiorHardware, ...joinery.hardware],
     linear: [...(doors?.linear ?? []), ...interior.linear],
     interiors: [
       { unitId: unit.id, tierId: tier.id, nodes: interior.nodes, dividers: interior.dividers, rails: interior.rails },
@@ -175,9 +179,7 @@ export function build(project: Project, catalog: Catalog): BuildResult {
     interiors.push(...result.interiors);
   }
   const result = { panels, hardware, linear, sliding, interiors, diagnostics };
-  return {
-    ...result,
-    diagnostics: [...diagnostics, ...validateBuild({ project, catalog, result })],
-    ...buildOutputs(project, catalog, result),
-  };
+  const geometry = { ...result, diagnostics: [...diagnostics, ...validateBuild({ project, catalog, result })] };
+  const outputs = buildOutputs(project, catalog, geometry);
+  return { ...geometry, ...outputs, assemblyPlan: buildAssemblyPlan(project, catalog, geometry, outputs.partLabels) };
 }

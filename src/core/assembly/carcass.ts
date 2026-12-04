@@ -1,0 +1,181 @@
+import type { HardwarePlacement, Panel } from '@/core/engine/types';
+import { panelWorldBox } from '@/core/geometry/panelFrame';
+import type { FurnitureUnit } from '@/core/model/schema';
+import { CONTACT_TOL } from '@/core/numeric/tolerance';
+import { PANEL_NAMES } from '@/core/outputs/labels';
+import type { UnitSteps } from './steps';
+
+function jointParts(facts: readonly HardwarePlacement[]): string[] {
+  return facts.flatMap((fact) => fact.assembly.parts);
+}
+
+function attach(plan: UnitSteps, panel: Panel, phase: 'P4' | 'P6'): boolean {
+  const facts = plan.facts(
+    'join',
+    ({ assembly: { parts } }) =>
+      parts.includes(panel.key) && parts.every((key) => key === panel.key || plan.fitted.has(key)),
+  );
+  if (!facts.length) return false;
+  const rightSide = panel.role === 'sideRight';
+  const name = `${PANEL_NAMES[panel.role].toLowerCase()} ${plan.labels[panel.key]}`;
+  plan.add(phase, {
+    key: 'attachPanel',
+    token: panel.key,
+    action: 'attach',
+    title: rightSide ? `Zamknij korpus prawym bokiem ${plan.labels[panel.key]}` : `Połączenie konfirmatowe — ${name}`,
+    instruction: rightSide
+      ? 'Przyłóż prawy bok licem A do wnętrza. Zgraj otwory, podtrzymaj połączenia i wkręć konfirmaty.'
+      : 'Ustaw element zgodnie z etykietą i otworami. Podeprzyj wolny koniec i skręć pokazane styki konfirmatami. Sprawdź stronę z pogłębieniem przed wkręceniem.',
+    add: [panel.key],
+    context: jointParts(facts),
+    facts,
+    tools: ['driver'],
+    explode: phase === 'P6' ? '-y' : '+x',
+  });
+  return true;
+}
+
+/** Położenie wiąże półki z lewym końcem konkretnej kolumny również przy dowolnie zagnieżdżonych podziałach. */
+export function planCarcass(plan: UnitSteps, unit: FurnitureUnit, ceilingKnown: boolean): boolean {
+  const panels = [...plan.panels.values()];
+  const left = panels.find((p) => p.role === 'sideLeft');
+  const right = panels.find((p) => p.role === 'sideRight');
+  if (!left || !right) return false;
+  const structure = panels.filter(({ role }) => ['top', 'bottom', 'fixedShelf', 'partition'].includes(role));
+  const located = structure.map((panel) => ({ panel, min: panelWorldBox(panel.placement, panel).min }));
+  located.sort((a, b) => (Math.abs(a.min.x - b.min.x) > CONTACT_TOL ? a.min.x - b.min.x : a.min.y - b.min.y));
+  plan.pose = 'lyingOnLeft';
+  plan.add('P4', {
+    key: 'layLeft',
+    action: 'lay',
+    title: 'Połóż lewy bok licem A do góry',
+    instruction:
+      'Oprzyj lewy bok na stabilnych, wyściełanych podporach. Sprawdź, czy korpus zmieści się nad podporami. Pozostaw od spodu dostęp do otworów na konfirmaty. Skieruj krawędź D1 do przodu szafy i podeprzyj montowane części.',
+    add: [left.key],
+    warnings: ['orientation'],
+  });
+  for (const { panel } of located) if (!attach(plan, panel, 'P4')) return false;
+  if (!attach(plan, right, 'P4')) return false;
+  const frame = [left.key, right.key, ...structure.map((p) => p.key)];
+  plan.pose = 'frontDown';
+  plan.add('P5', {
+    key: 'frontDown',
+    action: 'flip',
+    title: 'Obróć korpus frontem w dół',
+    instruction:
+      'Z pomocą drugiej osoby bezpiecznie opuśćcie skręcony korpus z podpór na zabezpieczoną posadzkę. Przed obrotem sprawdźcie rzeczywisty prześwit z podkładami. W razie braku miejsca lub możliwości utrzymania ciężaru przerwijcie pracę. Obróćcie korpus na zabezpieczone przednie krawędzie.',
+    context: frame,
+    warnings: ['twoPersons'],
+  });
+  plan.add('P5', {
+    key: 'diagonals',
+    action: 'square',
+    title: 'Wyrównaj przekątne korpusu',
+    instruction:
+      'Zmierz obie przekątne z tyłu, między przeciwległymi narożnikami. Skoryguj korpus, aż pomiary będą równe, i zabezpiecz go przed przesunięciem.',
+    context: frame,
+    tools: ['tape'],
+    warnings: ['diagonals'],
+    view: 'top',
+  });
+  for (const back of panels.filter((p) => p.role === 'back')) {
+    const facts = plan.facts('back', (fact) => fact.assembly.parts.includes(back.key));
+    if (!facts.length) return false;
+    const partition = facts.some(({ assembly }) =>
+      assembly.parts.some((key) => plan.panels.get(key)?.role === 'partition'),
+    );
+    plan.add('P5', {
+      key: 'nailBack',
+      token: back.key,
+      action: 'nail',
+      title: `Przybij plecy ${plan.labels[back.key]}`,
+      instruction: `Oznacz na plecach przebieg krawędzi podparcia. Zachowaj równe przekątne i przybij płytę do wskazanych krawędzi boków i wieńców${partition ? ' oraz do krawędzi wskazanych przegród' : ''}, według rozmieszczenia gwoździ.`,
+      add: [back.key],
+      context: jointParts(facts),
+      facts,
+      tools: ['pencil', 'hammer'],
+      warnings: ['diagonals'],
+      view: 'top',
+      explode: '-z',
+    });
+  }
+  for (const plinth of panels.filter((p) => p.role === 'plinthFront' || p.role === 'plinthRear')) {
+    if (!attach(plan, plinth, 'P6')) return false;
+  }
+  plan.pose = 'standing';
+  plan.add('P6', {
+    key: 'raise',
+    action: 'raise',
+    title: 'Postaw korpus w dwie osoby',
+    instruction:
+      'Sprawdź prześwit na całej drodze obrotu i usuń przeszkody. W dwie osoby podeprzyjcie korpus i postawcie go, obracając wokół dolnej przedniej krawędzi.',
+    context: frame,
+    warnings: ceilingKnown ? ['twoPersons'] : ['twoPersons', 'ceiling'],
+  });
+  plan.add('P6', {
+    key: 'level',
+    action: 'level',
+    title: 'Wypoziomuj korpus',
+    instruction:
+      'Ustaw mebel w docelowym miejscu i sprawdź poziom wieńca w obu kierunkach oraz pion boków. Zapewnij równomierne, stabilne podparcie.',
+    context: frame,
+    tools: ['level'],
+  });
+  const anchors = plan.facts('anchor');
+  if (unit.construction.wallFixing !== false) {
+    if (!anchors.length) return false;
+    plan.add('P7', {
+      key: 'anchor',
+      action: 'fix',
+      title: 'Zabezpiecz szafę przed przewróceniem',
+      instruction:
+        'Sprawdź przebieg instalacji w ścianie. Zamocuj kątowniki do korpusu oraz do nośnego podłoża, dobierając kołki i wkręty do rodzaju ściany i instrukcji mocowania.',
+      context: jointParts(anchors),
+      facts: anchors,
+      tools: ['wallDetector', 'drill', 'driver'],
+      warnings: ['wallFixing', 'verifyHardware'],
+      view: 'detail',
+    });
+  }
+  return true;
+}
+
+export function planInterior(plan: UnitSteps, rails: readonly string[]): boolean {
+  for (const shelf of plan.panels.values()) {
+    if (shelf.role !== 'adjShelf') continue;
+    const facts = plan.facts('shelf', ({ assembly }) => assembly.parts[0] === shelf.key);
+    if (!facts.length) return false;
+    plan.add('P8', {
+      key: 'shelf',
+      token: shelf.key,
+      action: 'insert',
+      title: `Osadź półkę ${plan.labels[shelf.key]}`,
+      instruction:
+        'Włóż podpórki w odpowiadające sobie otwory po obu stronach komory. Oprzyj półkę na wszystkich podpórkach, obrzeżem do przodu.',
+      add: [shelf.key],
+      context: jointParts(facts),
+      facts,
+      warnings: ['orientation'],
+      explode: '+z',
+    });
+  }
+  for (const key of rails) {
+    const facts = plan.facts('rail', ({ assembly }) => assembly.parts[0] === key);
+    const centre = facts.some(({ itemId }) => {
+      const item = plan.catalog.item(itemId);
+      return item?.kind === 'railSupport' && item.position === 'centre';
+    });
+    plan.add('P8', {
+      key: 'rail',
+      token: key,
+      action: 'insert',
+      title: `Osadź drążek ${plan.labels[key]}`,
+      instruction: `${centre ? 'Zamocuj podporę środkową zgodnie z instrukcją wspornika. ' : ''}Osadź końce drążka w przygotowanych gniazdach i sprawdź ich zablokowanie.`,
+      add: [key],
+      facts,
+      tools: centre ? ['driver'] : [],
+      explode: '+z',
+    });
+  }
+  return true;
+}

@@ -1,10 +1,11 @@
 import type { Catalog } from '@/core/catalog/types';
+import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { Box3, Vec3 } from '@/core/geometry/vec';
 import type { Precision } from '@/core/model/cuttingService';
 import type { Insert } from '@/core/model/schema';
 import { q } from '@/core/numeric/round';
-import { EPS } from '@/core/numeric/tolerance';
-import type { Diagnostic, HardwarePlacement, LinearPart, PartKey } from '../types';
+import { CONTACT_TOL, EPS } from '@/core/numeric/tolerance';
+import type { Diagnostic, HardwarePlacement, LinearPart, Panel, PartKey } from '../types';
 
 export interface InteriorRail {
   readonly key: PartKey;
@@ -18,6 +19,45 @@ export interface InteriorRail {
   readonly height: number;
   /** Wolna wysokość pod rurą, od dołu komórki. */
   readonly hangingHeight: number;
+}
+
+/** Koniec drążka wymaga fizycznego boku lub przegrody, również przy wirtualnych podziałach komórki. */
+export function attachRailSupports(
+  fittings: readonly HardwarePlacement[],
+  panels: readonly Panel[],
+  catalog: Catalog,
+  diagnostics: Diagnostic[],
+) {
+  const endSupports = new Set(catalog.data.rails.map((system) => system.endSupportItemId));
+  const walls = panels
+    .filter((p) => p.role === 'sideLeft' || p.role === 'sideRight' || p.role === 'partition')
+    .map((p) => ({ key: p.key, box: panelWorldBox(p.placement, p) }));
+  const missing = new Set<PartKey>();
+  const result = fittings.map((fitting): HardwarePlacement => {
+    const rail = fitting.assembly.parts[0];
+    if (fitting.assembly.action !== 'rail' || !endSupports.has(fitting.itemId) || !rail) return fitting;
+    const { x, y, z } = fitting.position;
+    const wall = walls.find(
+      ({ box: { min, max } }) =>
+        (Math.abs(x - min.x) <= CONTACT_TOL || Math.abs(x - max.x) <= CONTACT_TOL) &&
+        y >= min.y &&
+        y <= max.y &&
+        z >= min.z &&
+        z <= max.z,
+    );
+    if (wall) return { ...fitting, assembly: { action: 'rail', parts: [rail, wall.key] } };
+    missing.add(rail);
+    return fitting;
+  });
+  for (const rail of missing)
+    diagnostics.push({
+      ruleId: 'layout.railSupport',
+      key: 'layout.railSupport',
+      severity: 'error',
+      params: {},
+      targets: { parts: [rail] },
+    });
+  return result;
 }
 
 type RailResult =
@@ -61,12 +101,13 @@ export function solveRail(input: RailInput): RailResult {
 
   const key = `${prefix}/rail:${insert.id}`;
   const midX = (min.x + max.x) / 2;
-  const hardware = [
-    { itemId: system.endSupportItemId, position: { x: min.x, y, z } },
-    { itemId: system.endSupportItemId, position: { x: max.x, y, z } },
+  const assembly = { action: 'rail', parts: [key] } as const;
+  const hardware: HardwarePlacement[] = [
+    { itemId: system.endSupportItemId, position: { x: min.x, y, z }, assembly },
+    { itemId: system.endSupportItemId, position: { x: max.x, y, z }, assembly },
   ];
   if (length > system.maxSpanWithoutSupport) {
-    hardware.push({ itemId: system.centreSupportItemId, position: { x: midX, y, z } });
+    hardware.push({ itemId: system.centreSupportItemId, position: { x: midX, y, z }, assembly });
   }
 
   return {

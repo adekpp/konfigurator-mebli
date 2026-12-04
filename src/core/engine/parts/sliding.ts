@@ -144,6 +144,7 @@ export function buildSlidingFront({
     // Punkt odniesienia dla zapotrzebowania na okucia. Zawartość kompletu nie jest potwierdzona (#43).
     hardware.push({
       itemId: system.kitItemId,
+      assembly: { action: 'leaf', parts: [fillingKey] },
       position: { x: (worldLeaf.x0 + worldLeaf.x1) / 2, y: leafY0, z: zCentre },
     });
     const fillingMassKg = (geometry.filling.h * geometry.filling.w * board.kgM2) / 1_000_000;
@@ -163,8 +164,9 @@ export function buildSlidingFront({
         continue;
       }
       const top = track.position === 'top';
+      const trackKey = `${key}/${top ? 'TG' : 'TD'}`;
       linear.push({
-        key: `${key}/${top ? 'TG' : 'TD'}`,
+        key: trackKey,
         itemId: track.itemId,
         length: track.length,
         stockLength: track.stockLength,
@@ -175,6 +177,7 @@ export function buildSlidingFront({
       for (const x of track.screws) {
         hardware.push({
           itemId: track.screwItemId,
+          assembly: { action: 'track', parts: [trackKey] },
           position: { x: opening.x0 + x, y: top ? opening.y1 : opening.y0, z: opening.zFront - trackZone / 2 },
         });
       }
