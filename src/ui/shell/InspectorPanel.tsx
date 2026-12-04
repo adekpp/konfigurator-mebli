@@ -84,12 +84,14 @@ export function InspectorPanel({
               value={preset}
               onChange={(event) => {
                 const value = event.currentTarget.value;
-                if (value === 'r1a' || value === 'r1b' || value === 'empty') onSelectPreset(value);
+                const chosen = (Object.keys(presets) as PresetKey[]).find((key) => key === value);
+                if (chosen) onSelectPreset(chosen);
               }}
             >
               {!preset && <option value="">{pl.configuration.choosePreset}</option>}
               <option value="r1a">{pl.configuration.presets.r1a}</option>
               <option value="r1b">{pl.configuration.presets.r1b}</option>
+              <option value="r2">{pl.configuration.presets.r2}</option>
               <option value="empty">Pusta szafa</option>
             </select>
           </label>
