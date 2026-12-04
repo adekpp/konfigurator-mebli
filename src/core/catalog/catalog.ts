@@ -30,6 +30,13 @@ interface ItemRef {
 
 function itemRefs(data: CatalogData): ItemRef[] {
   const refs: ItemRef[] = [];
+  for (const [i, system] of data.hingeSystems.entries()) {
+    for (const [style, v] of Object.entries(system.variants))
+      refs.push({ path: ['hingeSystems', i, 'variants', style, 'itemId'], id: v.itemId, kind: 'hinge' });
+    if (system.plateId) refs.push({ path: ['hingeSystems', i, 'plateId'], id: system.plateId, kind: 'hingePlate' });
+    for (const k of ['cupScrewId', 'plateScrewId'] as const)
+      if (system[k]) refs.push({ path: ['hingeSystems', i, k], id: system[k], kind: 'fastener', fastener: 'screw' });
+  }
   data.hardware.forEach((item, i) => {
     if (item.kind === 'cap') refs.push({ path: ['hardware', i, 'forItemId'], id: item.forItemId, kind: 'fastener' });
   });
@@ -265,6 +272,7 @@ export function createCatalog(
     item,
     connector: byId(data.connectors),
     shelfPinSystem: byId(data.shelfPins),
+    hingeSystem: byId(data.hingeSystems),
     rail: byId(data.rails),
     drawerSystem,
     deriveDrawerSystem(id, input) {

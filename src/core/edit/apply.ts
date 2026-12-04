@@ -200,6 +200,26 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
       return ok({ ...updateNode(project, loc, () => ({ ...cell, insert })), nextId: ids.nextId });
     }
 
+    case 'setHingedFront': {
+      const location = findNode(project, cmd.nodeId);
+      if (!location) return refuse('nodeNotFound', { nodeId: cmd.nodeId });
+      const unit = project.units[location.unitIndex];
+      if (!unit) return refuse('nodeNotFound', { nodeId: cmd.nodeId });
+      const previous = unit.fronts.find((f) => f.kind === 'hinged' && f.covers === cmd.nodeId);
+      if (!previous && cmd.front && unit.fronts.length >= MAX_FRONTS)
+        return refuse('limitReached', { limit: MAX_FRONTS });
+      const ids = createIdAllocator(project.nextId);
+      const changed = cmd.front
+        ? { ...cmd.front, kind: 'hinged' as const, id: previous?.id ?? ids.next(), covers: cmd.nodeId }
+        : null;
+      const fronts = previous
+        ? unit.fronts.flatMap((f) => (f.id !== previous.id ? [f] : changed ? [changed] : []))
+        : changed
+          ? [...unit.fronts, changed]
+          : unit.fronts;
+      return ok({ ...updateUnit(project, location.unitIndex, (u) => ({ ...u, fronts })), nextId: ids.nextId });
+    }
+
     case 'addSlidingFront': {
       const unitIndex = findUnitIndex(project, cmd.unitId);
       const unit = project.units[unitIndex];

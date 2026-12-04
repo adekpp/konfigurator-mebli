@@ -37,6 +37,8 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 - Weryfikacja danych przed produkcją pozostaje w zgłoszeniach #43, #44, #56, #57, #58 i #76. Aplikacja oznacza użyte
   pozycje niezweryfikowane w diagnostyce.
 
+- W M6 (#113) wzorzec R3 łączy fronty uchylne nakładane lub wpuszczane, dobór zawiasów Blum/GTV, wymagania pełnego wysuwu szuflad i zamówienie puszek w hurtowni. [R3 i dane rzeczywistych SKU](fixtures/R3.md)
+
 ## Konwencje
 
 | Pole | Wartości | Gdzie |

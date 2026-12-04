@@ -16,6 +16,7 @@ Sevroll, Laguna i in.) — źródła są w `docs/research/`.
 
 Po uruchomieniu wybierz szafę R1a (dwa skrzydła) lub R1b (trzy skrzydła). Możesz zmienić wymiary,
 układ wnętrza, drzwi i materiały. Projekt zapisuje się automatycznie w przeglądarce.
+Wzorzec R3 ma drzwi uchylne. W kroku „Wnętrze” zaznacz komorę i wybierz obszar frontu, stronę zawiasów, osadzenie oraz system Blum albo GTV. W profilu hurtowni możesz zlecić wiercenie puszek. [Wymiary i okucia R3](docs/fixtures/R3.md)
 W inspektorze komory dodasz szuflady wewnętrzne i wybierzesz prowadnice GTV H45 albo stalowe boki Blum TANDEMBOX
 antaro M/K. Lista zakupów podaje elementy wybranej konstrukcji, a karty wiercenia i instrukcja wskazują jej mocowania.
 W kroku „Eksport” wybierz materiał i numer arkusza, aby obejrzeć orientacyjny rozkrój. Możesz tam także

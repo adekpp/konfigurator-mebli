@@ -117,7 +117,12 @@ export const pl = {
     preset: 'Wzorzec szafy',
     choosePreset: 'Wybierz wzorzec',
     choosePresetHint: 'Wybierz wzorzec w kroku „Wymiary i korpus”.',
-    presets: { r1a: 'R1a · 2 skrzydła', r1b: 'R1b · 3 skrzydła', r2: 'R2 · nadstawki i szuflady' },
+    presets: {
+      r1a: 'R1a · 2 skrzydła',
+      r1b: 'R1b · 3 skrzydła',
+      r2: 'R2 · nadstawki i szuflady',
+      r3: 'R3 · drzwi uchylne i szuflady',
+    },
     addSliding: 'Dodaj drzwi przesuwne',
     noSlidingSystem: 'Brak dostępnego systemu drzwi przesuwnych.',
     slidingSystem: 'System drzwi',
@@ -311,8 +316,24 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return 'Wkręt prowadnicy koliduje z innym mocowaniem lub ma zbyt małą grubość podparcia. Zmień poziom szuflady albo dystanse.';
     case 'drawer.metalCheck':
       return 'Limit 30 kg obejmuje całą ruchomą szufladę z zawartością. Zważ gotowy zestaw. Punkty na kartach wyznaczają mocowania, a docelowy pilot i wkręty do dna oraz tyłu dobierz do zakupionych okuć.';
+    case 'hinge.system':
+      return 'Wybierz system zawiasów z katalogu.';
+    case 'hinge.material':
+      return 'Front wymaga płyty wiórowej lub MDF o grubości 16–18 mm.';
+    case 'hinge.support':
+      return 'Od strony zawiasów potrzebny jest ciągły bok lub przegroda dochodząca do frontu korpusu.';
+    case 'hinge.overlap':
+      return 'W tym miejscu nakładają się fronty. Wybierz osobne komory albo usuń inne drzwi z tego obszaru.';
+    case 'hinge.size':
+      return 'Wysokość, szerokość albo masa skrzydła przekracza zakres doboru zawiasów. Zmień podział komór lub wybierz parę węższych skrzydeł.';
+    case 'hinge.overlay':
+      return `Dla tej szczeliny wymagane odsunięcie puszki B wynosi ${mm('b')}. Sprawdź system zawiasów i ustawienia nawiercania hurtowni.`;
+    case 'hinge.positions':
+      return 'W dostępnym miejscu nie mieszczą się wszystkie prowadniki. Sprawdź półki, sąsiednie zawiasy, wkręty i dystanse szuflady.';
+    case 'hinge.pull':
+      return 'Sprawdź uchwyt i miejsce jego montażu na froncie.';
     case 'drawer.unsupportedFront':
-      return 'Nie można sprawdzić przejścia przez drzwi tej komory. Wybierz obsługiwany front przesuwny w korpusie.';
+      return 'Nie można sprawdzić przejścia przez drzwi tej komory. Sprawdź wymiary, zawiasy i miejsce montażu frontu.';
     case 'drawer.weight':
       return `Same płyty szuflady ważą ${formatNumber(num(params, 'mass'), 1)} kg przy limicie prowadnic ${text('limit')} kg. Zmniejsz szufladę lub wybierz lżejszy materiał.`;
     case 'drawer.depth':

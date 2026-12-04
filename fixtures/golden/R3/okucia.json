@@ -1,0 +1,129 @@
+{
+  "hardware": [
+    {
+      "itemId": "blum-110-full",
+      "name": "Zawias Blum CLIP top BLUMOTION 110° nakładany, na wkręty",
+      "verified": true,
+      "unit": "szt",
+      "qty": 8,
+      "purchaseQty": 8
+    },
+    {
+      "itemId": "blum-173l6100",
+      "name": "Prowadnik krzyżakowy Blum 0 mm, 37/32",
+      "verified": true,
+      "unit": "szt",
+      "qty": 8,
+      "purchaseQty": 8
+    },
+    {
+      "itemId": "blum-609-15",
+      "name": "Wkręt Blum do płyty 3,5 × 15 mm",
+      "verified": true,
+      "unit": "szt",
+      "qty": 16,
+      "purchaseQty": 16
+    },
+    {
+      "itemId": "blum-609-17",
+      "name": "Wkręt Blum do płyty 3,5 × 17 mm",
+      "verified": true,
+      "unit": "szt",
+      "qty": 16,
+      "purchaseQty": 16
+    },
+    {
+      "itemId": "gtv-h45-mocowanie",
+      "name": "Wkręty do zamocowania pary prowadnic H45 i jej dystansów",
+      "verified": false,
+      "unit": "kpl",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "gtv-h45-prestige-500",
+      "name": "Prowadnice kulkowe H45 PRESTIGE 500 mm (para)",
+      "verified": true,
+      "unit": "kpl",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "gtv-ray-128",
+      "name": "Uchwyt GTV RAY 128 mm, czarny, z dwiema śrubami M4 × 22",
+      "verified": true,
+      "unit": "kpl",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "gwozdz-1.2x16",
+      "name": "Gwóźdź 1,2×16 (do pleców HDF)",
+      "verified": false,
+      "unit": "szt",
+      "qty": 132,
+      "purchaseQty": 132
+    },
+    {
+      "itemId": "katownik-meblowy",
+      "name": "Kątownik do mocowania mebla do ściany",
+      "verified": false,
+      "unit": "szt",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "wkret-konfirmat-7x50",
+      "name": "Wkręt meblowy konfirmat 7×50",
+      "verified": true,
+      "unit": "szt",
+      "qty": 56,
+      "purchaseQty": 56
+    },
+    {
+      "itemId": "wspornik-drazka-koncowy-30x15",
+      "name": "Wspornik końcowy drążka owalnego 30×15 (do boku lub przegrody)",
+      "verified": true,
+      "unit": "szt",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "zaslepka-konfirmatu-biala",
+      "name": "Zaślepka łba konfirmatu, biała",
+      "verified": false,
+      "unit": "szt",
+      "qty": 36,
+      "purchaseQty": 36
+    }
+  ],
+  "linear": [
+    {
+      "itemId": "rura-drazka-owalna-30x15",
+      "name": "Drążek owalny 30×15 mm (rura stalowa lub aluminiowa)",
+      "verified": true,
+      "unit": "mb",
+      "totalLengthMm": 470,
+      "cuts": [
+        {
+          "partKey": "n1/n2.n3/rail:n6",
+          "label": "SZ1-DR1",
+          "length": 470
+        }
+      ],
+      "stock": []
+    }
+  ],
+  "edgeBands": [
+    {
+      "itemId": "abs-22x0.8-bialy",
+      "name": "Obrzeże ABS 22×0,8 mm, białe",
+      "verified": true,
+      "edges": 24,
+      "lengthMm": 23939,
+      "allowanceMm": 720,
+      "totalLengthMm": 24659,
+      "metres": 24.659
+    }
+  ]
+}

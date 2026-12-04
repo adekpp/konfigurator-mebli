@@ -4,6 +4,7 @@ const EPS = 1e-6;
 
 /** Skrajne przesunięcia (mm), przy zachowaniu kolejności skrzydeł na jednym torze. */
 export function slidingTravel(leaf: SceneLeaf, leaves: readonly SceneLeaf[], offsets: ReadonlyMap<string, number>) {
+  if (leaf.hinge) return { min: Math.min(0, leaf.hinge.angle), max: Math.max(0, leaf.hinge.angle) };
   let min = leaf.start - leaf.x0;
   let max = leaf.end - leaf.x1;
   for (const neighbour of leaves) {

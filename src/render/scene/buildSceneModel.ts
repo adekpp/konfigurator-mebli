@@ -34,6 +34,8 @@ export interface SceneLeaf {
   readonly x1: number;
   readonly start: number;
   readonly end: number;
+  /** Oś przy krawędzi i znak kąta podglądu drzwi uchylnych. */
+  readonly hinge?: { x: number; z: number; angle: number };
 }
 
 export interface SceneModel {
@@ -124,6 +126,36 @@ export function buildSceneModel(
   const glazing: SceneBox[] = [];
 
   for (const interior of result.interiors ?? []) {
+    for (const [index, leaf] of (interior.hinged ?? []).entries()) {
+      const { min, max } = leaf.bounds;
+      const left = leaf.side === 'L';
+      leafByPanel.set(leaf.key, leaf.key);
+      if (leaf.pullBounds) {
+        const { min: a, max: b } = leaf.pullBounds;
+        profiles.push({
+          ...profile(
+            `${leaf.key}/pull`,
+            { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 },
+            boxSize(leaf.pullBounds),
+            leaf.key,
+          ),
+          partKey: leaf.key,
+          faceColor: '#242422',
+        });
+      }
+      leaves.push({
+        id: leaf.key,
+        frontId: leaf.frontId,
+        partKey: leaf.key,
+        index,
+        channel: 0,
+        x0: min.x,
+        x1: max.x,
+        start: min.x,
+        end: max.x,
+        hinge: { x: left ? min.x : max.x, z: max.z, angle: (left ? -1 : 1) * leaf.angle },
+      });
+    }
     for (const a of interior.accessories ?? []) {
       const open = a.key === openAccessory;
       if (open) parking = a.parking;

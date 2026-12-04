@@ -101,6 +101,10 @@ const PURPOSE_NAMES: Readonly<Record<string, string>> = {
   camBolt: 'Pilot trzpienia M200',
   woodDowel: 'Kołek ustalający',
   blumRunnerMark: 'Punkt pod wkręt prowadnicy Blum. Pilot zgodnie z wkrętem i płytą',
+  hingeCup: 'Puszka zawiasu Ø35. Lico A od strony wnętrza szafy',
+  hingeCupMark: 'Punkt pod wkręt puszki. Dobierz pilot do wkrętu i płyty',
+  hingePlate: 'Mocowanie prowadnika zawiasu',
+  hingePull: 'Otwór przelotowy pod śrubę M4 uchwytu',
   blumBackMark: 'Punkt mocowania uchwytu drewnianego tyłu Blum',
   confirmat: 'Konfirmat',
   shelfPin: 'Podpórka półki',
@@ -109,7 +113,10 @@ const PURPOSE_NAMES: Readonly<Record<string, string>> = {
 
 function describe(hole: Hole) {
   const purposeName = PURPOSE_NAMES[hole.purpose] ?? hole.purpose;
-  const drill = `${hole.purpose === 'camHousing' ? 'Wiertło puszkowe' : 'Wiertło'} Ø${formatNumber(hole.dia)} mm`;
+  const drill =
+    hole.purpose === 'hingeCup'
+      ? 'Wiertło puszkowe Ø35 mm z ogranicznikiem głębokości'
+      : `${hole.purpose === 'camHousing' ? 'Wiertło puszkowe' : 'Wiertło'} Ø${formatNumber(hole.dia)} mm`;
   const tool = hole.cb ? `${drill}, pogłębiacz Ø${formatNumber(hole.cb.dia)} mm` : drill;
   return { purposeName, tool };
 }

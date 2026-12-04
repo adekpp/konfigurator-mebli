@@ -19,6 +19,7 @@ import type {
   SlidingFrontLayout,
 } from '../types';
 import { drawerPassage } from './drawerPassage';
+import type { HingedDraft } from './hingeGeometry';
 import type { InteriorNode } from './solve';
 
 interface DrawersInput {
@@ -30,6 +31,7 @@ interface DrawersInput {
   nodes: readonly InteriorNode[];
   panels: readonly Panel[];
   front: SlidingFrontLayout | undefined;
+  hinged?: readonly HingedDraft[];
   stackedFloorY?: number;
 }
 
@@ -83,7 +85,8 @@ export function buildDrawerInserts(input: DrawersInput) {
     };
     let nodeId: string | undefined = cell.id;
     while (nodeId && !hingedAreas.has(nodeId)) nodeId = parentById.get(nodeId);
-    if (unknownSliding || nodeId) {
+    const doorLeaves = input.hinged?.filter((leaf) => leaf.front.covers === nodeId) ?? [];
+    if (unknownSliding || (nodeId && !doorLeaves.length)) {
       report('unsupportedFront');
       continue;
     }
@@ -114,11 +117,28 @@ export function buildDrawerInserts(input: DrawersInput) {
       continue;
     }
     const { min, max } = bounds;
-    const passage = drawerPassage({ start: min.x, end: max.x }, input.front);
-    if (!passage) {
+    const available = drawerPassage({ start: min.x, end: max.x }, input.front);
+    if (!available) {
       report('passage');
       continue;
     }
+    const passage = { ...available };
+    let setback = 0;
+    // Po otwarciu ogranicza nas zarówno front, jak i maksymalny obrys ramienia w świetle komory.
+    // Rezerwujemy 3 mm warsztatowego luzu ponad obrysem z rysunku przy pełnym otwarciu.
+    for (const leaf of doorLeaves) {
+      const m = hosts.find((h) => h.panel.key === leaf.host.key);
+      if (!m) continue;
+      const variant = leaf.system.variants[leaf.variant];
+      const inset = Math.max(variant.doorProjection, variant.armProjection) + Math.abs(leaf.adjustment) + 3;
+      if (leaf.side === 'L') passage.start = Math.max(passage.start, m.box.max.x + inset);
+      else passage.end = Math.min(passage.end, m.box.min.x - inset);
+      if (Math.abs(leaf.side === 'L' ? m.box.max.x - min.x : m.box.min.x - max.x) < EPS) {
+        // Dystanse przy ścianie muszą się kończyć za ramieniem zawiasu również po zamknięciu.
+        setback = Math.max(setback, leaf.system.armLength + 2);
+      }
+    }
+    const frontZ = max.z - setback;
     const t = spacerBoard.tAct;
     const manual = insert.spacer === 'auto' ? undefined : Math.round(insert.spacer / t);
     if (manual !== undefined && typeof insert.spacer === 'number' && Math.abs(manual * t - insert.spacer) > EPS) {
@@ -153,7 +173,7 @@ export function buildDrawerInserts(input: DrawersInput) {
       const bottomGap = (system.metal ? 0 : 3) + (onStackedFloor ? MODULE_HEAD_CLEARANCE : 0);
       const supply = catalog.deriveDrawerSystem(insert.systemId, {
         openingWidth: max.x - min.x - (layers[0] + layers[1]) * t,
-        usableDepth: max.z - min.z,
+        usableDepth: frontZ - min.z,
         height: slot - bottomGap,
         sideThickness: wood.tAct,
         bottomThickness: hdf.tAct,
@@ -169,12 +189,12 @@ export function buildDrawerInserts(input: DrawersInput) {
         );
         break;
       }
-      const z = max.z - supply.nl;
+      const z = frontZ - supply.nl;
       const bottom = y + bottomGap;
       const wall = bottom + (system.metal ? 0 : hdf.tAct);
       const wallTop = wall + (system.metal ? system.metal.minSlot : supply.sideHeight);
-      const lhs = sideSupport(hosts, min.x, true, wall, wallTop, z, max.z);
-      const rhs = sideSupport(hosts, max.x, false, wall, wallTop, z, max.z);
+      const lhs = sideSupport(hosts, min.x, true, wall, wallTop, z, frontZ);
+      const rhs = sideSupport(hosts, max.x, false, wall, wallTop, z, frontZ);
       if (!lhs || !rhs) {
         report('support');
         break;

@@ -20,6 +20,7 @@ import wallFixings from './data/wallFixings.json';
 import { deriveBlumAntaro } from './drawers/blumAntaro';
 import { blumDrawerHardware, blumDrawerSystems } from './drawers/blumAntaroData';
 import { deriveGtvH45Prestige } from './drawers/gtvH45';
+import { hingeHardware, hingeSystems } from './hinges';
 import { deriveLagunaRamaGama } from './sliding/lagunaRamaGama';
 import { deriveSevrollGemini18 } from './sliding/sevrollGemini18';
 
@@ -41,7 +42,8 @@ export const CATALOG_DATA: unknown = {
   boards,
   glass,
   edgeBands,
-  hardware: [...hardware, ...blumDrawerHardware, ...accessories],
+  hardware: [...hardware, ...blumDrawerHardware, ...accessories, ...hingeHardware],
+  hingeSystems,
   connectors,
   shelfPins,
   rails,

@@ -1,0 +1,180 @@
+{
+  "format": "konfigurator-mebli/projekt",
+  "schemaVersion": 3,
+  "catalogVersion": "2026.12.17",
+  "appVersion": "0.0.0",
+  "project": {
+    "schemaVersion": 3,
+    "id": "wzorzec-r3",
+    "name": "R3 — szafa z parą drzwi uchylnych",
+    "catalogVersion": "2026.12.17",
+    "cuttingService": {
+      "presetId": "hurtownia-ogolna",
+      "name": "Hurtownia — profil ogólny",
+      "sheet": {
+        "l": 2800,
+        "w": 2070
+      },
+      "kerf": 4.4,
+      "trim": 10,
+      "minPart": {
+        "long": 240,
+        "short": 100
+      },
+      "precision": 1,
+      "tolerance": 1,
+      "bandAllowance": 30,
+      "services": {
+        "cups": false,
+        "groove": false
+      }
+    },
+    "room": {
+      "ceilingH": 2500
+    },
+    "units": [
+      {
+        "id": "n1",
+        "code": "SZ1",
+        "type": "wardrobe",
+        "dims": {
+          "w": 1000,
+          "h": 2200,
+          "d": 600
+        },
+        "construction": {
+          "top": "between",
+          "bottom": "between",
+          "back": {
+            "kind": "nailed"
+          },
+          "base": {
+            "kind": "plinth",
+            "h": 100,
+            "setback": 0
+          },
+          "connector": {
+            "systemId": "konfirmat-7x50",
+            "autoSwitch": false
+          },
+          "wallFixing": true
+        },
+        "materials": {
+          "carcass": "plyta-wiorowa-18-biala",
+          "back": "hdf-3-bialy",
+          "edgeThin": "abs-22x0.8-bialy",
+          "fronts": "plyta-wiorowa-18-biala"
+        },
+        "bodies": [
+          {
+            "id": "n2",
+            "width": {
+              "flex": 1
+            },
+            "tiers": [
+              {
+                "id": "n3",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "kind": "split",
+                  "id": "n4",
+                  "axis": "x",
+                  "children": [
+                    {
+                      "kind": "cell",
+                      "id": "n5",
+                      "insert": {
+                        "kind": "rail",
+                        "id": "n6",
+                        "systemId": "drazek-owalny-30x15"
+                      }
+                    },
+                    {
+                      "kind": "split",
+                      "id": "n7",
+                      "axis": "y",
+                      "sizes": [
+                        {
+                          "mm": 510
+                        },
+                        {
+                          "flex": 1
+                        }
+                      ],
+                      "dividers": [
+                        {
+                          "id": "n8",
+                          "kind": "fixedShelf"
+                        }
+                      ],
+                      "children": [
+                        {
+                          "kind": "cell",
+                          "id": "n9",
+                          "insert": {
+                            "kind": "drawers",
+                            "id": "n10",
+                            "placement": "internal",
+                            "systemId": "gtv-h45-prestige",
+                            "nl": 500,
+                            "spacer": "auto",
+                            "items": [
+                              {
+                                "id": "n11",
+                                "height": {
+                                  "mm": 200
+                                }
+                              },
+                              {
+                                "id": "n12",
+                                "height": {
+                                  "mm": 200
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "kind": "cell",
+                          "id": "n13"
+                        }
+                      ]
+                    }
+                  ],
+                  "sizes": [
+                    {
+                      "flex": 1
+                    },
+                    {
+                      "flex": 1
+                    }
+                  ],
+                  "dividers": [
+                    {
+                      "id": "n14",
+                      "kind": "partition"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "fronts": [
+          {
+            "kind": "hinged",
+            "id": "n15",
+            "covers": "n4",
+            "leaves": 2,
+            "style": "overlay",
+            "hingeSystemId": "blum-clip-top-110",
+            "handleId": "gtv-ray-128"
+          }
+        ]
+      }
+    ],
+    "nextId": 16
+  }
+}

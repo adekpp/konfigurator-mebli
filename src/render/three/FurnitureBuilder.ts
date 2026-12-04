@@ -65,6 +65,8 @@ export class FurnitureBuilder {
   private reflection: ReturnType<typeof mirrorEnvironment> | undefined;
   private readonly entries = new Map<string, MeshEntry>();
   private readonly byLeaf = new Map<string, MeshEntry[]>();
+  private readonly hingeAxes = new Map<string, { x: number; z: number }>();
+  private readonly up = new Vector3(0, 1, 0);
   private readonly matrix = new Matrix4();
   private hoveredKey: string | null = null;
   private selectedKey: string | null = null;
@@ -73,6 +75,8 @@ export class FurnitureBuilder {
   update(model: SceneModel): void {
     const remaining = new Set(this.entries.keys());
     this.byLeaf.clear();
+    this.hingeAxes.clear();
+    for (const leaf of model.leaves) if (leaf.hinge) this.hingeAxes.set(leaf.id, leaf.hinge);
     for (const box of [...model.panels, ...model.profiles, ...(model.fittings ?? [])]) {
       let entry = this.entries.get(box.id);
       if (entry) {
@@ -108,8 +112,17 @@ export class FurnitureBuilder {
   }
 
   setLeafOffset(leafId: string, offset: number): void {
+    const axis = this.hingeAxes.get(leafId);
     for (const entry of this.byLeaf.get(leafId) ?? []) {
-      entry.mesh.position.x = (entry.box.centre.x + offset) * MM_TO_METRES;
+      if (axis) {
+        this.place(entry.mesh, entry.box);
+        const r = (offset * Math.PI) / 180;
+        const dx = entry.box.centre.x - axis.x,
+          dz = entry.box.centre.z - axis.z;
+        entry.mesh.position.x = (axis.x + Math.cos(r) * dx + Math.sin(r) * dz) * MM_TO_METRES;
+        entry.mesh.position.z = (axis.z - Math.sin(r) * dx + Math.cos(r) * dz) * MM_TO_METRES;
+        entry.mesh.rotateOnWorldAxis(this.up, r);
+      } else entry.mesh.position.x = (entry.box.centre.x + offset) * MM_TO_METRES;
     }
   }
 

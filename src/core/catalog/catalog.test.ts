@@ -9,6 +9,7 @@ function minimalData(): CatalogData {
   return {
     version: 'test',
     glass: [],
+    hingeSystems: [],
     boards: [
       {
         id: 'plyta',

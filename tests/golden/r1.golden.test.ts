@@ -15,6 +15,7 @@ describe.each([
   ['R1a', 'R1a-szafa-przesuwna-2s.json'],
   ['R1b', 'R1b-szafa-przesuwna-3s.json'],
   ['R2', 'R2-bryly-z-szufladami.json'],
+  ['R3', 'R3-szafa-uchylna.json'],
 ])('wyniki złote %s', (fixture, file) => {
   const raw = readFileSync(new URL(`../../fixtures/projects/${file}`, import.meta.url), 'utf8');
   const decoded = decodeProjectJson(raw);
