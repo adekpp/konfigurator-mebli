@@ -1,0 +1,172 @@
+import {
+  BoxGeometry,
+  EdgesGeometry,
+  Group,
+  LineBasicMaterial,
+  LineSegments,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  Vector3,
+} from 'three';
+import { dirOf } from '@/core/geometry/axis6';
+import type { Vec3 } from '@/core/geometry/vec';
+import type { SceneBox, SceneModel, Surface } from '@/render/scene/buildSceneModel';
+
+export const MM_TO_METRES = 0.001;
+
+const palette: Record<Surface, { readonly color: string; readonly roughness: number; readonly metalness?: number }> = {
+  laminate: { color: '#ebe8de', roughness: 0.65 },
+  wood: { color: '#bc986d', roughness: 0.7 },
+  back: { color: '#cac6bb', roughness: 0.85 },
+  raw: { color: '#b49776', roughness: 0.9 },
+  band: { color: '#e7e2d7', roughness: 0.57 },
+  metal: { color: '#b6bec2', roughness: 0.3, metalness: 0.85 },
+};
+
+interface MeshEntry {
+  box: SceneBox;
+  readonly mesh: Mesh<BoxGeometry, MeshStandardMaterial[]>;
+  readonly outline: LineSegments<EdgesGeometry, LineBasicMaterial>;
+}
+
+function sameVector(left: Vec3, right: Vec3): boolean {
+  return left.x === right.x && left.y === right.y && left.z === right.z;
+}
+
+/** Jeden zestaw zasobów GPU dla sceny, z aktualizacją obiektów według kluczy formatek. */
+export class FurnitureBuilder {
+  readonly group = new Group();
+  private readonly cube = new BoxGeometry(1, 1, 1);
+  private readonly edges = new EdgesGeometry(this.cube);
+  private readonly hoverLine = new LineBasicMaterial({
+    color: '#626660',
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  private readonly selectionLine = new LineBasicMaterial({
+    color: '#176a63',
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  private readonly materials = new Map<Surface, MeshStandardMaterial>();
+  private readonly entries = new Map<string, MeshEntry>();
+  private readonly byLeaf = new Map<string, MeshEntry[]>();
+  private readonly matrix = new Matrix4();
+  private hoveredKey: string | null = null;
+  private selectedKey: string | null = null;
+
+  update(model: SceneModel): void {
+    const remaining = new Set(this.entries.keys());
+    this.byLeaf.clear();
+    for (const box of [...model.panels, ...model.profiles]) {
+      let entry = this.entries.get(box.id);
+      if (entry) {
+        this.updateMesh(entry, box);
+      } else {
+        const mesh = new Mesh(this.cube, this.materialsFor(box));
+        mesh.userData = { partKey: box.partKey, leafId: box.leafId };
+        this.place(mesh, box);
+        const outline = new LineSegments(this.edges, this.hoverLine);
+        outline.visible = false;
+        outline.scale.setScalar(1.002);
+        outline.renderOrder = 1;
+        outline.raycast = () => undefined;
+        mesh.add(outline);
+        this.group.add(mesh);
+        entry = { box, mesh, outline };
+        this.entries.set(box.id, entry);
+        this.highlightEntry(entry);
+      }
+
+      if (box.leafId !== undefined) {
+        const parts = this.byLeaf.get(box.leafId);
+        if (parts) parts.push(entry);
+        else this.byLeaf.set(box.leafId, [entry]);
+      }
+      remaining.delete(box.id);
+    }
+
+    for (const id of remaining) {
+      const entry = this.entries.get(id);
+      if (entry) this.group.remove(entry.mesh);
+      this.entries.delete(id);
+    }
+  }
+
+  setLeafOffset(leafId: string, offset: number): void {
+    for (const entry of this.byLeaf.get(leafId) ?? []) {
+      entry.mesh.position.x = (entry.box.centre.x + offset) * MM_TO_METRES;
+    }
+  }
+
+  highlight(hoveredKey: string | null, selectedKey: string | null): void {
+    this.hoveredKey = hoveredKey;
+    this.selectedKey = selectedKey;
+    for (const entry of this.entries.values()) this.highlightEntry(entry);
+  }
+
+  dispose(): void {
+    this.group.clear();
+    this.entries.clear();
+    this.byLeaf.clear();
+    this.cube.dispose();
+    this.edges.dispose();
+    this.hoverLine.dispose();
+    this.selectionLine.dispose();
+    for (const material of this.materials.values()) material.dispose();
+    this.materials.clear();
+  }
+
+  private updateMesh(entry: MeshEntry, box: SceneBox): void {
+    const old = entry.box;
+    if (
+      !sameVector(old.centre, box.centre) ||
+      !sameVector(old.size, box.size) ||
+      old.axes.u !== box.axes.u ||
+      old.axes.v !== box.axes.v ||
+      old.axes.n !== box.axes.n
+    ) {
+      this.place(entry.mesh, box);
+    }
+    if (old.surfaces.some((surface, index) => box.surfaces[index] !== surface)) {
+      entry.mesh.material = this.materialsFor(box);
+    }
+    if (old.partKey !== box.partKey || old.leafId !== box.leafId) {
+      entry.mesh.userData = { partKey: box.partKey, leafId: box.leafId };
+    }
+    entry.box = box;
+    if (old.partKey !== box.partKey) this.highlightEntry(entry);
+  }
+
+  private highlightEntry({ box, outline }: MeshEntry): void {
+    const selected = box.partKey === this.selectedKey;
+    outline.visible = selected || box.partKey === this.hoveredKey;
+    outline.material = selected ? this.selectionLine : this.hoverLine;
+  }
+
+  private place(mesh: Mesh, box: SceneBox): void {
+    const { centre, axes, size } = box;
+    const basis = [dirOf(axes.u), dirOf(axes.v), dirOf(axes.n)] as const;
+    this.matrix.makeBasis(
+      new Vector3(basis[0].x, basis[0].y, basis[0].z),
+      new Vector3(basis[1].x, basis[1].y, basis[1].z),
+      new Vector3(basis[2].x, basis[2].y, basis[2].z),
+    );
+    mesh.quaternion.setFromRotationMatrix(this.matrix);
+    mesh.position.set(centre.x * MM_TO_METRES, centre.y * MM_TO_METRES, centre.z * MM_TO_METRES);
+    mesh.scale.set(size.x * MM_TO_METRES, size.y * MM_TO_METRES, size.z * MM_TO_METRES);
+  }
+
+  private materialsFor(box: SceneBox): MeshStandardMaterial[] {
+    return box.surfaces.map((surface) => {
+      const existing = this.materials.get(surface);
+      if (existing) return existing;
+      const material = new MeshStandardMaterial(palette[surface]);
+      this.materials.set(surface, material);
+      return material;
+    });
+  }
+}

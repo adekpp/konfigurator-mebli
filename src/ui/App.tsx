@@ -44,7 +44,13 @@ function Editor({ store }: { store: AppStore }) {
       />
       <div className="grid min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_18rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
         <StepNav current={ui.step} statuses={stepStatuses(project, design.diagnostics)} onSelect={setStep} />
-        <Viewport mode={ui.viewMode} onModeChange={setViewMode} />
+        <Viewport
+          key={project.id}
+          design={design}
+          catalog={defaultCatalog}
+          mode={ui.viewMode}
+          onModeChange={setViewMode}
+        />
         <InspectorPanel
           step={ui.step}
           project={project}

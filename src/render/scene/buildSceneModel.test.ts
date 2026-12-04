@@ -1,0 +1,105 @@
+import { readFileSync } from 'node:fs';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { defaultCatalog } from '@/catalog';
+import { build } from '@/core/engine/build';
+import { panelWorldBox } from '@/core/geometry/panelFrame';
+import { decodeProjectJson } from '@/core/model/file';
+import { buildSceneModel, type SceneLeaf } from './buildSceneModel';
+import { slidingTarget, slidingTravel } from './slidingTravel';
+
+function reference(name: string) {
+  const file = new URL(`../../../fixtures/projects/${name}.json`, import.meta.url);
+  const decoded = decodeProjectJson(readFileSync(file, 'utf8'));
+  if (!decoded.ok) throw new Error(`Nie można odczytać wzorca ${name}`);
+  return build(decoded.project, defaultCatalog);
+}
+
+const r1a = reference('R1a-szafa-przesuwna-2s');
+const r1b = reference('R1b-szafa-przesuwna-3s');
+
+describe('model sceny 3D', () => {
+  it.each([r1a, r1b])('odwzorowuje wymiary, ramy i środki wszystkich formatek', (result) => {
+    const scene = buildSceneModel(result, defaultCatalog);
+    expect(scene.panels).toHaveLength(result.panels.length);
+    for (const [index, panel] of result.panels.entries()) {
+      const { min, max } = panelWorldBox(panel.placement, panel);
+      expect(scene.panels[index]).toMatchObject({
+        id: panel.key,
+        partKey: panel.key,
+        size: { x: panel.l, y: panel.w, z: panel.t },
+        centre: { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 },
+        axes: panel.placement.axes,
+      });
+    }
+    expect(scene.profiles).toHaveLength(scene.leaves.length * 2);
+    expect(scene.profiles.every((profile) => profile.surfaces.every((surface) => surface === 'metal'))).toBe(true);
+  });
+
+  it('umieszcza surowe i oklejone krawędzie na odpowiednich ścianach bryły', () => {
+    const [panel] = r1a.panels;
+    if (!panel) throw new Error('Brak boku wzorca');
+    const edited = { ...panel, edges: { D1: 'abs-22x0.8-bialy', S2: 'abs-22x0.8-bialy' } };
+    const result = { ...r1a, panels: [edited] };
+    const scene = buildSceneModel(result, defaultCatalog);
+    expect(scene.panels[0]?.surfaces).toEqual(['band', 'raw', 'raw', 'band', 'laminate', 'laminate']);
+  });
+
+  it('renderuje pusty wynik bez obwiedni', () => {
+    expect(buildSceneModel({ panels: [], sliding: [] })).toEqual({
+      panels: [],
+      profiles: [],
+      leaves: [],
+    });
+  });
+});
+
+function checkTrack(
+  leaf: SceneLeaf,
+  current: number,
+  leaves: readonly SceneLeaf[],
+  offsets: ReadonlyMap<string, number>,
+) {
+  expect(leaf.x0 + current).toBeGreaterThanOrEqual(leaf.start - 1e-6);
+  expect(leaf.x1 + current).toBeLessThanOrEqual(leaf.end + 1e-6);
+  for (const neighbour of leaves) {
+    if (neighbour.id === leaf.id || neighbour.channel !== leaf.channel || neighbour.frontId !== leaf.frontId) continue;
+    const neighbourOffset = offsets.get(neighbour.id) ?? 0;
+    if (neighbour.index < leaf.index) {
+      expect(neighbour.x1 + neighbourOffset).toBeLessThanOrEqual(leaf.x0 + current + 1e-6);
+    } else {
+      expect(leaf.x1 + current).toBeLessThanOrEqual(neighbour.x0 + neighbourOffset + 1e-6);
+    }
+  }
+}
+
+describe('ruch skrzydeł', () => {
+  const { leaves } = buildSceneModel(r1b);
+
+  it('ogranicza ruch lewego skrzydła tylnym skrzydłem, ignorując inne tory', () => {
+    const [left, , right] = leaves;
+    if (!left || !right) throw new Error('Brak skrzydeł wzorca');
+    const offsets = new Map<string, number>();
+    expect(slidingTravel(left, leaves, offsets)).toEqual({ min: -2, max: right.x0 - left.x1 });
+    const open = slidingTarget(left, leaves, offsets, false);
+    expect(open).toBe(764);
+    offsets.set(left.id, open);
+    expect(slidingTarget(left, leaves, offsets, true)).toBe(0);
+  });
+
+  it('każda pozycja pośrednia zachowuje kolejność i granice toru przy dowolnej serii ruchów', () => {
+    fc.assert(
+      fc.property(fc.array(fc.tuple(fc.integer({ min: 0, max: 2 }), fc.boolean()), { maxLength: 35 }), (actions) => {
+        const offsets = new Map<string, number>();
+        for (const [index, closing] of actions) {
+          const leaf = leaves[index];
+          if (!leaf) throw new Error('Brak skrzydła wzorca');
+          const from = offsets.get(leaf.id) ?? 0;
+          const to = slidingTarget(leaf, leaves, offsets, closing);
+          for (const t of [0, 0.25, 0.5, 0.75, 1]) checkTrack(leaf, from + t * (to - from), leaves, offsets);
+          offsets.set(leaf.id, to);
+        }
+      }),
+    );
+  });
+});

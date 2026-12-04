@@ -38,7 +38,12 @@ export default defineConfig({
     {
       name: 'chromium',
       // 1440×900 jak w przyszłych testach wizualnych (docs/research/05-projekt-aplikacji.md, „Visual checks”).
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+        // Testy lokalnej aplikacji renderują WebGL także na maszynach bez dostępnego GPU.
+        launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+      },
     },
   ],
   webServer: {
