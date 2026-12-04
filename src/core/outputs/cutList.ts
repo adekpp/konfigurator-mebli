@@ -57,6 +57,7 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
   const board = catalog.board(panel.boardId);
   if (!board) return undefined;
   const serviceOps = forService(panel);
+  const grain = panel.grain ?? board.grain;
   const edges = {
     D1: panel.edges.D1 ?? null,
     D2: panel.edges.D2 ?? null,
@@ -68,7 +69,7 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
   // równoważnych lic, bez zadanego kierunku słojów i bez obróbek, które ma wykonać hurtownia.
   if (
     board.interchangeableFaces &&
-    !board.grain &&
+    !grain &&
     serviceOps.length === 0 &&
     edges.S2 &&
     (edges.S1 === null || edges.S2 < edges.S1)
@@ -86,7 +87,7 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
     t: panel.t,
     l: panel.l,
     w: panel.w,
-    grain: board.grain,
+    grain,
     serviceOps,
     notes: panel.fitTolerance === undefined ? '' : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
   };

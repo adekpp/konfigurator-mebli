@@ -1,4 +1,4 @@
-import { EPS } from '@/core/numeric/tolerance';
+﻿import { EPS } from '@/core/numeric/tolerance';
 import { cutDimensions } from '@/core/outputs/cutList';
 import { diagnostic, type Rule } from '../rule';
 
@@ -16,6 +16,19 @@ export const partProduction: Rule = ({ catalog, project, result }) => {
     }
 
     const problems = [];
+    for (const id of new Set(Object.values(panel.edges))) {
+      const band = catalog.edgeBand(id);
+      if (band && band.w < panel.t - EPS) {
+        problems.push(
+          diagnostic(
+            'material.edgeTooNarrow',
+            'error',
+            { name: band.name, width: band.w, thickness: panel.t },
+            targets,
+          ),
+        );
+      }
+    }
     const { cutL, cutW } = cut;
     if (Math.max(cutL, cutW) < minPart.long - EPS || Math.min(cutL, cutW) < minPart.short - EPS) {
       problems.push(diagnostic('part.minSize', 'error', { l: cutL, w: cutW, ...minPart }, targets));
@@ -23,7 +36,7 @@ export const partProduction: Rule = ({ catalog, project, result }) => {
     const maxL = Math.min(sheet.l, board.sheet.l) - 2 * trim;
     const maxW = Math.min(sheet.w, board.sheet.w) - 2 * trim;
     const fits = cutL <= maxL + EPS && cutW <= maxW + EPS;
-    const fitsRotated = !board.grain && cutL <= maxW + EPS && cutW <= maxL + EPS;
+    const fitsRotated = !(panel.grain ?? board.grain) && cutL <= maxW + EPS && cutW <= maxL + EPS;
     if (!fits && !fitsRotated) {
       const key =
         (panel.role === 'top' || panel.role === 'bottom') && cutL > maxL + EPS ? 'body.maxWidth' : 'part.sheetFit';

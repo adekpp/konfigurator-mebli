@@ -1,4 +1,4 @@
-import type { Catalog } from '@/core/catalog/types';
+﻿import type { Catalog } from '@/core/catalog/types';
 import type { Body, FurnitureUnit, Project, Size, Tier } from '@/core/model/schema';
 import { approxEq } from '@/core/numeric/tolerance';
 import { type BuildOutputs, buildOutputs } from '@/core/outputs';
@@ -7,6 +7,7 @@ import { buildJoinery } from './joints/build';
 import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
 import { buildCarcass } from './parts/carcass';
+import { applyMaterialOverrides } from './parts/materialOverrides';
 import { buildSlidingFront } from './parts/sliding';
 import type {
   BuildResult,
@@ -93,7 +94,7 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
   panels.push(...interior.panels, ...(doors?.panels ?? []));
   const joinery = buildJoinery({
     unit,
-    panels,
+    panels: applyMaterialOverrides(panels, unit, catalog, diagnostics),
     catalog,
     interiorRear: carcass.opening.zRear,
     interiorFront: carcass.opening.zFront - (doors?.layout?.frontClearance ?? 0),

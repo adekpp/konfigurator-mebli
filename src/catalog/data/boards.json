@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "id": "plyta-wiorowa-18-biala",
     "name": "Płyta wiórowa laminowana 18 mm, biała (uni)",
@@ -54,6 +54,135 @@
       {
         "url": "https://kb.pl/materialy-budowlane/plyty-budowlane/przeglad-plyt-pilsniowych-rodzaje-ceny-opinie-zastosowanie/",
         "note": "Gęstość HDF > 900 kg/m³ (poradnik, research 02, [KB2]) → ok. 2,7 kg/m² przy 3 mm"
+      }
+    ]
+  },
+  {
+    "id": "egger-u708-st9-18",
+    "name": "EGGER U708 ST9 Szary jasny, 18 mm",
+    "maker": "EGGER",
+    "verified": false,
+    "kind": "chipboard",
+    "decor": "Szary jasny",
+    "tNom": 18,
+    "tAct": 18,
+    "sheet": {
+      "l": 2800,
+      "w": 2070
+    },
+    "grain": false,
+    "decorCode": "U708 ST9",
+    "previewColor": "#CFD0CF",
+    "interchangeableFaces": true,
+    "kgM2": 12.6,
+    "E": 1600,
+    "remarks": "Masa powierzchniowa jest orientacyjna, a rzeczywista grubość zależy od partii. Przed produkcją zmierz płytę i sprawdź jej masę u dostawcy.",
+    "sources": [
+      {
+        "url": "https://www.egger.com/pl/meble-i-aranzacja-wnetrz/dekory/U708_9?country=PL",
+        "note": "Dekor U708 Szary jasny, matowa struktura ST9."
+      },
+      {
+        "url": "https://www.meble.pl/p2158793%2Cplyta-meblowa-egger-u708-st9-szary-jasny-18-mm.html",
+        "note": "Arkusz 2800 × 2070 × 18 mm. Orientacyjna masa arkusza 73 kg daje 12,6 kg/m²; powłoka jest obustronna."
+      },
+      {
+        "url": "https://www.egger.com/get_download/cd2d1780-3ac8-45f3-aa4e-e19965ff85fd/Technical_Datasheet_E1E05_TSCA_P2_CE_TD-191_English.pdf?country=DK",
+        "note": "Egger P2, s. 1: moduł E = 1600 N/mm² dla grubości powyżej 13 do 20 mm."
+      },
+      {
+        "url": "https://www.egger.com/get_download/2af31a26-55b3-45c6-9a0e-27d963dcabdd/Product_Decors_and_Services_Brochure_2024.pdf#page=12",
+        "note": "U708 ST9: najbliższy RAL 7047. Próbka na ekranie jest przybliżeniem tego odniesienia."
+      },
+      {
+        "url": "https://ralcolor.net/ral-7047-telegrey-4.php",
+        "note": "Orientacyjny kolor sRGB RAL 7047 do podglądu dekoru."
+      }
+    ]
+  },
+  {
+    "id": "egger-u708-st9-25",
+    "name": "EGGER U708 ST9 Szary jasny, 25 mm",
+    "maker": "EGGER",
+    "verified": false,
+    "kind": "chipboard",
+    "decor": "Szary jasny",
+    "tNom": 25,
+    "tAct": 25,
+    "sheet": {
+      "l": 2800,
+      "w": 2070
+    },
+    "grain": false,
+    "decorCode": "U708 ST9",
+    "previewColor": "#CFD0CF",
+    "interchangeableFaces": true,
+    "kgM2": 18,
+    "E": 1500,
+    "remarks": "Masa powierzchniowa jest orientacyjna, a rzeczywista grubość zależy od partii. Przed produkcją zmierz płytę i sprawdź jej masę u dostawcy.",
+    "sources": [
+      {
+        "url": "https://www.egger.com/pl/meble-i-aranzacja-wnetrz/dekory/U708_9?country=PL",
+        "note": "Dekor U708 Szary jasny, matowa struktura ST9."
+      },
+      {
+        "url": "https://www.demos-trade.pl/dtdl-u708-st9-szary-jasny-2800-2070-25/",
+        "note": "Arkusz Eurodekor 2800 × 2070 × 25 mm z powłoką po obu stronach."
+      },
+      {
+        "url": "https://www.egger.com/get_download/cd2d1780-3ac8-45f3-aa4e-e19965ff85fd/Technical_Datasheet_E1E05_TSCA_P2_CE_TD-191_English.pdf?country=DK",
+        "note": "Egger P2, s. 1: moduł E = 1500 N/mm² dla grubości powyżej 20 do 25 mm."
+      },
+      {
+        "url": "https://www.egger.com/get_download/07630c36-a8d1-4b74-915b-691215da7e84/Certificate_Eurodekor_E1E05_TSCA_P2_and_Flammex_VOC_TUEV_PROFiCERT_English.pdf?country=RO#page=2",
+        "note": "Historyczna karta materiału Eurodekor P2, s. 2: zakres 600–720 kg/m³. Górna wartość × 0,025 m daje orientacyjnie 18 kg/m² bez tolerancji."
+      },
+      {
+        "url": "https://www.egger.com/get_download/2af31a26-55b3-45c6-9a0e-27d963dcabdd/Product_Decors_and_Services_Brochure_2024.pdf#page=12",
+        "note": "U708 ST9: najbliższy RAL 7047. Próbka na ekranie jest przybliżeniem tego odniesienia."
+      },
+      {
+        "url": "https://ralcolor.net/ral-7047-telegrey-4.php",
+        "note": "Orientacyjny kolor sRGB RAL 7047 do podglądu dekoru."
+      }
+    ]
+  },
+  {
+    "id": "egger-h1145-st10-18",
+    "name": "EGGER H1145 ST10 Dąb Bardolino naturalny, 18 mm",
+    "maker": "EGGER",
+    "verified": false,
+    "kind": "chipboard",
+    "decor": "Dąb Bardolino naturalny",
+    "tNom": 18,
+    "tAct": 18,
+    "sheet": {
+      "l": 2800,
+      "w": 2070
+    },
+    "grain": true,
+    "decorCode": "H1145 ST10",
+    "previewColor": "#C4A78A",
+    "interchangeableFaces": true,
+    "kgM2": 12.6,
+    "E": 1600,
+    "remarks": "Masa powierzchniowa jest orientacyjna, a rzeczywista grubość zależy od partii. Przed produkcją zmierz płytę i sprawdź jej masę u dostawcy.",
+    "sources": [
+      {
+        "url": "https://www.egger.com/pl/meble-i-aranzacja-wnetrz/dekory/H1145_10?country=PL",
+        "note": "Dekor drewnopodobny Dąb Bardolino naturalny ST10. Kolor podglądu to mediana RGB próbki dekoru producenta; grafiki nie dołączamy do aplikacji."
+      },
+      {
+        "url": "https://www.prodesk.com.pl/produkt/plyta-meblowa-egger-h1145-st10?thickness=18.00",
+        "note": "Arkusz 2800 × 2070 × 18 mm, orientacyjnie 73 kg, czyli 12,6 kg/m²."
+      },
+      {
+        "url": "https://center-mebel24.pl/pl/p/H1145-ST10-Plyta-wiorowa-2800x2070x18mm-EGGER/15468",
+        "note": "Struktura ST10 po obu stronach; dekor o słojach wzdłuż arkusza."
+      },
+      {
+        "url": "https://www.egger.com/get_download/cd2d1780-3ac8-45f3-aa4e-e19965ff85fd/Technical_Datasheet_E1E05_TSCA_P2_CE_TD-191_English.pdf?country=DK",
+        "note": "Egger P2, s. 1: moduł E = 1600 N/mm² dla grubości powyżej 13 do 20 mm."
       }
     ]
   }

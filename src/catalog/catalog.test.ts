@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Testy danych katalogu. Każdy przypadek wskazuje źródło (klucz z `docs/research/` i URL w danych pozycji).
  * Wartości niezweryfikowane mają testy z prefiksem `assumption:` — przypinają bieżące założenie do czasu weryfikacji.
  */
@@ -41,6 +41,9 @@ describe('katalog — zasady ADR 0005', () => {
   it('lista niezweryfikowanych pozycji jest stabilna (zmiana musi być widoczna w przeglądzie PR)', () => {
     expect(defaultCatalog.unverified()).toEqual([
       'drazek-owalny-30x15', // #44 — rozpiętość bez podpory, naddatek długości, znaczenie odstępu 41 mm
+      'egger-h1145-st10-18', // masa powierzchniowa i grubość rzeczywista partii
+      'egger-u708-st9-18',
+      'egger-u708-st9-25',
       'gemini-18-zestaw', // #43 — skład zestawu na skrzydło
       'gwozdz-1.2x16', // #57 — rozmiar i rozstaw gwoździ pleców
       'hdf-3-bialy', // #57 — masa powierzchniowa z poradnika

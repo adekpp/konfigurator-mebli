@@ -46,5 +46,68 @@
         "note": "Ostermann, karta techniczna obrzeży ABS: grubość +0,10/−0,20 mm dla obrzeży 1,1–2 mm (research 02, [OST2])"
       }
     ]
+  },
+  {
+    "id": "egger-abs-u708-st9-23x0.8",
+    "name": "EGGER ABS U708 ST9 Szary jasny, 23 × 0,8 mm",
+    "maker": "EGGER",
+    "verified": true,
+    "material": "abs",
+    "decorCode": "U708 ST9",
+    "decor": "Szary jasny",
+    "w": 23,
+    "t": 0.8,
+    "sources": [
+      {
+        "url": "https://www.demos24plus.com/content/wysiwyg/pl/Dokumenty/Ulotki/PL-202110-Obrze%C5%BCa-Egger-A4-KBT-TD-WEB.pdf#page=1",
+        "note": "Program obrzeży EGGER, s. 1: kod U708 ST9 i format 23 × 0,8 mm."
+      },
+      {
+        "url": "https://www.prodesk.com.pl/produkt/obrzeze-egger-u708-st9",
+        "note": "Formaty obrzeża ABS dopasowanego do U708 ST9, w tym 23 × 0,8 mm."
+      }
+    ]
+  },
+  {
+    "id": "egger-abs-u708-st9-43x2",
+    "name": "EGGER ABS U708 ST9 Szary jasny, 43 × 2 mm",
+    "maker": "EGGER",
+    "verified": true,
+    "material": "abs",
+    "decorCode": "U708 ST9",
+    "decor": "Szary jasny",
+    "w": 43,
+    "t": 2,
+    "sources": [
+      {
+        "url": "https://www.demos24plus.com/content/wysiwyg/pl/Dokumenty/Ulotki/PL-202110-Obrze%C5%BCa-Egger-A4-KBT-TD-WEB.pdf#page=1",
+        "note": "Program obrzeży EGGER, s. 1: kod U708 ST9 i format 43 × 2 mm."
+      },
+      {
+        "url": "https://www.prodesk.com.pl/produkt/obrzeze-egger-u708-st9",
+        "note": "Formaty obrzeża ABS dopasowanego do U708 ST9, w tym 43 × 2 mm."
+      }
+    ]
+  },
+  {
+    "id": "egger-abs-h1145-st10-23x0.8",
+    "name": "EGGER ABS H1145 ST10 Dąb Bardolino naturalny, 23 × 0,8 mm",
+    "maker": "EGGER",
+    "verified": true,
+    "material": "abs",
+    "decorCode": "H1145 ST10",
+    "decor": "Dąb Bardolino naturalny",
+    "w": 23,
+    "t": 0.8,
+    "sources": [
+      {
+        "url": "https://www.demos24plus.com/content/wysiwyg/pl/Dokumenty/Ulotki/PL-202110-Obrze%C5%BCa-Egger-A4-KBT-TD-WEB.pdf#page=1",
+        "note": "Program obrzeży EGGER, s. 1: H1145 ST10, 23 × 0,8 mm, indeks 417885."
+      },
+      {
+        "url": "https://panelstyl.pl/oferta/obrzeza-meblowe/h1145-3",
+        "note": "Obrzeże H1145 ST10 i dostępne formaty dopasowane do dekoru płyty."
+      }
+    ]
   }
 ]

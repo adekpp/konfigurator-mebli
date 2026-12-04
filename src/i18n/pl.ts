@@ -168,6 +168,10 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
   const dimensions = (length: string, width: string) => `${formatNumber(num(params, length))} × ${mm(width)}`;
 
   switch (key) {
+    case 'material.edgeTooNarrow':
+      return `Obrzeże „${text('name')}” ma szerokość ${mm('width')}, a płyta grubość ${mm('thickness')}. Wybierz szersze obrzeże w ustawieniach materiałów.`;
+    case 'material.overrideThickness':
+      return `Płyta „${text('name')}” ma grubość ${mm('actual')}, a ta formatka wymaga ${mm('required')}. Zmień materiał całej roli lub wybierz płytę o tej samej grubości.`;
     case 'catalog.missingBoard':
       return `W katalogu brakuje płyty „${text('id')}”.`;
     case 'catalog.missingEdgeBand':
