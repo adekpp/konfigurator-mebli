@@ -1,12 +1,95 @@
-import { pl } from '@/i18n/pl';
+﻿import type { Catalog } from '@/core/catalog/types';
+import type { EditCommand, EditRefusal } from '@/core/edit/commands';
+import type { BuildResult } from '@/core/engine/build';
+import type { Project } from '@/core/model/schema';
+import { countOf, editRefusalMessage, formatBuildDiagnostic, pl, type StepKey } from '@/i18n/pl';
+import { type PresetKey, presets } from '@/state/presets';
+import { DimensionsForm } from '@/ui/forms/DimensionsForm';
+import { fieldClass } from '@/ui/forms/NumberField';
+import { SlidingDoorsForm } from '@/ui/forms/SlidingDoorsForm';
 
-export function InspectorPanel() {
+interface InspectorPanelProps {
+  step: StepKey;
+  project: Project;
+  design: BuildResult;
+  catalog: Catalog;
+  refusal: EditRefusal | null;
+  dispatch: (command: EditCommand) => void;
+  onSelectPreset: (preset: PresetKey) => void;
+}
+
+export function InspectorPanel({
+  step,
+  project,
+  design,
+  catalog,
+  refusal,
+  dispatch,
+  onSelectPreset,
+}: InspectorPanelProps) {
+  const [unit] = project.units;
+  const preset = project.id === presets.r1a.id ? 'r1a' : project.id === presets.r1b.id ? 'r1b' : '';
   return (
-    <aside aria-label={pl.shell.inspectorHeading} className="min-h-0 overflow-y-auto border-l bg-card p-4">
-      <h2 className="pb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-        {pl.shell.inspectorHeading}
-      </h2>
-      <p className="text-muted-foreground text-sm">{pl.shell.inspectorEmpty}</p>
+    <aside
+      aria-label={pl.shell.inspectorHeading}
+      className="min-h-0 border-t bg-card p-4 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+    >
+      <h2 className="mb-4 font-semibold text-base tracking-tight">{pl.steps[step]}</h2>
+      {step === 'dimensions' && (
+        <div className="grid gap-5">
+          <label className="grid gap-1 font-medium text-sm">
+            {pl.configuration.preset}
+            <select
+              className={fieldClass}
+              value={preset}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (value === 'r1a' || value === 'r1b') onSelectPreset(value);
+              }}
+            >
+              {!preset && <option value="">{pl.configuration.choosePreset}</option>}
+              <option value="r1a">{pl.configuration.presets.r1a}</option>
+              <option value="r1b">{pl.configuration.presets.r1b}</option>
+            </select>
+          </label>
+          {unit && (
+            <DimensionsForm
+              key={project.id + unit.id}
+              unit={unit}
+              ceilingH={project.room?.ceilingH ?? null}
+              dispatch={dispatch}
+            />
+          )}
+        </div>
+      )}
+      {step === 'slidingDoors' &&
+        (unit ? (
+          <SlidingDoorsForm unit={unit} catalog={catalog} dispatch={dispatch} />
+        ) : (
+          <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>
+        ))}
+      {step === 'summary' && (
+        <div className="grid gap-3 text-sm">
+          <p>{countOf(design.panels.length, pl.units.panels)}</p>
+          {design.diagnostics.length > 0 && (
+            <ul className="list-disc space-y-2 pl-4">
+              {design.diagnostics.map((diagnostic, index) => (
+                <li key={diagnostic.ruleId + String(index)}>
+                  {formatBuildDiagnostic(diagnostic.key, diagnostic.params)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {step !== 'dimensions' && step !== 'slidingDoors' && step !== 'summary' && (
+        <p className="text-muted-foreground text-sm">{pl.configuration.stepUnavailable}</p>
+      )}
+      {refusal && (
+        <p className="mt-4 text-destructive text-sm" role="alert">
+          {editRefusalMessage(refusal)}
+        </p>
+      )}
     </aside>
   );
 }

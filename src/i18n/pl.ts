@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Teksty interfejsu i formatowanie po polsku.
  *
  * Moduł czysty (bez DOM): używany przez UI, walidację i eksport. Komunikaty diagnostyk
@@ -84,14 +84,57 @@ export const pl = {
     stepsHeading: 'Kroki',
     inspectorHeading: 'Inspektor',
     inspectorEmpty: 'Zaznacz element, aby zobaczyć jego wymiary, materiał i obróbki.',
-    viewportPlaceholder: 'Tu pojawi się model szafy. Silnik i widok 3D powstają w kamieniu milowym M1.',
+    viewportPlaceholder: 'Podgląd modelu szafy jest w przygotowaniu.',
     noWarnings: 'Brak ostrzeżeń',
     sheets: 'Arkusze',
     price: 'Cena',
     notAvailable: '—',
   },
+  configuration: {
+    mm: 'mm',
+    opening: 'Otwieranie projektu…',
+    dimensions: 'Wymiary zewnętrzne',
+    dimension: { w: 'Szerokość', h: 'Wysokość', d: 'Głębokość' },
+    ceiling: 'Wysokość sufitu (opcjonalna)',
+    construction: 'Konstrukcja',
+    back: 'Plecy',
+    nailed: 'Przybite',
+    groove: 'We wpuście',
+    base: 'Podstawa',
+    plinth: 'Cokół',
+    legs: 'Nóżki',
+    none: 'Brak',
+    plinthHeight: 'Wysokość cokołu',
+    plinthSetback: 'Cofnięcie cokołu',
+    wallFixing: 'Mocowanie do ściany',
+    preset: 'Wzorzec szafy',
+    choosePreset: 'Wybierz wzorzec',
+    choosePresetHint: 'Wybierz wzorzec w kroku „Wymiary i korpus”.',
+    presets: { r1a: 'R1a · 2 skrzydła', r1b: 'R1b · 3 skrzydła' },
+    addSliding: 'Dodaj drzwi przesuwne',
+    noSlidingSystem: 'Brak dostępnego systemu drzwi przesuwnych.',
+    slidingSystem: 'System drzwi',
+    leafCount: 'Liczba skrzydeł',
+    automatic: 'Automatycznie',
+    softClose: 'Domykacze',
+    numberRange: (min: number, max: number, whole: boolean) =>
+      `Wpisz wartość od ${formatNumber(min)} do ${formatMm(max)}${whole ? ' w pełnych milimetrach.' : '.'}`,
+    stepUnavailable: 'Ten krok będzie dostępny w kolejnej wersji.',
+    stepStatus: {
+      done: 'Ustawienia gotowe',
+      warning: 'Sprawdź ostrzeżenia',
+      error: 'Wymaga poprawy',
+    },
+    save: {
+      idle: 'Autozapis włączony',
+      pending: 'Zapisywanie…',
+      saved: 'Zapisano na tym urządzeniu',
+      unavailable: 'Zapis lokalny niedostępny',
+    },
+  },
   units: {
     panels: { one: 'formatka', few: 'formatki', many: 'formatek', other: 'formatki' },
+    errors: { one: 'błąd', few: 'błędy', many: 'błędów', other: 'błędu' },
     warnings: { one: 'ostrzeżenie', few: 'ostrzeżenia', many: 'ostrzeżeń', other: 'ostrzeżenia' },
     sizes: { one: 'rozmiar', few: 'rozmiary', many: 'rozmiarów', other: 'rozmiaru' },
   },
@@ -110,6 +153,28 @@ export const pl = {
 
 export type StepKey = keyof typeof pl.steps;
 export type ViewModeKey = keyof typeof pl.viewModes;
+
+/** Tekst diagnostyki silnika, niezależny od sposobu jej prezentacji. */
+export function formatBuildDiagnostic(key: string, params: Readonly<Record<string, string | number>>): string {
+  switch (key) {
+    case 'catalog.missingBoard':
+      return `W katalogu brakuje płyty „${String(params.id ?? '')}”.`;
+    case 'carcass.dimensions':
+      return 'Sprawdź wymiary szafy oraz wysokość i cofnięcie cokołu.';
+    case 'carcass.envelope':
+      return 'Bryła lub poziom nie mieści się w wymiarach szafy.';
+    case 'carcass.unsupported':
+      return 'Ten wariant konstrukcji nie jest jeszcze obsługiwany.';
+    case 'back.dimensions':
+      return 'Wymiary szafy są za małe na przybite plecy.';
+    case 'back.sheet':
+      return 'Plecy nie mieszczą się w dostępnym arkuszu.';
+    case 'back.partition':
+      return 'Podział pleców wymaga przegrody podpierającej obie części.';
+    default:
+      return `Sprawdź konfigurację szafy (${key}).`;
+  }
+}
 
 type Params = EditRefusal['params'];
 
