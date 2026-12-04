@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Testy danych katalogu. Każdy przypadek wskazuje źródło (klucz z `docs/research/` i URL w danych pozycji).
  * Wartości niezweryfikowane mają testy z prefiksem `assumption:` — przypinają bieżące założenie do czasu weryfikacji.
  */
@@ -60,6 +60,7 @@ describe('katalog — zasady ADR 0005', () => {
       'laguna-rama-ramiak',
       'laguna-rama-tor-dolny',
       'laguna-rama-uchwyt',
+      'minifix-15-m200', // #111 — rozstaw par i pasowanie kołków wymagają próby warsztatowej
       'mocowanie-scienne-2-katowniki', // #57 — model kątownika, wkręty do korpusu
       'sevroll-gemini-18', // #43 — strefa torów, obrzeże wypełnienia
       'sevroll-gemini-18-oaza', // #43 — strefa torów, mocowanie, dostępność profilu

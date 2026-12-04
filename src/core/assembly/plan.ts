@@ -96,7 +96,13 @@ function planUnit(
   if (clearance) return clearance;
   // W P5 korpus obraca się wokół osi wysokości, dopiero w P6 wokół osi szerokości (reguła standUp).
   const turnClearance = Math.hypot(unit.dims.w, unit.dims.d);
-  if (!upright && !modular && ceiling !== undefined && turnClearance > ceiling) {
+  if (
+    !upright &&
+    !modular &&
+    unit.construction.connector?.systemId !== 'minifix-15-m200' &&
+    ceiling !== undefined &&
+    turnClearance > ceiling
+  ) {
     return blocker(
       unit,
       'standUp',

@@ -11,7 +11,7 @@ export const catalogUnverified: Rule = ({ catalog, project, result }) => {
   }
   for (const part of result.linear) ids.add(part.itemId);
   for (const system of catalog.data.connectors) {
-    if (hardware.has(system.screwItemId)) ids.add(system.id);
+    if (hardware.has(system.kind === 'confirmat' ? system.screwItemId : system.boltItemId)) ids.add(system.id);
   }
   for (const system of catalog.data.shelfPins) {
     if (hardware.has(system.pinItemId)) ids.add(system.id);

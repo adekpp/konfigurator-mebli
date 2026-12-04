@@ -24,7 +24,7 @@ import { deriveLagunaRamaGama } from './sliding/lagunaRamaGama';
 import { deriveSevrollGemini18 } from './sliding/sevrollGemini18';
 
 /** Wersja katalogu; zmiana wartości lub pozycji podnosi wersję (projekt zapisuje ją jako `catalogVersion`). */
-export const CATALOG_VERSION = '2026.12.12';
+export const CATALOG_VERSION = '2026.12.13';
 
 /** Preset profilu hurtowni dla nowych projektów. */
 export const DEFAULT_CUTTING_SERVICE_ID = 'hurtownia-ogolna';

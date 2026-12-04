@@ -72,6 +72,9 @@ export function DimensionsForm({ unit, ceilingH, assemblyIssue, dispatch }: Dime
               [
                 ['leftSpace', 'Wolne miejsce z lewej strony korpusu na stanowisku', 12000],
                 ['rightSpace', 'Wolne miejsce z prawej strony korpusu na stanowisku', 12000],
+                ...(unit.construction.connector?.systemId === 'minifix-15-m200'
+                  ? [['frontSpace', 'Wolne miejsce przed korpusem na stanowisku', 12000] as const]
+                  : []),
                 ['rearSpace', 'Wolne miejsce za korpusem na stanowisku', 12000],
                 ['rearWorkingDepth', 'Miejsce potrzebne osobie i narzędziom do pracy z tyłu', 12000],
                 ['toolSpace', 'Miejsce potrzebne do wkręcenia łącznika z narzędziem', 1000],
@@ -195,6 +198,24 @@ export function DimensionsForm({ unit, ceilingH, assemblyIssue, dispatch }: Dime
             />
           </>
         )}
+        <label className="grid gap-1 font-medium text-sm">
+          Złącza korpusu
+          <select
+            className={fieldClass}
+            value={construction.connector?.systemId ?? 'konfirmat-7x50'}
+            onChange={(event) =>
+              setConstruction({
+                connector: {
+                  systemId: event.currentTarget.value,
+                  autoSwitch: construction.connector?.autoSwitch ?? true,
+                },
+              })
+            }
+          >
+            <option value="konfirmat-7x50">Konfirmaty 7 × 50</option>
+            <option value="minifix-15-m200">Häfele Minifix 15 z kołkami 8 × 35</option>
+          </select>
+        </label>
         <label className="flex min-h-8 items-center gap-2 text-sm">
           <input
             type="checkbox"

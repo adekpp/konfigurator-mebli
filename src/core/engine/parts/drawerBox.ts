@@ -1,4 +1,4 @@
-import type { Board, ConnectorSystem, DrawerDeriveResult } from '@/core/catalog/types';
+import type { Board, ConfirmatSystem, DrawerDeriveResult } from '@/core/catalog/types';
 import type { Vec3 } from '@/core/geometry/vec';
 import { EPS } from '@/core/numeric/tolerance';
 import { fastenerPositions, placeConfirmats } from '../joints/confirmats';
@@ -17,7 +17,7 @@ interface BoxInput {
   wood: Board;
   hdf: Board;
   runnerHeight: number;
-  connector: ConnectorSystem;
+  connector: ConfirmatSystem;
   hosts: readonly [Panel, Panel];
   layers: readonly [number, number];
   spacerBoard: Board;
