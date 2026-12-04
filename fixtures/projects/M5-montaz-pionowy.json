@@ -60,7 +60,8 @@
           "wallFixing": true,
           "assembly": {
             "mode": "upright",
-            "sideSpace": 200,
+            "leftSpace": 200,
+            "rightSpace": 200,
             "rearSpace": 600,
             "rearWorkingDepth": 600,
             "toolSpace": 75,

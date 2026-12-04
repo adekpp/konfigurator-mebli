@@ -14,7 +14,8 @@ test('przełącza niski R1a na pionowy montaż i drukuje go od strony tyłu', as
   }
   await measure('Wysokość sufitu (opcjonalna)', 2375);
   await page.getByLabel('Sposób montażu').selectOption('upright');
-  await measure('Wolne miejsce przy węższym z obu boków stanowiska', 200);
+  await measure('Wolne miejsce z lewej strony korpusu na stanowisku', 200);
+  await measure('Wolne miejsce z prawej strony korpusu na stanowisku', 200);
   await measure('Wolne miejsce za korpusem na stanowisku', 599);
   await measure('Miejsce potrzebne osobie i narzędziom do pracy z tyłu', 600);
   await measure('Miejsce potrzebne do wkręcenia łącznika z narzędziem', 75);

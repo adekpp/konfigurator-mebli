@@ -68,7 +68,8 @@ export function DimensionsForm({ unit, ceilingH, assemblyIssue, dispatch }: Dime
             </p>
             {(
               [
-                ['sideSpace', 'Wolne miejsce przy węższym z obu boków stanowiska', 12000],
+                ['leftSpace', 'Wolne miejsce z lewej strony korpusu na stanowisku', 12000],
+                ['rightSpace', 'Wolne miejsce z prawej strony korpusu na stanowisku', 12000],
                 ['rearSpace', 'Wolne miejsce za korpusem na stanowisku', 12000],
                 ['rearWorkingDepth', 'Miejsce potrzebne osobie i narzędziom do pracy z tyłu', 12000],
                 ['toolSpace', 'Miejsce potrzebne do wkręcenia łącznika z narzędziem', 1000],

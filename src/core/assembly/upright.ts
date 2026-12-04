@@ -23,7 +23,8 @@ export function uprightSite(unit: FurnitureUnit, ceiling: number | undefined) {
       'Zmierz najniższą wysokość sufitu na stanowisku i całej drodze przesunięcia. Wpisz ją w wymiarach.',
     );
   if (
-    a.sideSpace === undefined ||
+    a.leftSpace === undefined ||
+    a.rightSpace === undefined ||
     a.rearSpace === undefined ||
     a.toolSpace === undefined ||
     a.anchorSpace === undefined ||
@@ -133,7 +134,9 @@ export function screwAccess(
       ? positive
         ? ceiling - support - (p.y - m.bounds.min.y)
         : support + p.y - m.bounds.min.y
-      : (a.sideSpace ?? 0) + (positive ? m.bounds.max.x - p.x : p.x - m.bounds.min.x);
+      : positive
+        ? (a.rightSpace ?? 0) + m.bounds.max.x - p.x
+        : (a.leftSpace ?? 0) + p.x - m.bounds.min.x;
   const { gap, key } = obstruction(occupied, host.key, p, axis, positive, limit);
   const obstacle = key
     ? (plan.labels[key] ?? key)

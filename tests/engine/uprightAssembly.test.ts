@@ -11,7 +11,8 @@ function example(key: 'r1a' | 'r1b' | 'r2' = 'r1a', ceiling = 2380) {
   project.room = { ceilingH: ceiling };
   const config = {
     mode: 'upright' as const,
-    sideSpace: 400,
+    leftSpace: 400,
+    rightSpace: 400,
     rearSpace: 650,
     rearWorkingDepth: 600,
     toolSpace: 75,
@@ -58,16 +59,16 @@ describe('montaż na stojąco', () => {
     config.rearSpace = 599;
     expect(run().assemblyPlan.blockers[0]?.diagnosticKeys).toEqual(['assembly.upright.rear']);
     config.rearSpace = 600;
-    config.sideSpace = 74;
+    config.leftSpace = 74;
     expect(run().assemblyPlan.blockers[0]?.message).toContain('przy boku');
-    config.sideSpace = 75;
+    config.leftSpace = 75;
     expect(run().assemblyPlan.blockers).toEqual([]);
     project.room = { ceilingH: 2374 };
     expect(run().assemblyPlan.blockers[0]?.diagnosticKeys).toEqual(['assembly.upright.anchorAccess']);
     project.room = { ceilingH: 2375 };
     expect(run().assemblyPlan.blockers).toEqual([]);
     config.toolSpace = 101;
-    config.sideSpace = 200;
+    config.leftSpace = 200;
     project.room = { ceilingH: 2402 };
     expect(run().assemblyPlan.blockers[0]?.message).toMatch(/posadzka.+100 mm/u);
     config.supportHeight = 1;

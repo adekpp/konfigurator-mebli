@@ -78,7 +78,7 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
         code,
         dimensions: dimension(dims.w, dims.h, dims.d),
         ...(a?.mode === 'upright' && {
-          uprightStation: `${code} · sufit ${project.room?.ceilingH} mm, wolne przy obu bokach po ${a.sideSpace} mm, z tyłu ${a.rearSpace} mm (potrzebne ${a.rearWorkingDepth} mm). Podparcie ${a.supportHeight ?? 0} mm nad posadzką. Wkręcanie łącznika wymaga ${a.toolSpace} mm, mocowanie kątownika nad wieńcem ${a.anchorSpace} mm.${a.liftOverhead === undefined ? '' : ` Osprzęt nad nadstawką ${a.liftOverhead} mm.`}`,
+          uprightStation: `${code} · sufit ${project.room?.ceilingH} mm, wolne z lewej ${a.leftSpace} mm, z prawej ${a.rightSpace} mm, z tyłu ${a.rearSpace} mm (potrzebne ${a.rearWorkingDepth} mm). Podparcie ${a.supportHeight ?? 0} mm nad posadzką. Wkręcanie łącznika wymaga ${a.toolSpace} mm, mocowanie kątownika nad wieńcem ${a.anchorSpace} mm.${a.liftOverhead === undefined ? '' : ` Osprzęt nad nadstawką ${a.liftOverhead} mm.`}`,
         }),
       };
     }),

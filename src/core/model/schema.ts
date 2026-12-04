@@ -75,7 +75,8 @@ export const ConstructionSchema = z.strictObject({
   assembly: z
     .strictObject({
       mode: z.enum(['tilt', 'upright']),
-      sideSpace: z.int().min(0).max(12000).exactOptional(),
+      leftSpace: z.int().min(0).max(12000).exactOptional(),
+      rightSpace: z.int().min(0).max(12000).exactOptional(),
       rearSpace: z.int().min(0).max(12000).exactOptional(),
       rearWorkingDepth: z.int().positive().max(12000).exactOptional(),
       toolSpace: z.int().positive().max(1000).exactOptional(),
