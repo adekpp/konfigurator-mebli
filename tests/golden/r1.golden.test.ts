@@ -4,6 +4,9 @@ import { defaultCatalog } from '@/catalog';
 import { build } from '@/core/engine/build';
 import { decodeProjectJson } from '@/core/model/file';
 import { universalCsv } from '@/core/outputs/exporters/universalCsv';
+import { buildFrontView } from '@/drawings/frontView';
+import { toSvgString } from '@/drawings/svg';
+import { frontDrawingInput } from '@/ui/drawings/frontDrawingInput';
 import { expectGolden } from './harness';
 
 const EXPORTED_AT = '2026-12-04T00:00:00.000Z';
@@ -17,6 +20,17 @@ describe.each([
   if (!decoded.ok) throw new Error(`Nie można odczytać wzorca ${file}`);
   const { project } = decoded;
   const result = build(project, defaultCatalog);
+
+  it.each([
+    { file: 'front.svg', doors: false },
+    { file: 'front-z-drzwiami.svg', doors: true },
+  ])('zachowuje geometrię rzutu $file z aktualnego projektu', ({ file, doors }) => {
+    const unit = project.units[0];
+    if (!unit) throw new Error('Brak szafy we wzorcu.');
+    const view = buildFrontView(frontDrawingInput(result, unit.id), doors);
+    if (!view) throw new Error('Brak rzutu wzorcowej szafy.');
+    expectGolden(fixture, file, toSvgString(view));
+  });
 
   // Ręczne wymiary gotowe i do cięcia, obrzeża, słoje i ilości: docs/fixtures/R1a.md oraz R1b.md, §6.
   it('zachowuje bajty listy formatek CSV', () => {
