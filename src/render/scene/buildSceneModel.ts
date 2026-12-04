@@ -1,12 +1,13 @@
-﻿import type { Catalog } from '@/core/catalog/types';
+import type { Catalog } from '@/core/catalog/types';
 import { drawerRunnerBounds } from '@/core/engine/layout/drawerRunnerBounds';
 import type { BuildResult, Panel, PartKey } from '@/core/engine/types';
 import { type Axis6, IDENTITY_AXES } from '@/core/geometry/axis6';
 import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
 import { type Box3, boxSize, type Vec3 } from '@/core/geometry/vec';
 import { moduleConnections } from '@/core/outputs/moduleConnections';
+import { frameBox } from './frameBox';
 
-export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal';
+export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal' | 'mirror' | 'mirrorBack' | 'glass';
 
 export interface SceneBox {
   readonly id: string;
@@ -89,6 +90,7 @@ export function buildSceneModel(
   const panelByKey = new Map(result.panels.map((panel) => [panel.key, panel]));
   const leaves: SceneLeaf[] = [];
   const profiles: SceneBox[] = [];
+  const glazing: SceneBox[] = [];
 
   for (const interior of result.interiors ?? []) {
     for (const drawer of interior.drawers) {
@@ -113,10 +115,11 @@ export function buildSceneModel(
     front.leaves.forEach((leaf, index) => {
       const id = `${front.frontId}/${index + 1}`;
       const { fillingKey, channel, x0, x1, zCentre } = leaf;
+      const firstPart = leaf.fillings[0]?.key ?? fillingKey;
       leaves.push({
         id,
         frontId: front.frontId,
-        ...(fillingKey === undefined ? {} : { partKey: fillingKey }),
+        ...(firstPart === undefined ? {} : { partKey: firstPart }),
         index,
         channel,
         x0,
@@ -124,6 +127,14 @@ export function buildSceneModel(
         start: front.opening.x0,
         end: front.opening.x1,
       });
+      if (leaf.profiles) {
+        for (const filling of leaf.fillings) {
+          if (filling.kind === 'board') leafByPanel.set(filling.key, id);
+          else glazing.push(frameBox(filling.key, id, filling.bounds, filling.kind));
+        }
+        for (const profile of leaf.profiles) profiles.push(frameBox(profile.key, id, profile.bounds, 'metal'));
+        return;
+      }
       const prefix = `${partPrefix}/SK${index + 1}`;
       if (front.bottomRail) {
         const y = front.leafY0 + (front.leafH - front.filling.h) / 4;
@@ -160,16 +171,18 @@ export function buildSceneModel(
     });
     for (const track of front.tracks) {
       const top = track.position === 'top';
-      const h = top ? 16 : 6;
+      const h = track.section?.height ?? (top ? 16 : 6);
+      const depth = track.section?.depth ?? trackZone;
+      const face = opening.zFront - (track.section?.frontOffset ?? 0);
       profiles.push(
         profile(
           `${partPrefix}/${top ? 'TG' : 'TD'}`,
           {
             x: opening.x0 + track.length / 2,
             y: top ? opening.y1 - h / 2 : opening.y0 + h / 2,
-            z: opening.zFront - trackZone / 2,
+            z: face - depth / 2,
           },
-          { x: track.length, y: h, z: trackZone },
+          { x: track.length, y: h, z: depth },
         ),
       );
     }
@@ -219,7 +232,7 @@ export function buildSceneModel(
     }),
   );
   return {
-    panels,
+    panels: [...panels, ...glazing],
     profiles,
     leaves,
     ...(fittings.length && { fittings }),

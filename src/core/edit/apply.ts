@@ -36,6 +36,7 @@ import {
   type InsertInput,
 } from './commands';
 import { omit, setOrClear } from './internal';
+import { editLeafFillings } from './leafFillings';
 
 function ok(project: Project): ApplyResult {
   return { ok: true, project };
@@ -227,19 +228,13 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
       }));
 
     case 'setLeafFillings': {
+      const location = findFront(project, cmd.frontId);
+      if (!location) return refuse('frontNotFound', { frontId: cmd.frontId });
+      const { front, frontIndex, unitIndex } = location;
+      if (front.kind !== 'sliding') return refuse('notSlidingFront', { frontId: cmd.frontId });
       const ids = createIdAllocator(project.nextId);
-      const result = withSlidingFront(project, cmd.frontId, (front) => {
-        const leaves = [...front.leaves];
-        while (leaves.length <= cmd.leafIndex) leaves.push({ fillings: [] });
-        const previous = leaves[cmd.leafIndex]?.fillings ?? [];
-        leaves[cmd.leafIndex] = {
-          fillings: cmd.fillings.map((filling, k) => ({ ...filling, id: previous[k]?.id ?? ids.next() })),
-        };
-        // Postać kanoniczna: bez pustych skrzydeł na końcu listy (puste = domyślne).
-        while (leaves.length > 0 && leaves[leaves.length - 1]?.fillings.length === 0) leaves.pop();
-        return { ...front, leaves };
-      });
-      return result.ok ? ok({ ...result.project, nextId: ids.nextId }) : result;
+      const changed = updateUnit(project, unitIndex, (unit) => editLeafFillings(unit, front, frontIndex, cmd, ids));
+      return ok({ ...changed, nextId: ids.nextId });
     }
 
     case 'removeFront': {

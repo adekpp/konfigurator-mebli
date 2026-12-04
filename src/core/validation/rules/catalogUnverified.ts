@@ -19,7 +19,10 @@ export const catalogUnverified: Rule = ({ catalog, project, result }) => {
   for (const system of catalog.data.wallFixings) {
     if (hardware.has(system.bracketItemId)) ids.add(system.id);
   }
-  for (const layout of result.sliding) ids.add(layout.systemId);
+  for (const layout of result.sliding) {
+    ids.add(layout.systemId);
+    for (const leaf of layout.leaves) for (const part of leaf.fillings) ids.add(part.materialId);
+  }
   for (const layout of result.interiors) {
     for (const rail of layout.rails) ids.add(rail.systemId);
   }

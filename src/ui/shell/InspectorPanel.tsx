@@ -10,6 +10,7 @@ import { type PresetKey, presets } from '@/state/presets';
 import { Button } from '@/ui/components/ui/button';
 import { DiagnosticsPanel } from '@/ui/diagnostics/DiagnosticsPanel';
 import { SelectedElement } from '@/ui/diagnostics/SelectedElement';
+import { SelectedGlazing } from '@/ui/diagnostics/SelectedGlazing';
 import { diagnosticTargets } from '@/ui/diagnosticTargets';
 import { CutListExport } from '@/ui/exports/CutListExport';
 import { DrillingExport } from '@/ui/exports/DrillingExport';
@@ -19,12 +20,12 @@ import { DimensionsForm } from '@/ui/forms/DimensionsForm';
 import { MaterialsForm, PanelMaterialForm } from '@/ui/forms/MaterialsForm';
 import { ModulesForm } from '@/ui/forms/ModulesForm';
 import { fieldClass } from '@/ui/forms/NumberField';
-import { SlidingDoorsForm } from '@/ui/forms/SlidingDoorsForm';
 import { InteriorActions } from '@/ui/interior/InteriorActions';
 import type { EditorModule } from '@/ui/modules';
 import type { EditorSelection } from '@/ui/selection';
 
 const SlidingDoorExport = lazy(() => import('@/ui/exports/SlidingDoorExport'));
+const SlidingDoorsForm = lazy(() => import('@/ui/forms/SlidingDoorsForm'));
 const ProjectPackageExport = lazy(() => import('@/ui/exports/ProjectPackageExport'));
 
 interface InspectorPanelProps {
@@ -66,6 +67,12 @@ export function InspectorPanel({
 }: InspectorPanelProps) {
   const unit = activeModule?.unit;
   const panelUnit = panel && project.units.find(({ id }) => panel.key.startsWith(`${id}/`));
+  const glass =
+    selection?.kind === 'part' && !panel
+      ? design.sliding
+          .flatMap((f) => f.leaves.flatMap((l) => l.fillings))
+          .find((f) => f.key === selection.key && f.kind !== 'board')
+      : undefined;
   const materialUnit = panelUnit ?? unit;
   const preset = (Object.keys(presets) as PresetKey[]).find((key) => presets[key].id === project.id) ?? '';
   return (
@@ -119,14 +126,22 @@ export function InspectorPanel({
       )}
       {step === 'slidingDoors' &&
         (activeModule ? (
-          <SlidingDoorsForm
-            key={activeModule.tier.id}
-            unit={activeModule.unit}
-            tierId={activeModule.tier.id}
-            catalog={catalog}
-            dispatch={dispatch}
-            layout={design.sliding.find(({ tierId }) => tierId === activeModule.tier.id)}
-          />
+          <Suspense
+            fallback={
+              <p role="status" className="text-muted-foreground text-sm">
+                Wczytywanie edytora drzwi…
+              </p>
+            }
+          >
+            <SlidingDoorsForm
+              key={activeModule.tier.id}
+              unit={activeModule.unit}
+              tierId={activeModule.tier.id}
+              catalog={catalog}
+              dispatch={dispatch}
+              layout={design.sliding.find(({ tierId }) => tierId === activeModule.tier.id)}
+            />
+          </Suspense>
         ) : (
           <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>
         ))}
@@ -199,6 +214,7 @@ export function InspectorPanel({
           <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>
         ))}
       {panel && <SelectedElement panel={panel} design={design} catalog={catalog} />}
+      {glass && <SelectedGlazing part={glass} catalog={catalog} />}
       {panel &&
         panelUnit &&
         (step === 'materials' ? (

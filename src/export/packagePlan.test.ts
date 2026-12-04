@@ -8,9 +8,11 @@ import { diagnosticFingerprint } from '@/core/validation/acceptance';
 import { materialInputs } from '@/nesting/materials';
 import { nestMaterials } from '@/nesting/nestMaterials';
 import { presets } from '@/state/presets';
+import laguna from '../../fixtures/projects/M5-laguna-rama-gama.json';
 import { PACKAGE_ASSETS, type PackageAsset } from './packageManifest';
 import { preparePackagePlan } from './packagePlan';
 import { composePackageZip } from './packageZip';
+import { doorOrderForm, glazingOrder, slidingDoorCutSheets } from './slidingDoorFiles';
 
 function packageInput(project = presets.r1a, catalog = defaultCatalog) {
   const design = build(project, catalog);
@@ -25,6 +27,48 @@ function packageInput(project = presets.r1a, catalog = defaultCatalog) {
 }
 
 describe('paczka produkcyjna projektu', () => {
+  it('podaje szklarzowi każdą taflę z właściwym położeniem, wymiarem i zabezpieczeniem', () => {
+    const parsed = decodeProjectJson(JSON.stringify(laguna));
+    if (!parsed.ok) throw Error('Błąd projektu Laguna RAMA');
+    const input = packageInput(parsed.project);
+    const { doors } = input;
+    expect(doors.complete).toBe(true);
+    const plan = preparePackagePlan(input);
+    const glazing = glazingOrder(doors);
+    expect(glazing.count).toBe(2);
+    expect(plan.textFiles['03_szklarz/lustra.csv']).toBe(glazing.csv);
+    const rows = glazing.csv.trimEnd().split('\r\n').slice(1);
+    expect(rows.map((row) => row.split(';').slice(2, 4))).toEqual([
+      ['1', '2'],
+      ['2', '1'],
+    ]);
+    expect(rows.map((row) => row.split(';').slice(7, 11))).toEqual([
+      ['885', '1234', '4', '1'],
+      ['885', '2145', '4', '1'],
+    ]);
+    expect(
+      rows.every((row) => row.includes('Lustro') && row.includes('SAFE+') && row.includes('Krawędzie stępione')),
+    ).toBe(true);
+    const panels = Object.entries(plan.textFiles)
+      .filter(([path]) => path.startsWith('01_hurtownia_plyt/'))
+      .map(([, s]) => s)
+      .join('\n');
+    for (const leaf of doors.fronts[0]?.leaves ?? []) {
+      for (const pane of leaf.fillings) {
+        expect(panels.includes(pane.label)).toBe(pane.kind === 'board');
+      }
+    }
+    const sections = doorOrderForm(doors).sections;
+    expect(sections.at(-1)?.rows.map((row) => row.slice(1, 5))).toEqual([
+      [1, 1, 876, 900],
+      [1, 2, 885, 1234],
+      [2, 1, 885, 2145],
+    ]);
+    expect(slidingDoorCutSheets(doors).find((sheet) => sheet.sheet === 'Wypełnienia')?.data).toHaveLength(4);
+    expect(
+      preparePackagePlan(packageInput(presets.r1a)).textFiles['03_szklarz/lustra.csv']?.trimEnd().split('\r\n'),
+    ).toHaveLength(1);
+  });
   it.each([presets.r1a, presets.r1b])(
     'zachowuje ścieżki, dane projektu oraz osobne CSV każdego materiału',
     (project) => {

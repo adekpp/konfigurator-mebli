@@ -265,11 +265,20 @@ export function createAssemblyManualPdf(
         ],
       },
       ...(data.warnings.length ? [subhead('Potwierdź przed rozpoczęciem'), { ul: data.warnings } as Content] : []),
+      ...(data.frameManuals ?? []).map(({ title, url }) => ({
+        stack: [
+          { text: `Instrukcja producenta · ${title}`, bold: true },
+          { text: url, link: url, color: teal, fontSize: 9 },
+        ],
+        margin: [0, 5, 0, 0] as [number, number, number, number],
+      })),
     ]),
     page([
-      heading('Wykaz formatek i odcinków'),
+      heading(data.frameManuals?.length ? 'Wykaz formatek, tafli i odcinków' : 'Wykaz formatek i odcinków'),
       {
-        text: 'Każdy wiersz odpowiada jednej sztuce. Wymiary formatek podano jako długość × szerokość × grubość, a odcinków jako długość cięcia.',
+        text:
+          'Każdy wiersz odpowiada jednej sztuce. Wymiary formatek podano jako długość × szerokość × grubość, a odcinków jako długość cięcia.' +
+          (data.frameManuals?.length ? ' Dla tafli podano wysokość × szerokość × grubość.' : ''),
         color: muted,
       },
       table(
