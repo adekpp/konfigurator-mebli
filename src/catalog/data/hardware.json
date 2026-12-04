@@ -139,6 +139,7 @@
     "unit": "szt",
     "kind": "railSupport",
     "position": "centre",
+    "topGap": 41,
     "sources": [
       {
         "url": "https://shop-diy.hettich.com/de_EN/Hettich/Cabinet-interior-fittings-%26-Accessories/Cabinet-tubes-%26-Cabinet-tube-bearing/Wardrobe-rail-center-bearingt-for-oval-wardrobe-rails%2C-Distance-41-mm%2C-%C3%98-15-30-mm%2C-die-cast-zinc-white/p/9120560",

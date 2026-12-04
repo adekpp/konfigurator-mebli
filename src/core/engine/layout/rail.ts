@@ -21,22 +21,40 @@ export interface InteriorRail {
   readonly hangingHeight: number;
 }
 
-/** Koniec drążka wymaga fizycznego boku lub przegrody, również przy wirtualnych podziałach komórki. */
+/** Gniazda łączymy z bokami, a górny punkt mocowania każdej podpory pośredniej z fizyczną płytą. */
 export function attachRailSupports(
   fittings: readonly HardwarePlacement[],
   panels: readonly Panel[],
   catalog: Catalog,
   diagnostics: Diagnostic[],
 ) {
-  const endSupports = new Set(catalog.data.rails.map((system) => system.endSupportItemId));
+  const ceilings = panels
+    .filter((p) => p.role === 'top' || p.role === 'fixedShelf')
+    .map((p) => ({ key: p.key, box: panelWorldBox(p.placement, p) }));
+  const unsupported = new Set<PartKey>();
   const walls = panels
     .filter((p) => p.role === 'sideLeft' || p.role === 'sideRight' || p.role === 'partition')
     .map((p) => ({ key: p.key, box: panelWorldBox(p.placement, p) }));
   const missing = new Set<PartKey>();
   const result = fittings.map((fitting): HardwarePlacement => {
     const rail = fitting.assembly.parts[0];
-    if (fitting.assembly.action !== 'rail' || !endSupports.has(fitting.itemId) || !rail) return fitting;
+    if (fitting.assembly.action !== 'rail' || !rail) return fitting;
     const { x, y, z } = fitting.position;
+    const support = catalog.item(fitting.itemId);
+    if (support?.kind !== 'railSupport') return fitting;
+    if (support.position === 'centre') {
+      const above = ceilings.find(
+        ({ box }) =>
+          Math.abs(box.min.y - y) <= CONTACT_TOL &&
+          x >= box.min.x &&
+          x <= box.max.x &&
+          z >= box.min.z &&
+          z <= box.max.z,
+      );
+      if (above) return { ...fitting, assembly: { action: 'rail', parts: [rail, above.key] } };
+      unsupported.add(rail);
+      return fitting;
+    }
     const wall = walls.find(
       ({ box: { min, max } }) =>
         (Math.abs(x - min.x) <= CONTACT_TOL || Math.abs(x - max.x) <= CONTACT_TOL) &&
@@ -53,6 +71,14 @@ export function attachRailSupports(
     diagnostics.push({
       ruleId: 'layout.railSupport',
       key: 'layout.railSupport',
+      severity: 'error',
+      params: {},
+      targets: { parts: [rail] },
+    });
+  for (const rail of unsupported)
+    diagnostics.push({
+      ruleId: 'layout.railCeiling',
+      key: 'layout.railCeiling',
       severity: 'error',
       params: {},
       targets: { parts: [rail] },
@@ -92,7 +118,16 @@ export function solveRail(input: RailInput): RailResult {
 
   const { min, max } = bounds;
   const length = q(max.x - min.x - system.lengthAllowance, precision, 'down');
-  const y = max.y - (insert.axisBelowTop ?? system.axisBelowShelf);
+  const width = max.x - min.x;
+  const supports = Math.max(0, Math.ceil((width - EPS) / system.maxSpanWithoutSupport) - 1);
+  const hanger = catalog.item(system.centreSupportItemId);
+  const offset =
+    supports && hanger?.kind === 'railSupport' && hanger.topGap !== undefined
+      ? hanger.topGap + profile.h / 2
+      : system.axisBelowShelf;
+  if (supports && insert.axisBelowTop !== undefined && Math.abs(insert.axisBelowTop - offset) > EPS)
+    return fail('layout.railSupportHeight', { offset });
+  const y = max.y - (insert.axisBelowTop ?? offset);
   const z = (min.z + max.z) / 2;
   const hangingHeight = y - profile.h / 2 - min.y;
   if (length <= 0 || hangingHeight < -EPS || y + profile.h / 2 > max.y + EPS || profile.w > max.z - min.z + EPS) {
@@ -106,8 +141,12 @@ export function solveRail(input: RailInput): RailResult {
     { itemId: system.endSupportItemId, position: { x: min.x, y, z }, assembly },
     { itemId: system.endSupportItemId, position: { x: max.x, y, z }, assembly },
   ];
-  if (length > system.maxSpanWithoutSupport) {
-    hardware.push({ itemId: system.centreSupportItemId, position: { x: midX, y, z }, assembly });
+  for (let i = 1; i <= supports; i++) {
+    hardware.push({
+      itemId: system.centreSupportItemId,
+      position: { x: min.x + (width * i) / (supports + 1), y: max.y, z },
+      assembly,
+    });
   }
 
   return {

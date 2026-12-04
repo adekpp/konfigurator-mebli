@@ -101,10 +101,8 @@ pozycji katalogu.
 - Podpórki: 4 na półkę ruchomą [M] (`shelfPins.pinsPerShelf`), rzędy otworów System 32 w głębokości: 37 mm od
   przodu wnętrza i 37 mm od lica pleców [G] 02:[W32]; ±3 otwory wokół każdej półki [G] 02 („Shelf pins”).
   Położenia otworów w pionie i kolizje sprawdzi wzorzec kart wierceń (M3), nie ten dokument.
-- Drążek owalny montowany pionowo (15 szer. × 30 wys.): oś 41 mm pod półką lub wieńcem [M] 03:H4 (znaczenie
-  odstępu [?] #44), w głębokości na środku między plecami a przodem wnętrza [G] 03:M1 03:M2. Długość =
-  światło − 3, w dół do 1 mm [G ?] („−2…4” w 03); wsporniki końcowe 2 na drążek; podpora środkowa przy
-  długości > 1000 mm [G] 03:T1.
+- Drążek owalny montowany pionowo (15 szer. × 30 wys.): oś krótkiego drążka na samych końcówkach 41 mm pod półką lub wieńcem [G]. Podpora Hettich 9120560 pozostawia 41 mm od spodu stałej płyty do góry rury, czyli 56 mm do osi, w głębokości na środku między plecami a przodem wnętrza [G] 03:M1 03:M2. Długość =
+  światło − 3, w dół do 1 mm [G ?] („−2…4” w 03); wsporniki końcowe 2 na drążek; podpory pośrednie równomiernie co najwyżej 1000 mm między osiami podparcia [G] 03:T1. Rozstaw i obciążenie należy potwierdzić dla zakupionej rury i zamocowań (#44).
 
 ### Obrzeża
 

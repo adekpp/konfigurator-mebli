@@ -1,5 +1,33 @@
 import { expect, test } from '@playwright/test';
 
+test('odtwarza wysokość katalogowej podpory po wyczyszczeniu ręcznej osi drążka', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Wzorzec szafy').selectOption('empty');
+  const nav = page.getByRole('navigation', { name: 'Kroki' });
+  await nav.getByRole('button', { name: 'Wnętrze' }).click();
+  await page
+    .getByRole('region', { name: 'Edytor wnętrza' })
+    .getByRole('button', { name: /^Komora / })
+    .first()
+    .click();
+  await page.getByRole('combobox', { name: 'Drążek', exact: true }).selectOption('drazek-owalny-30x15');
+  const axis = page.getByLabel('Oś drążka poniżej stropu');
+  await expect(axis).toHaveValue('56');
+  await axis.fill('41');
+  await axis.press('Enter');
+  await nav.getByRole('button', { name: 'Podsumowanie' }).click();
+  await expect(page.getByText(/podpora środkowa wymaga osi 56\s+mm/).first()).toBeVisible();
+  await nav.getByRole('button', { name: 'Wnętrze' }).click();
+  await page
+    .getByRole('region', { name: 'Edytor wnętrza' })
+    .getByRole('button', { name: /^Komora / })
+    .first()
+    .click();
+  await axis.fill('');
+  await axis.press('Enter');
+  await expect(axis).toHaveValue('56');
+});
+
 for (const { width, columns } of [
   { width: 1600, columns: 2 },
   { width: 2400, columns: 3 },
