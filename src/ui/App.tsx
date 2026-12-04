@@ -1,4 +1,4 @@
-﻿import { use, useEffect } from 'react';
+import { use, useEffect } from 'react';
 import { useStore } from 'zustand';
 import { defaultCatalog } from '@/catalog';
 import { loadAutosavedProject, saveProject } from '@/persistence/autosave';
@@ -41,6 +41,10 @@ function Editor({ store }: { store: AppStore }) {
         canRedo={canRedo}
         onUndo={() => undo()}
         onRedo={() => redo()}
+        onExport={() => {
+          setStep('export');
+          document.getElementById('project-inspector')?.scrollIntoView({ block: 'nearest' });
+        }}
       />
       <div className="grid min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_18rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
         <StepNav current={ui.step} statuses={stepStatuses(project, design.diagnostics)} onSelect={setStep} />
