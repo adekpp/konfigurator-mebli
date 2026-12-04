@@ -301,12 +301,12 @@ export function createAssemblyManualPdf(
     page([
       heading('Wykaz okuć'),
       {
-        text: 'Wydrukuj A4 w skali 100% (rzeczywisty rozmiar) i zmierz odcinek kontrolny. Przyłóż łącznik do rysunku, aby porównać katalogową długość i średnicę trzpienia. Kształt końców i gwint pokazano schematycznie. Podpórkę porównaj przekrojem.',
+        text: 'Wydrukuj A4 w skali 100% i zmierz odcinek kontrolny. Porównaj okucie z wymiarem 1:1, a podpórkę z jej przekrojem. Obok wymiarów niektórych okuć są powiększone rysunki pokazujące ich wygląd.',
         color: muted,
       },
       gaugeReference(),
       table(
-        ['Nazwa i kod', 'Ilość', 'Wymiary kontrolne 1:1'],
+        ['Nazwa i kod', 'Ilość', 'Wymiary 1:1 i wygląd'],
         data.hardware.map((h) => [
           {
             stack: [
