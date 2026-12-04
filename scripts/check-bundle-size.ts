@@ -40,8 +40,8 @@ import { gzipSync } from 'node:zlib';
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  // Pomiary wnęki, fizyczne mocowania i wspólny front R4 (#114); po M6 około 883,5 kB gzip.
-  totalJsGzip: 893_000,
+  // Wspólny edytor brył, wybór wysokości i usuwanie nadstawek (#124) dają około 895 kB gzip.
+  totalJsGzip: 896_000,
 };
 
 export interface BundleBudgets {

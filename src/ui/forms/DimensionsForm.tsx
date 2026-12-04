@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import { initialNiche } from '@/core/engine/layout/niche';
@@ -9,6 +10,7 @@ import { Button } from '@/ui/components/ui/button';
 import { fieldClass, NumberField } from './NumberField';
 
 interface DimensionsFormProps {
+  children?: ReactNode;
   unit: FurnitureUnit;
   catalog: Catalog;
   ceilingH: number | null;
@@ -24,7 +26,7 @@ function hasExternalDrawers(node: FurnitureUnit['bodies'][number]['tiers'][numbe
 
 const DIMENSIONS = ['w', 'h', 'd'] as const;
 
-export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatch }: DimensionsFormProps) {
+export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatch, children }: DimensionsFormProps) {
   const copy = pl.configuration;
   const { construction } = unit;
   const setConstruction = (patch: Partial<Construction>) =>
@@ -117,6 +119,7 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
           onClear={() => dispatch({ type: 'setRoom', ceilingH: null })}
         />
       </fieldset>
+      {children}
       <fieldset className="grid min-w-0 gap-3 border-t pt-3">
         <legend className="pr-1 font-semibold text-sm">Montaż korpusu</legend>
         <label className="grid gap-1 font-medium text-sm">

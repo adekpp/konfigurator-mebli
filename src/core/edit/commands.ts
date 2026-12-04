@@ -85,6 +85,14 @@ export const EditCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('setUnitDims'), unitId: IdSchema, dims: DimsSchema.partial() }),
   z.strictObject({ type: z.literal('addBody'), unitId: IdSchema }),
   z.strictObject({ type: z.literal('addTier'), unitId: IdSchema, bodyId: IdSchema }),
+  z.strictObject({
+    type: z.literal('addTopTier'),
+    unitId: IdSchema,
+    bodyId: IdSchema,
+    height: z.number(),
+    mode: z.enum(['keep', 'grow']),
+  }),
+  z.strictObject({ type: z.literal('removeTier'), unitId: IdSchema, bodyId: IdSchema, tierId: IdSchema }),
   z.strictObject({ type: z.literal('setBodyWidth'), unitId: IdSchema, bodyId: IdSchema, width: SizeSchema }),
   z.strictObject({
     type: z.literal('setTierHeight'),
@@ -153,6 +161,12 @@ export type EditRefusalCode =
   | 'bodyNotFound'
   | 'nodeNotFound'
   | 'tierNotFound'
+  | 'tierBase'
+  | 'tierHeight'
+  | 'tierSpace'
+  | 'tierUnitHeight'
+  | 'tierStackFit'
+  | 'tierNicheHeight'
   | 'frontNotFound'
   | 'notCell'
   | 'notSplit'

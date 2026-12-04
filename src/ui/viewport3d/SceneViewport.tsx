@@ -1,8 +1,11 @@
 import { Canvas } from '@react-three/fiber';
 import { Component, type ReactNode, useId, useMemo, useState } from 'react';
+import { Box3 as ThreeBox, Vector3 } from 'three';
 import type { NicheLayout } from '@/core/engine/layout/niche';
 import type { PartKey } from '@/core/engine/types';
+import type { Box3 } from '@/core/geometry/vec';
 import { buildSceneModel } from '@/render/scene/buildSceneModel';
+import { MM_TO_METRES } from '@/render/three/FurnitureBuilder';
 import { Button } from '@/ui/components/ui/button';
 import { fillingLabel } from '@/ui/selection';
 import { type CameraPreset, CameraRig, Furniture, type LeafAction, StudioLight } from './FurnitureCanvas';
@@ -57,6 +60,22 @@ const roleLabels: Readonly<Record<string, string>> = {
   adjustableShelf: 'Półka ruchoma',
 };
 
+function ModuleOutline({ bounds }: { bounds: Box3 }) {
+  const box = useMemo(() => {
+    const corner = ({ x, y, z }: Box3['min']) => new Vector3(x, y, z).multiplyScalar(MM_TO_METRES);
+    return new ThreeBox(corner(bounds.min), corner(bounds.max)).expandByScalar(0.001);
+  }, [bounds]);
+  return (
+    <box3Helper
+      args={[box, 0x346855]}
+      material-depthTest={false}
+      material-transparent
+      material-opacity={0.8}
+      renderOrder={1}
+    />
+  );
+}
+
 function Unavailable() {
   return (
     <div
@@ -89,6 +108,7 @@ export default function SceneViewport({
   initialCamera = 'iso',
   highlightedKeys = EMPTY_HIGHLIGHTS,
   focus,
+  activeModuleBounds,
 }: Viewport3DProps) {
   const [opened, setOpened] = useState<string | null>(null);
   const accessories = result.interiors.flatMap((layout) => layout.accessories ?? []);
@@ -157,6 +177,7 @@ export default function SceneViewport({
             onPointerMissed={() => onSelect(null)}
           >
             <StudioLight />
+            {activeModuleBounds && <ModuleOutline bounds={activeModuleBounds} />}
             {result.niches?.map((niche) => (
               <NicheOutline key={niche.unitId} niche={niche} />
             ))}

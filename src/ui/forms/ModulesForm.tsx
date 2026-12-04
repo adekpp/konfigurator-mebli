@@ -1,10 +1,12 @@
 import type { EditCommand } from '@/core/edit/commands';
 import type { BuildResult } from '@/core/engine/types';
-import { MAX_BODIES, MAX_FLEX, MAX_MM, MAX_TIERS, type Size } from '@/core/model/schema';
+import type { Precision } from '@/core/model/cuttingService';
+import { MAX_BODIES, MAX_FLEX, MAX_MM, type Size } from '@/core/model/schema';
 import { formatBuildDiagnostic, formatMm } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import type { EditorModule } from '@/ui/modules';
 import { fieldClass, NumberField } from './NumberField';
+import { TopTierActions } from './TopTierActions';
 
 function ModuleSize({
   label,
@@ -47,10 +49,12 @@ function ModuleSize({
 export function ModulesForm({
   active,
   design,
+  precision,
   dispatch,
 }: {
   active: EditorModule;
   design: BuildResult;
+  precision: Precision;
   dispatch: (command: EditCommand) => void;
 }) {
   const { unit, body, tier, code } = active;
@@ -66,6 +70,7 @@ export function ModulesForm({
         {code}
         {width !== undefined && height !== undefined && ` · ${formatMm(width)} × ${formatMm(height)}`}
       </p>
+      <TopTierActions active={active} precision={precision} dispatch={dispatch} />
       {(unit.bodies.length > 1 || 'mm' in body.width) && (
         <ModuleSize
           label="Szerokość bryły"
@@ -100,14 +105,6 @@ export function ModulesForm({
         onClick={() => dispatch({ type: 'addBody', unitId })}
       >
         Dodaj bryłę z prawej
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={body.tiers.length >= MAX_TIERS}
-        onClick={() => dispatch({ type: 'addTier', unitId, bodyId })}
-      >
-        Dodaj nadstawkę
       </Button>
     </fieldset>
   );

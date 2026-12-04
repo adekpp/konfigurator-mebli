@@ -448,6 +448,15 @@ const EDIT_REFUSALS: Readonly<Record<EditRefusalCode, (p: Params) => string>> = 
   nodeNotFound: (p) => `Nie znaleziono elementu układu „${str(p, 'nodeId')}”.`,
   bodyNotFound: (p) => `Nie znaleziono bryły „${str(p, 'bodyId')}”.`,
   tierNotFound: (p) => `Nie znaleziono poziomu bryły „${str(p, 'tierId')}”.`,
+  tierBase: () => 'Dolny korpus musi pozostać w bryle. Wybierz nadstawkę do usunięcia.',
+  tierHeight: () => 'Podaj dodatnią wysokość nadstawki w pełnych milimetrach.',
+  tierSpace: (p) =>
+    `Wysokość nadstawki musi być mniejsza niż ${formatMm(num(p, 'height'))}, aby pozostało miejsce na dolny korpus.`,
+  tierUnitHeight: (p) =>
+    `Wynikowa wysokość mebla (${formatMm(num(p, 'height'))}) musi mieścić się w zakresie ${num(p, 'min')}–${num(p, 'max')} mm i być podana w pełnych milimetrach.`,
+  tierStackFit: (p) =>
+    `Poziomy w bryle nr ${num(p, 'column')} muszą zmieścić się w wysokości ${formatMm(num(p, 'extent'))}. Sprawdź stałe wymiary, proporcje i dokładność rozkroju.`,
+  tierNicheHeight: () => 'Wysokość zabudowy wyznaczają pomiary wnęki. Dodaj nadstawkę w obecnej wysokości.',
   frontNotFound: (p) => `Nie znaleziono frontu „${str(p, 'frontId')}”.`,
   notCell: () => 'Ten obszar jest już podzielony — wybierz pojedynczą komórkę.',
   notSplit: () => 'Ten obszar nie jest podzielony.',

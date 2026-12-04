@@ -67,7 +67,15 @@ function Editor({ store }: { store: AppStore }) {
       setStep('niche');
       setViewMode('front');
     }
-    if (command.type !== 'addBody' && command.type !== 'addTier') return;
+    if (command.type === 'removeTier') {
+      if (!store.getState().ui.refusal && activeModule?.tier.id === command.tierId) {
+        const index = activeModule.body.tiers.findIndex((t) => t.id === command.tierId);
+        const below = activeModule.body.tiers[index - 1];
+        if (below) chooseTier(below.id);
+      }
+      return;
+    }
+    if (command.type !== 'addBody' && command.type !== 'addTier' && command.type !== 'addTopTier') return;
     const updated = store.getState();
     if (updated.ui.refusal) return;
     const unit = updated.project.units.find(({ id }) => id === command.unitId);

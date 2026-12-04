@@ -38,6 +38,7 @@ import {
 } from './commands';
 import { omit, setOrClear } from './internal';
 import { editLeafFillings } from './leafFillings';
+import { editTopTier } from './topTiers';
 
 function ok(project: Project): ApplyResult {
   return { ok: true, project };
@@ -153,6 +154,10 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
     }
     case 'setConstruction':
       return withUnit(project, cmd.unitId, (unit) => ({ ...unit, construction: cmd.construction }));
+
+    case 'addTopTier':
+    case 'removeTier':
+      return editTopTier(project, cmd);
 
     case 'addBody':
     case 'addTier':

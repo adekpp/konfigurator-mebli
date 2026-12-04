@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type PointerEvent, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, useId, useMemo, useRef, useState } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import {
@@ -8,11 +8,8 @@ import {
   moveDivider,
   snapDivider,
 } from '@/core/edit/dividerMove';
-import { accessoryFrontRect, accessoryShape } from '@/core/engine/layout/accessoryShape';
 import type { InteriorDivider } from '@/core/engine/layout/solve';
 import type { BuildResult, InteriorLayout, PartKey } from '@/core/engine/types';
-import { panelWorldBox } from '@/core/geometry/panelFrame';
-import type { Box3 } from '@/core/geometry/vec';
 import type { Project } from '@/core/model/schema';
 import { EPS } from '@/core/numeric/tolerance';
 import { activeDiagnostics } from '@/core/validation/acceptance';
@@ -22,10 +19,13 @@ import type { ViewFocus } from '@/ui/diagnosticTargets';
 import type { EditorModule } from '@/ui/modules';
 import type { EditorSelection } from '@/ui/selection';
 import { DividerPosition } from './DividerPosition';
+import { InteriorFittings } from './InteriorFittings';
+import { frontRect as frame, type InteriorModule, visibleInteriors } from './interiorModules';
 import './interior-editor.css';
 
 interface InteriorEditorProps {
   readonly activeModule: EditorModule | undefined;
+  readonly modules: readonly EditorModule[];
   readonly design: BuildResult;
   readonly project: Project;
   readonly catalog: Catalog;
@@ -38,23 +38,21 @@ interface InteriorEditorProps {
   readonly onClearFocus?: () => void;
 }
 
-function frame({ min, max }: Box3) {
-  return { x: min.x, y: -max.y, width: max.x - min.x, height: max.y - min.y };
-}
-
 export function InteriorEditor(props: InteriorEditorProps) {
-  const layout = props.design.interiors.find(
-    ({ tierId, nodes }) => tierId === props.activeModule?.tier.id && nodes.length > 0,
+  const { design, modules, activeModule } = props;
+  const items = useMemo(
+    () => visibleInteriors(design, modules, activeModule?.unit.id),
+    [design, modules, activeModule?.unit.id],
   );
-  if (!layout) return <p className="m-auto p-4 text-muted-foreground text-sm">{pl.drawing.unavailable}</p>;
+  if (!items.length) return <p className="m-auto p-4 text-muted-foreground text-sm">{pl.drawing.unavailable}</p>;
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Edytor wnętrza">
-      <InteriorCanvas key={layout.tierId} {...props} layout={layout} />
+      <InteriorCanvas key={activeModule?.unit.id} {...props} items={items} />
     </section>
   );
 }
 
-type InteriorCanvasProps = InteriorEditorProps & { readonly layout: InteriorLayout };
+type InteriorCanvasProps = InteriorEditorProps & { readonly items: readonly InteriorModule[] };
 type MoveTarget = NonNullable<ReturnType<typeof dividerMoveTarget>>;
 type Move = NonNullable<ReturnType<typeof moveDivider>>;
 interface Drag {
@@ -92,7 +90,7 @@ function levelsFor(layout: InteriorLayout, divider: InteriorDivider, target: Mov
 }
 
 function InteriorCanvas({
-  layout,
+  items,
   activeModule,
   design,
   project,
@@ -111,27 +109,29 @@ function InteriorCanvas({
   const drag = useRef<Drag | null>(null);
   const [draft, setDraft] = useState<{ id: string; move: Move } | null>(null);
   const [rejectedMove, setRejectedMove] = useState<{ project: Project; id: string; message: string } | null>(null);
-  const root = layout.nodes[0];
-  if (!root) return null;
-  const outline = frame(root.bounds);
-  const margin = Math.max(outline.width, outline.height) * 0.045;
-  const focused = focus?.tierId === layout.tierId ? frame(focus.bounds) : undefined;
-  const zoomWidth = focused ? Math.max(focused.width, outline.width * 0.35) : outline.width;
-  const zoomHeight = focused ? Math.max(focused.height, outline.height * 0.28) : outline.height;
-  const zoomX = focused ? focused.x + (focused.width - zoomWidth) / 2 : outline.x;
-  const zoomY = focused ? focused.y + (focused.height - zoomHeight) / 2 : outline.y;
-  const front = design.sliding.find(({ tierId }) => tierId === layout.tierId);
-  const overlaps = front?.overlapCentres ?? [];
-  const drawerFronts = new Set(layout.drawers.map((drawer) => drawer.front));
+  const active = items.find((item) => item.layout.tierId === activeModule?.tier.id);
+  const outlines = items.map((item) => frame(items.length > 1 ? item.bounds : item.opening));
+  const minX = Math.min(...outlines.map((r) => r.x)),
+    minY = Math.min(...outlines.map((r) => r.y));
+  const fullWidth = Math.max(...outlines.map((r) => r.x + r.width)) - minX,
+    fullHeight = Math.max(...outlines.map((r) => r.y + r.height)) - minY;
+  const margin = Math.max(fullWidth, fullHeight) * 0.045;
+  const focused =
+    focus?.tierId && items.some((i) => i.layout.tierId === focus.tierId) ? frame(focus.bounds) : undefined;
+  const zoomWidth = focused ? Math.max(focused.width, fullWidth * 0.24) : fullWidth;
+  const zoomHeight = focused ? Math.max(focused.height, fullHeight * 0.2) : fullHeight;
+  const zoomX = focused ? focused.x + (focused.width - zoomWidth) / 2 : minX;
+  const zoomY = focused ? focused.y + (focused.height - zoomHeight) / 2 : minY;
   const shelfAlerts = new Set(
     activeDiagnostics(project, design.diagnostics).flatMap(({ ruleId, targets }) =>
       ruleId.startsWith('shelf.') ? (targets.parts ?? []) : [],
     ),
   );
   const selectedDivider =
-    selection?.kind === 'divider' ? layout.dividers.find(({ id }) => id === selection.id) : undefined;
-  const targetFor = (divider: InteriorDivider) => dividerMoveTarget(project, layout, divider, overlaps);
-  const selectedTarget = selectedDivider && targetFor(selectedDivider);
+    selection?.kind === 'divider' ? active?.layout.dividers.find(({ id }) => id === selection.id) : undefined;
+  const targetFor = (item: InteriorModule, divider: InteriorDivider) =>
+    dividerMoveTarget(project, item.layout, divider, item.overlaps);
+  const selectedTarget = active && selectedDivider && targetFor(active, selectedDivider);
 
   function pointerAxis(event: PointerEvent<SVGRectElement>, axis: 'x' | 'y') {
     const matrix = svgRef.current?.getScreenCTM()?.inverse();
@@ -140,11 +140,11 @@ function InteriorCanvas({
     return { position: axis === 'x' ? x : -y, tolerance: Math.hypot(matrix.a, matrix.b) * 7 };
   }
 
-  function startDrag(event: PointerEvent<SVGRectElement>, divider: InteriorDivider) {
+  function startDrag(event: PointerEvent<SVGRectElement>, item: InteriorModule, divider: InteriorDivider) {
     if (event.button !== 0 || !event.isPrimary) return;
     event.currentTarget.focus();
     onSelect({ kind: 'divider', id: divider.id });
-    const target = targetFor(divider);
+    const target = targetFor(item, divider);
     const point = pointerAxis(event, divider.axis);
     if (!target || !point) return;
     setRejectedMove(null);
@@ -156,7 +156,7 @@ function InteriorCanvas({
       start: point.position,
       tolerance: point.tolerance,
       target,
-      levels: levelsFor(layout, divider, target, catalog),
+      levels: levelsFor(item.layout, divider, target, catalog),
     };
   }
 
@@ -242,179 +242,147 @@ function InteriorCanvas({
               <path d="M 0 0 V 16" className="interior-hatch" />
             </pattern>
           </defs>
-          <rect {...outline} className="interior-outline" />
-          {layout.nodes
-            .filter(({ kind }) => kind === 'cell')
-            .map(({ id, bounds }, index) => (
-              // biome-ignore lint/a11y/useSemanticElements: Komora jest prostokątem SVG z obsługą klawiatury.
-              <rect
-                key={id}
-                {...frame(bounds)}
-                className="interior-cell"
-                role="button"
-                tabIndex={0}
-                aria-pressed={selection?.kind === 'cell' && selection.id === id}
-                data-highlighted={highlightedNodes?.has(id)}
-                aria-label={`Komora ${index + 1} · ${activeModule?.code} · ${formatMm(bounds.max.x - bounds.min.x)} × ${formatMm(bounds.max.y - bounds.min.y)}`}
-                onClick={() => onSelect({ kind: 'cell', id })}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter' && event.key !== ' ') return;
-                  event.preventDefault();
-                  onSelect({ kind: 'cell', id });
-                }}
-              />
-            ))}
-          {front?.leaves.slice(1).map((leaf, index) => {
-            const previous = front.leaves[index];
-            if (!previous || previous.x1 <= leaf.x0) return null;
+          {items.map((item) => {
+            const { layout, front, code } = item;
+            const outline = frame(item.opening);
+            const shell = frame(item.bounds);
+            const overlaps = item.overlaps;
+            const labelSize = Math.min(margin * 0.68, shell.width / (item.label.length * 0.7 + 1), shell.height * 0.18);
             return (
-              <rect
-                key={leaf.x0}
-                x={leaf.x0}
-                y={outline.y}
-                width={previous.x1 - leaf.x0}
-                height={outline.height}
-                fill={`url(#${hatchId})`}
-                pointerEvents="none"
-              />
-            );
-          })}
-          {overlaps.map((x) => (
-            <line key={x} x1={x} x2={x} y1={outline.y} y2={outline.y + outline.height} className="interior-guide" />
-          ))}
-          {design.panels
-            .filter((panel) => drawerFronts.has(panel.key))
-            .map((panel) => (
-              <rect
-                key={panel.key}
-                aria-label={`Czoło szuflady ${design.partLabels[panel.key]}`}
-                {...frame(panelWorldBox(panel.placement, panel))}
-                className="interior-drawer"
-                data-highlighted={highlightedParts?.has(panel.key)}
-              />
-            ))}
-          {(layout.accessories ?? []).map((a) => (
-            <g key={a.key} aria-label={catalog.item(a.itemId)?.name} pointerEvents="none">
-              {accessoryShape(a).map((shape) => {
-                const { min, max } = accessoryFrontRect(shape);
-                return (
-                  <rect
-                    key={`${shape.centre.x}/${shape.centre.y}/${shape.centre.z}`}
-                    x={min.x}
-                    y={-max.y}
-                    width={max.x - min.x}
-                    height={max.y - min.y}
-                    className="interior-rail"
+              // biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole lint/a11y/useSemanticElements: Element g grupuje kontrolki SVG, a Chromium potrzebuje jawnej roli grupy. HTML fieldset nie działa wewnątrz SVG.
+              <g key={layout.tierId} data-tier-id={layout.tierId} role="group" aria-label={code}>
+                {items.length > 1 && <rect {...shell} className="interior-carcass" data-active={active === item} />}
+                <rect {...outline} className="interior-outline" />
+                {layout.nodes
+                  .filter(({ kind }) => kind === 'cell')
+                  .map(({ id, bounds }, index) => (
+                    // biome-ignore lint/a11y/useSemanticElements: Komora jest prostokątem SVG z obsługą klawiatury.
+                    <rect
+                      key={id}
+                      {...frame(bounds)}
+                      className="interior-cell"
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={selection?.kind === 'cell' && selection.id === id}
+                      data-highlighted={highlightedNodes?.has(id)}
+                      aria-label={`Komora ${index + 1} · ${code} · ${formatMm(bounds.max.x - bounds.min.x)} × ${formatMm(bounds.max.y - bounds.min.y)}`}
+                      onClick={() => onSelect({ kind: 'cell', id })}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        onSelect({ kind: 'cell', id });
+                      }}
+                    />
+                  ))}
+                {front?.leaves.slice(1).map((leaf, index) => {
+                  const previous = front.leaves[index];
+                  if (!previous) return null;
+                  const left = Math.max(outline.x, leaf.x0),
+                    right = Math.min(outline.x + outline.width, previous.x1);
+                  if (right <= left) return null;
+                  return (
+                    <rect
+                      key={leaf.x0}
+                      x={left}
+                      y={outline.y}
+                      width={right - left}
+                      height={outline.height}
+                      fill={`url(#${hatchId})`}
+                      pointerEvents="none"
+                    />
+                  );
+                })}
+                {overlaps.map((x) => (
+                  <line
+                    key={x}
+                    x1={x}
+                    x2={x}
+                    y1={outline.y}
+                    y2={outline.y + outline.height}
+                    className="interior-guide"
                   />
-                );
-              })}
-            </g>
-          ))}
-          {layout.drawers.flatMap(
-            (d) =>
-              d.metal?.profiles
-                .filter((p) => p.role === 'front' || p.role === 'frontBracket')
-                .map((p) => (
-                  <rect
-                    key={p.key}
-                    aria-label={p.role === 'front' ? `Czoło szuflady ${design.partLabels[p.key]}` : undefined}
-                    {...frame(p.bounds)}
-                    className="interior-drawer"
-                    data-highlighted={highlightedParts?.has(p.parent)}
-                  />
-                )) ?? [],
-          )}
-          {layout.rails.map(({ key, from, to, height }) => (
-            <rect
-              key={key}
-              x={from.x}
-              y={-from.y - height / 2}
-              width={to.x - from.x}
-              height={height}
-              className="interior-rail"
-              data-highlighted={highlightedParts?.has(key)}
-            />
-          ))}
-          {layout.hinged?.map((leaf) => {
-            const { x, y, width, height } = frame(leaf.bounds);
-            const edge = leaf.side === 'L' ? x : x + width;
-            const opposite = leaf.side === 'L' ? x + width : x;
-            return (
-              <g
-                key={leaf.key}
-                aria-label={`Front uchylny ${design.partLabels[leaf.key]}`}
-                pointerEvents="none"
-                fill="none"
-                stroke="currentColor"
-                opacity={0.65}
-              >
-                <rect x={x} y={y} width={width} height={height} strokeWidth={2} />
-                <path
-                  d={`M${opposite} ${y} L${edge} ${y + height / 2} L${opposite} ${y + height}`}
-                  strokeDasharray="12 10"
-                  strokeWidth={2}
-                />
-                {leaf.hinges.map((level) => (
-                  <circle key={level} cx={edge} cy={-level} r={5} fill="currentColor" />
                 ))}
-              </g>
-            );
-          })}
-          {layout.dividers.map((divider) => {
-            const { id, partKey, axis, bounds } = divider;
-            const { x, y, width, height } = frame(bounds);
-            const target = selectedDivider?.id === id ? selectedTarget : targetFor(divider);
-            const selected = selection?.kind === 'divider' && selection.id === id;
-            const label =
-              (partKey && design.partLabels[partKey]) || (axis === 'x' ? 'Przegroda pionowa' : 'Półka pozioma');
-            const offset = draft?.id === id ? draft.move.position - dividerCentre(divider) : 0;
-            const workingWidth = Math.max(width, 1);
-            const workingHeight = Math.max(height, 1);
-            return (
-              <g key={id}>
-                <rect
-                  x={x + (axis === 'x' ? offset : 0)}
-                  y={y - (axis === 'y' ? offset : 0)}
-                  width={workingWidth}
-                  height={workingHeight}
-                  className="interior-divider"
-                  data-selected={selected}
-                  data-alert={partKey && shelfAlerts.has(partKey)}
-                  data-highlighted={partKey && highlightedParts?.has(partKey)}
+                <InteriorFittings
+                  design={design}
+                  layout={layout}
+                  catalog={catalog}
+                  highlightedParts={highlightedParts}
                 />
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: Dzielnik ma rolę interaktywnego suwaka SVG. */}
-                {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: Atrybuty zakresu pojawiają się tylko przy roli slider. */}
-                <rect
-                  x={x + (axis === 'x' ? offset : 0)}
-                  y={y - (axis === 'y' ? offset : 0)}
-                  width={workingWidth}
-                  height={workingHeight}
-                  role={target ? 'slider' : 'button'}
-                  tabIndex={0}
-                  aria-label={label}
-                  aria-orientation={target ? (axis === 'x' ? 'horizontal' : 'vertical') : undefined}
-                  aria-valuemin={target && target.min - target.origin}
-                  aria-valuemax={target && target.max - target.origin}
-                  aria-valuenow={target && target.position + offset - target.origin}
-                  aria-valuetext={target && formatMm(target.position + offset - target.origin, 2)}
-                  className={`interior-handle ${axis === 'x' ? 'interior-handle-x' : 'interior-handle-y'}`}
-                  onFocus={() => onSelect({ kind: 'divider', id })}
-                  onClick={() => onSelect({ kind: 'divider', id })}
-                  onKeyDown={(event) => {
-                    if (target) onDividerKey(event, divider, target);
-                    else if (event.key === 'Enter' || event.key === ' ') event.preventDefault();
-                  }}
-                  onDoubleClick={() => focusPosition(divider)}
-                  onPointerDown={(event) => startDrag(event, divider)}
-                  onPointerMove={(event) => {
-                    if (drag.current?.pointerId !== event.pointerId) return;
-                    const move = pointerMove(event, divider);
-                    setDraft(move ? { id, move } : null);
-                  }}
-                  onPointerUp={(event) => stopDrag(event, divider, true)}
-                  onPointerCancel={(event) => stopDrag(event, divider, false)}
-                  onLostPointerCapture={(event) => stopDrag(event, divider, false)}
-                />
+                {layout.dividers.map((divider) => {
+                  const { id, partKey, axis, bounds } = divider;
+                  const { x, y, width, height } = frame(bounds);
+                  const target = selectedDivider?.id === id ? selectedTarget : targetFor(item, divider);
+                  const selected = selection?.kind === 'divider' && selection.id === id;
+                  const label =
+                    (partKey && design.partLabels[partKey]) || (axis === 'x' ? 'Przegroda pionowa' : 'Półka pozioma');
+                  const offset = draft?.id === id ? draft.move.position - dividerCentre(divider) : 0;
+                  const workingWidth = Math.max(width, 1);
+                  const workingHeight = Math.max(height, 1);
+                  return (
+                    <g key={id}>
+                      <rect
+                        x={x + (axis === 'x' ? offset : 0)}
+                        y={y - (axis === 'y' ? offset : 0)}
+                        width={workingWidth}
+                        height={workingHeight}
+                        className="interior-divider"
+                        data-selected={selected}
+                        data-alert={partKey && shelfAlerts.has(partKey)}
+                        data-highlighted={partKey && highlightedParts?.has(partKey)}
+                      />
+                      {/* biome-ignore lint/a11y/noStaticElementInteractions: Dzielnik ma rolę interaktywnego suwaka SVG. */}
+                      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: Atrybuty zakresu pojawiają się tylko przy roli slider. */}
+                      <rect
+                        x={x + (axis === 'x' ? offset : 0)}
+                        y={y - (axis === 'y' ? offset : 0)}
+                        width={workingWidth}
+                        height={workingHeight}
+                        role={target ? 'slider' : 'button'}
+                        tabIndex={0}
+                        aria-label={label}
+                        aria-orientation={target ? (axis === 'x' ? 'horizontal' : 'vertical') : undefined}
+                        aria-valuemin={target && target.min - target.origin}
+                        aria-valuemax={target && target.max - target.origin}
+                        aria-valuenow={target && target.position + offset - target.origin}
+                        aria-valuetext={target && formatMm(target.position + offset - target.origin, 2)}
+                        className={`interior-handle ${axis === 'x' ? 'interior-handle-x' : 'interior-handle-y'}`}
+                        onFocus={() => onSelect({ kind: 'divider', id })}
+                        onClick={() => onSelect({ kind: 'divider', id })}
+                        onKeyDown={(event) => {
+                          if (target) onDividerKey(event, divider, target);
+                          else if (event.key === 'Enter' || event.key === ' ') event.preventDefault();
+                        }}
+                        onDoubleClick={() => focusPosition(divider)}
+                        onPointerDown={(event) => startDrag(event, item, divider)}
+                        onPointerMove={(event) => {
+                          if (drag.current?.pointerId !== event.pointerId) return;
+                          const move = pointerMove(event, divider);
+                          setDraft(move ? { id, move } : null);
+                        }}
+                        onPointerUp={(event) => stopDrag(event, divider, true)}
+                        onPointerCancel={(event) => stopDrag(event, divider, false)}
+                        onLostPointerCapture={(event) => stopDrag(event, divider, false)}
+                      />
+                    </g>
+                  );
+                })}
+                {items.length > 1 && (
+                  <g
+                    transform={`translate(${shell.x + shell.width * 0.032} ${shell.y + labelSize * 0.45})`}
+                    pointerEvents="none"
+                    className="interior-module-label"
+                    fontSize={labelSize}
+                  >
+                    <rect
+                      x={-labelSize * 0.19}
+                      y={0}
+                      width={labelSize * (item.label.length * 0.64 + 0.4)}
+                      height={labelSize * 1.25}
+                      rx={labelSize * 0.12}
+                    />
+                    <text y={labelSize * 0.93}>{item.label}</text>
+                  </g>
+                )}
               </g>
             );
           })}
@@ -465,8 +433,14 @@ function InteriorCanvas({
           </>
         ) : (
           <p className="text-muted-foreground text-xs">
-            {formatMm(outline.width)} × {formatMm(outline.height)} w świetle
-            {overlaps.length > 0 && ' · Linie przerywane wyznaczają zakładki drzwi'}
+            {active && (
+              <>
+                {items.length > 1 && `${active.code} · `}
+                {formatMm(active.opening.max.x - active.opening.min.x)} ×{' '}
+                {formatMm(active.opening.max.y - active.opening.min.y)} w świetle
+              </>
+            )}
+            {Boolean(active?.overlaps.length) && ' · Linie przerywane wyznaczają zakładki drzwi'}
           </p>
         )}
         {rejectedMove?.project === project && rejectedMove.id === selectedDivider?.id && (

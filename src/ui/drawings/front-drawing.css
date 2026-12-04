@@ -3,3 +3,12 @@
   src: url("../../export/pdf/fonts/Roboto-Regular.ttf") format("truetype");
   font-display: swap;
 }
+
+[data-layer="ACTIVE_MODULE"] {
+  stroke: var(--primary);
+  pointer-events: none;
+}
+[data-layer="ACTIVE_MODULE"] rect {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}

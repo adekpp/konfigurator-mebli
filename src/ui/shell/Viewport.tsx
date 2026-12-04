@@ -117,10 +117,18 @@ export function Viewport({
       )}
       {mode === 'nesting' && <NestingPreview {...nesting} />}
       {mode === 'front' && (
-        <FrontDrawing input={input} highlightedAreas={highlightedAreas} selectedKey={selectedKey} onPick={onPick} />
+        <FrontDrawing
+          activeTier={activeModule?.tier.id}
+          onChooseTier={onChooseTier}
+          input={input}
+          highlightedAreas={highlightedAreas}
+          selectedKey={selectedKey}
+          onPick={onPick}
+        />
       )}
       {mode === 'interior' && (
         <InteriorEditor
+          modules={modules}
           activeModule={activeModule}
           design={design}
           project={project}
@@ -150,6 +158,11 @@ export function Viewport({
         <Viewport3D
           key={mode}
           result={visibleModel}
+          activeModuleBounds={
+            input.modules && input.modules.length > 1
+              ? design.modules.find((m) => m.tierId === activeModule?.tier.id)?.bounds
+              : undefined
+          }
           catalog={catalog}
           selectedKey={selectedKey}
           onSelect={onPick}

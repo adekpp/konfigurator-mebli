@@ -21,6 +21,7 @@ export function frontDrawingInput(design: BuildResult, unit: FurnitureUnit | und
           .map(({ bounds, partPrefix, bodyIndex, tierIndex, tierId }) => ({
             bounds,
             partPrefix,
+            tierId,
             code: moduleCode(unit, bodyIndex, tierIndex),
             bottom: tierIndex === 0,
             doors: sliding.some((front) => front.nicheMount || front.tierId === tierId),
