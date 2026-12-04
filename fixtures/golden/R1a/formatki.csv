@@ -1,0 +1,28 @@
+﻿Lista formatek;R1a — szafa przesuwna, 2 skrzydła
+Data eksportu;2026-12-04T00:00:00.000Z
+Profil hurtowni;Hurtownia — profil ogólny
+Jednostka;mm
+Wymiar gotowy zawiera obrzeża. Długość jest wzdłuż słojów. D1 to krawędź przednia.
+Wymiar do cięcia = wymiar gotowy pomniejszony o grubość obrzeży po przeciwnych stronach.
+Tolerancja wymiaru (± mm);1
+
+Materiał;Płyta wiórowa laminowana 18 mm, biała (uni) – 18 mm
+Lp;Etykieta;Nazwa;Moduł;Materiał;Gr;Dł. gotowa;Szer. gotowa;Ilość;Słoje (1/0);D1;D2;S1;S2;Legenda obrzeży;Dł. cięcia;Szer. cięcia;Obróbki;Uwagi
+1;SZ1-BL, SZ1-BP;Bok;SZ1;Płyta wiórowa laminowana 18 mm, biała (uni);18;2300;647;2;0;abs-22x0.8-bialy;;abs-22x0.8-bialy;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;2299,2;646,2;;
+2;SZ1-WG, SZ1-WD;Wieniec;SZ1;Płyta wiórowa laminowana 18 mm, biała (uni);18;1564;647;2;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;1564;646,2;;
+3;SZ1-CK, SZ1-CKT;Listwa cokołu;SZ1;Płyta wiórowa laminowana 18 mm, biała (uni);18;1564;100;2;0;;;;;;1564;100;;
+4;SZ1-PZ1;Przegroda;SZ1;Płyta wiórowa laminowana 18 mm, biała (uni);18;2164;552;1;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;2164;551,2;;
+5;SZ1-K1-PS1;Półka stała;SZ1;Płyta wiórowa laminowana 18 mm, biała (uni);18;773;552;1;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;773;551,2;;
+6;SZ1-K2-PR1, SZ1-K2-PR2, SZ1-K2-PR3, SZ1-K2-PR4;Półka ruchoma;SZ1;Płyta wiórowa laminowana 18 mm, biała (uni);18;771;550;4;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;771;549,2;;
+7;SZ1-SK1-WP, SZ1-SK2-WP;Wypełnienie skrzydła;SZ1;Płyta wiórowa laminowana 18 mm, biała (uni);18;2120;782;2;0;;;;;;2120;782;;wymiar krytyczny ±0,5
+
+Powierzchnia gotowa (m²);11,94592
+Obrzeże (mb, z naddatkiem);abs-22x0.8-bialy;15,403
+Szacunek liczby arkuszy z powierzchni (bez rozkroju);3
+
+Materiał;Płyta HDF 3 mm, lakierowana na biało (plecy) – 3 mm
+Lp;Etykieta;Nazwa;Moduł;Materiał;Gr;Dł. gotowa;Szer. gotowa;Ilość;Słoje (1/0);D1;D2;S1;S2;Legenda obrzeży;Dł. cięcia;Szer. cięcia;Obróbki;Uwagi
+8;SZ1-PL;Plecy;SZ1;Płyta HDF 3 mm, lakierowana na biało (plecy);3;2196;1596;1;0;;;;;;2196;1596;;
+
+Powierzchnia gotowa (m²);3,504816
+Szacunek liczby arkuszy z powierzchni (bez rozkroju);1
