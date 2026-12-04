@@ -8,7 +8,7 @@ niezależnie od kodu, i są punktem odniesienia dla wyników złotych w `fixture
 | R1a — 1600 × 2300 × 650, 2 skrzydła, 2 kolumny | `fixtures/projects/R1a-szafa-przesuwna-2s.json` | [R1a.md](R1a.md) |
 | R1b — 2400 × 2300 × 650, 3 skrzydła, 3 kolumny, plecy dzielone | `fixtures/projects/R1b-szafa-przesuwna-3s.json` | [R1b.md](R1b.md) |
 
-Katalog: wersja `2026.12.5` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
+Katalog: wersja `2026.12.6` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
 w tych dokumentach i ręcznej akceptacji wyników złotych.
 
 ## Oznaczenia źródeł
@@ -69,8 +69,9 @@ pozycji katalogu.
 - Wkręty torów 3,5 × 16: pierwszy 50 mm od końca, dalej co ≤ 200 (TG) / ≤ 400 (TD)
   [G] 03 („Sliding doors”, K1, S1): n = ⌈(L − 100) / rozstaw⌉ + 1.
 - Profil uchwytu Fiona: 2 profile na skrzydło (obie pionowe krawędzie), długość cięcia h i odcinek handlowy 2700 mm [M] 03:S1, s. 1–2.
-- Zestaw okuć skrzydła: 1 komplet na skrzydło [?] (#43). Profil dolny kątowy dk = d − 33 albo d − 48 [M] 03:S1 —
-  nie ma go w katalogu, poza listą do czasu wyjaśnienia składu zestawu (#43).
+- Kątownik dolny KD, jeden na skrzydło. Fiona używa MINI 11 × 17 mm o długości d − 33 mm, a Oaza K2 Decor
+  o długości d − 48 mm. Oba są dostępne w odcinkach 1700, 2350 i 3000 mm. [Instrukcja Sevroll, s. 1–2](https://www.demos-trade.eu/product-file/download/55390).
+- Zestaw okuć jezdnych skrzydła liczymy jako 1 komplet na skrzydło [?] (#43). Skład zestawu potwierdza dostawca.
 
 ### Wnętrze
 
@@ -128,7 +129,7 @@ powyżej 1000 mm (szafy przesuwne są zwykle jedną szeroką bryłą) [D], mocow
 
 - Wkręty wsporników drążka — #44.
 - Wkręty kątowników do korpusu — #57.
-- Profil dolny i górny skrzydła Gemini (dk = d − 33 albo d − 48), skład zestawu skrzydła — #43.
+- Skład zestawu okuć jezdnych skrzydła Gemini — #43.
 - Masa profili skrzydła (masa w dokumentach to tylko płyta wypełnienia).
 
 ## Wyniki złote — procedura

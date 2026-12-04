@@ -15,6 +15,12 @@ także rozkrój 1D profili i torów. Ocena bibliotek: `docs/research/05-projekt-
 - Własne testy własności: brak przenikania, formatki w arkuszu po okrawaniu, odstępy ≥ rzaz, słoje respektowane,
   każda formatka umieszczona albo zgłoszona.
 - Uruchamiany w workerze, 300 ms po ostatniej zmianie. Awaryjnie: własna heurystyka gilotynowa first-fit-decreasing.
+- Dla liniowych profili i torów drzwi lista zakupowa i plik rozkroju korzystają ze wspólnej funkcji
+  `planLinearStock` w `src/core/outputs/linearStock.ts`. Każdy typ profilu planujemy osobno z jego długości
+  handlowych, od najdłuższego potrzebnego odcinka. Dla kolejnej sztangi wybieramy największy udział wyrobu
+  w jej długości. Mierzymy od fabrycznego końca i uwzględniamy rzaz po każdym skróceniu. Odcinek dokładnie
+  równy pozostałej długości sztangi wykorzystuje się w całości. Wartość rzazu pochodzi z profilu hurtowni
+  i wymaga potwierdzenia dla używanej piły do aluminium.
 
 ## Consequences
 

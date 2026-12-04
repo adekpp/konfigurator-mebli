@@ -67,6 +67,34 @@
   ],
   "linear": [
     {
+      "itemId": "gemini-18-katownik-mini",
+      "name": "Sevroll Gemini 18 — kątownik dolny MINI 11 × 17 mm",
+      "verified": true,
+      "unit": "szt",
+      "totalLengthMm": 1512,
+      "cuts": [
+        {
+          "partKey": "n1/n2.n3/sliding:n21/SK1-KD",
+          "label": "SZ1-SK1-KD",
+          "length": 756,
+          "stockLength": 1700
+        },
+        {
+          "partKey": "n1/n2.n3/sliding:n21/SK2-KD",
+          "label": "SZ1-SK2-KD",
+          "length": 756,
+          "stockLength": 1700
+        }
+      ],
+      "stock": [
+        {
+          "length": 1700,
+          "qty": 1,
+          "purchaseQty": 1
+        }
+      ]
+    },
+    {
       "itemId": "gemini-18-tor-dolny",
       "name": "Sevroll Gemini 18 — tor dolny",
       "verified": true,

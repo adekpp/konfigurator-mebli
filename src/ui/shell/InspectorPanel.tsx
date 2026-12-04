@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand, EditRefusal } from '@/core/edit/commands';
 import type { BuildResult } from '@/core/engine/build';
@@ -18,6 +19,8 @@ import { fieldClass } from '@/ui/forms/NumberField';
 import { SlidingDoorsForm } from '@/ui/forms/SlidingDoorsForm';
 import { InteriorActions } from '@/ui/interior/InteriorActions';
 import type { EditorSelection } from '@/ui/selection';
+
+const SlidingDoorExport = lazy(() => import('@/ui/exports/SlidingDoorExport'));
 
 interface InspectorPanelProps {
   step: StepKey;
@@ -125,7 +128,7 @@ export function InspectorPanel({
           />
         </div>
       )}
-      {(step === 'export' || step === 'hardware') && (
+      {(step === 'export' || step === 'hardware' || step === 'slidingDoors') && (
         <div className="grid gap-5">
           {step === 'export' && (
             <CutListExport
@@ -136,12 +139,27 @@ export function InspectorPanel({
               diagnostics={design.diagnostics}
             />
           )}
-          <HardwareList
-            bom={design.bom}
-            catalog={catalog}
-            diagnostics={design.diagnostics}
-            showItems={step === 'hardware'}
-          />
+          {step !== 'slidingDoors' && (
+            <HardwareList
+              bom={design.bom}
+              catalog={catalog}
+              diagnostics={design.diagnostics}
+              showItems={step === 'hardware'}
+            />
+          )}
+          {step !== 'hardware' && (
+            <div className={step === 'slidingDoors' ? 'mt-4 border-t pt-4' : undefined}>
+              <Suspense
+                fallback={
+                  <p role="status" className="text-muted-foreground text-sm">
+                    Wczytywanie dokumentów drzwi…
+                  </p>
+                }
+              >
+                <SlidingDoorExport project={project} design={design} catalog={catalog} />
+              </Suspense>
+            </div>
+          )}
           {step === 'export' && (
             <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
           )}

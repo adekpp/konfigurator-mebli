@@ -37,8 +37,11 @@ describe('drzwi przesuwne w build()', () => {
       leaves: original.leaves.map(({ fillingKey }) => ({ fillingKey })),
     });
     const profiles = result.linear.filter(({ itemId }) => defaultCatalog.item(itemId)?.kind === 'profile');
-    expect(profiles).toHaveLength(4);
-    expect(profiles.every(({ itemId }) => itemId === 'gemini-18-uchwyt-oaza')).toBe(true);
+    expect(profiles).toHaveLength(6);
+    expect(profiles.filter(({ itemId }) => itemId === 'gemini-18-uchwyt-oaza')).toHaveLength(4);
+    expect(
+      profiles.filter(({ itemId, length }) => itemId === 'gemini-18-katownik-k2-decor' && length === 748),
+    ).toHaveLength(2);
   });
 
   it('nadpisuje materiał wybranej formatki, zachowując starsze ustawienie po usunięciu nadpisania', () => {

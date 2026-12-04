@@ -206,6 +206,8 @@ export const SlidingDoorSystemDataSchema = z.strictObject({
   topTrackItemId: CatalogIdSchema,
   bottomTrackItemId: CatalogIdSchema,
   handleItemId: CatalogIdSchema,
+  /** Kątownik przy dolnej krawędzi skrzydła, jeśli przewiduje go system. */
+  bottomRail: z.strictObject({ itemId: CatalogIdSchema, widthDeduction: mm }).exactOptional(),
   /** Wkręty torów: pierwszy od końca, potem maks. co `pitchTop` (tor górny) / `pitchBottom` (dolny). */
   trackScrews: z.strictObject({ itemId: CatalogIdSchema, endOffset: mm, pitchTop: mm.min(1), pitchBottom: mm.min(1) }),
 });
@@ -241,6 +243,8 @@ export interface SlidingDeriveResult {
   readonly leafH: number;
   /** Nominalna grubość płyty skrzydła; geometria formatki używa grubości rzeczywistej. */
   readonly leafT: number;
+  /** Wariant domykacza, dla którego wyliczono wysokość skrzydła (jeśli włączony). */
+  readonly softCloseName?: string;
   readonly channels: readonly number[];
   /** Zakres X każdego skrzydła w świetle otworu i tor (0 = tylny). */
   readonly leaves: readonly { readonly x0: number; readonly x1: number; readonly channel: number }[];
@@ -248,6 +252,7 @@ export interface SlidingDeriveResult {
   readonly overlapCentres: readonly number[];
   /** Wymiary wypełnienia z płyty (gotowe, mm). */
   readonly filling: { readonly h: number; readonly w: number };
+  readonly bottomRail?: { readonly itemId: string; readonly length: number };
   /** Głębokość wyłączona z wnętrza: strefa torów i odstęp od wyposażenia. */
   readonly frontClearance: number;
   readonly aboveCarcass: number;

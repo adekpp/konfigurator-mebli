@@ -23,7 +23,13 @@ export function buildOutputs(project: Project, catalog: Catalog, parts: OutputPa
   return {
     partLabels,
     cutList: buildCutList(panels, catalog, identities),
-    bom: buildBom({ ...parts, catalog, partLabels, bandAllowance: project.cuttingService.bandAllowance }),
+    bom: buildBom({
+      ...parts,
+      catalog,
+      partLabels,
+      bandAllowance: project.cuttingService.bandAllowance,
+      kerf: project.cuttingService.kerf,
+    }),
     machining: panels.map(({ key, machining }) => ({
       partKey: key,
       label: partLabels[key] ?? key,

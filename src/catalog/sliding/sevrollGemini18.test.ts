@@ -29,6 +29,24 @@ describe('Sevroll Gemini 18, profil Oaza', () => {
 });
 
 describe('Sevroll Gemini 18, profil Fiona', () => {
+  // Instrukcja Sevroll, s. 1–2: MINI pod płytą z uchwytem Fiona, K2 Decor pod płytą z uchwytem Oaza.
+  // https://www.demos-trade.eu/product-file/download/55390#page=2
+  it.each([
+    [SYSTEM_ID, 1564, 2, 'gemini-18-katownik-mini', 756],
+    [SYSTEM_ID, 2364, 3, 'gemini-18-katownik-mini', 765],
+    [OAZA_ID, 1564, 2, 'gemini-18-katownik-k2-decor', 748],
+    [OAZA_ID, 2364, 3, 'gemini-18-katownik-k2-decor', 759],
+  ] as const)('dobiera kątownik dolny dla %s w otworze %d mm', (id, s, n, itemId, length) => {
+    expect(defaultCatalog.deriveSlidingSystem(id, { s, h: 2164, n, softClose: false })?.bottomRail).toEqual({
+      itemId,
+      length,
+    });
+    expect(defaultCatalog.item(itemId)).toMatchObject({
+      verified: true,
+      role: 'bottomRail',
+      stockLengths: [1700, 2350, 3000],
+    });
+  });
   it.each([
     { s: 1564, h: 2164, n: 2, softClose: false, leafW: 789, leafH: 2122, filling: { h: 2120, w: 782 } },
     { s: 2364, h: 2164, n: 3, softClose: false, leafW: 798, leafH: 2122, filling: { h: 2120, w: 791 } },

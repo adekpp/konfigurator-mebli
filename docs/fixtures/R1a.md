@@ -45,7 +45,8 @@ Projekt: `fixtures/projects/R1a-szafa-przesuwna-2s.json`. Konwencje, oznaczenia 
 - Masa skrzydła (tylko płyta): 2,120 · 0,782 · 11,7 = 19,4 kg ≤ 50 kg.
 - Tory TG i TD: po 1564, odcinek handlowy 1700.
 - Wkręty torów: TG ⌈(1564 − 100) / 200⌉ + 1 = ⌈7,32⌉ + 1 = 9; TD ⌈1464 / 400⌉ + 1 = ⌈3,66⌉ + 1 = 5; razem 14.
-- Profil uchwytu Fiona: 2 na skrzydło × 2122 → 4 odcinki [?].
+- Profil uchwytu Fiona: 2 na skrzydło × 2122 → 4 odcinki z 4 sztang 2700 mm.
+- Kątownik dolny MINI: 789 − 33 = 756 mm na skrzydło. Przy rzazie 4,4 mm z jednej sztangi 1700 mm otrzymujemy 2 × 756 mm, a po dwóch cięciach zostaje 179,2 mm.
 
 ## 4. Wnętrze
 
@@ -155,8 +156,9 @@ Wymiar gotowy (z obrzeżem) i do cięcia; L = pierwszy wymiar. Płyta bez słoj�
 | `gemini-18-tor-dolny` | 1 × 1564 (odcinek 1700) | § 3 |
 | `wkret-3.5x16` | 14 szt. | § 3 |
 | `gemini-18-uchwyt-linia` | 4 × 2122 | § 3 |
+| `gemini-18-katownik-mini` | 2 × 756 (1 sztanga 1700) | § 3 |
 
-Poza listą (luki z README): wkręty wsporników drążka, wkręty kątowników, kołki do ściany, profile dolne skrzydeł.
+Poza listą (luki z README): wkręty wsporników drążka, wkręty kątowników mocujących mebel i kołki do ściany.
 
 ## 9. Oczekiwane diagnostyki
 

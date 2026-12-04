@@ -33,15 +33,16 @@ export const deriveSevrollGemini18: SlidingDoorSystem['derive'] = (input, { syst
   if (!Number.isSafeInteger(n) || n < 2) return undefined;
 
   const overlap = overlapByHandle.get(system.handleItemId);
-  if (overlap === undefined) return undefined;
+  if (overlap === undefined || !system.bottomRail) return undefined;
   const totalOverlap = (n - 1) * overlap;
   const rawW = (s - SIDE_GAPS + totalOverlap) / n;
   // Decyzja dla przełącznika `softClose`: wysokość dla Top SV lub Central SV. Mini SV zachowuje 42 mm.
   const rawH = h - (softClose ? 44 : 42);
   const leafW = q(rawW, precision, 'down');
   const leafH = q(rawH, precision, 'down');
+  const railLength = q(rawW - system.bottomRail.widthDeduction, precision, 'down');
   const pitch = leafW - overlap;
-  if (leafH <= FILLING_HEIGHT_OFFSET || pitch <= 0 || (n > 2 && 2 * pitch < leafW)) return undefined;
+  if (railLength <= 0 || leafH <= FILLING_HEIGHT_OFFSET || pitch <= 0 || (n > 2 && 2 * pitch < leafW)) return undefined;
 
   const covered = n * leafW - totalOverlap;
   const gap = (s - covered) / 2;
@@ -76,12 +77,14 @@ export const deriveSevrollGemini18: SlidingDoorSystem['derive'] = (input, { syst
     leafW,
     leafH,
     leafT: system.fillingT,
+    ...(softClose ? { softCloseName: 'Top SV lub Central SV' } : {}),
     channels,
     leaves,
     overlapCentres,
     frontClearance: system.trackZone + INTERIOR_GAP,
     aboveCarcass: system.aboveCarcass,
     tracks,
+    bottomRail: { itemId: system.bottomRail.itemId, length: railLength },
     filling: {
       h: q(rawH - FILLING_HEIGHT_OFFSET, precision, 'down'),
       w: q(rawW - FILLING_WIDTH_OFFSET, precision, 'down'),

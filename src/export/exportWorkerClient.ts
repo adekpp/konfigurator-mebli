@@ -39,21 +39,22 @@ export function createExportWorker(onError?: () => void): ExportWorkerHandle {
   };
 }
 
-/** Jednorazowy eksport etykiet. Błąd ładowania modułu workera występuje przed uruchomieniem comlink. */
-export async function createLabelsPdf(
+/** Błąd ładowania modułu workera występuje przed uruchomieniem comlink. */
+export async function exportPdf(generate: (api: Remote<ExportWorkerApi>) => Promise<Uint8Array<ArrayBuffer>>) {
+  const failure = Promise.withResolvers<never>();
+  const handle = createExportWorker(() => failure.reject(new Error('Nie udało się uruchomić eksportu PDF.')));
+  try {
+    return await Promise.race([generate(handle.api), failure.promise]);
+  } finally {
+    handle.dispose();
+  }
+}
+
+export function createLabelsPdf(
   rows: readonly CutListRow[],
   panels: readonly Panel[],
   catalog: Catalog,
   creationDate: Date,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const failure = Promise.withResolvers<never>();
-  const handle = createExportWorker(() => failure.reject(new Error('Nie udało się uruchomić eksportu PDF.')));
-  try {
-    return await Promise.race([
-      handle.api.createLabelsPdf(panelLabels(rows, panels, catalog), creationDate),
-      failure.promise,
-    ]);
-  } finally {
-    handle.dispose();
-  }
+  return exportPdf((api) => api.createLabelsPdf(panelLabels(rows, panels, catalog), creationDate));
 }

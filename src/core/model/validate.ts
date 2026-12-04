@@ -2,13 +2,10 @@
  * Parsowanie z czytelnymi błędami po polsku: każdy błąd ma ścieżkę (np. `units[0].dims.w`) i komunikat.
  */
 import { z } from 'zod';
+import type { SchemaIssue } from './issues';
 import { formatIssuePath, type Project, ProjectSchema } from './schema';
 
-export interface SchemaIssue {
-  /** Ścieżka w danych, np. `units[0].bodies[0].tiers[0].interior.sizes`; pusta = cały obiekt. */
-  readonly path: string;
-  readonly message: string;
-}
+export { formatIssues, type SchemaIssue } from './issues';
 
 export type ParseResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -81,9 +78,4 @@ export function parseWith<T>(schema: z.ZodType<T>, input: unknown): ParseResult<
 /** Waliduje projekt (kształt i spójność). */
 export function parseProject(input: unknown): ParseResult<Project> {
   return parseWith(ProjectSchema, input);
-}
-
-/** Błędy w jednej linii każdy: `ścieżka: komunikat`. */
-export function formatIssues(issues: readonly SchemaIssue[]): string[] {
-  return issues.map((i) => (i.path === '' ? i.message : `${i.path}: ${i.message}`));
 }

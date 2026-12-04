@@ -20,6 +20,9 @@ W kroku „Eksport” wybierz materiał i numer arkusza, aby obejrzeć orientacy
 pobrać listę formatek w CSV lub XLSX i wydrukować etykiety PDF dla poszczególnych sztuk.
 W kroku „Okucia” sprawdzisz ilości potrzebne do zamówienia. Listę okuć pobierzesz w CSV i XLSX
 zarówno z tego kroku, jak i z „Eksportu”. Każda pozycja ma oznaczenie stanu weryfikacji.
+W krokach „Drzwi przesuwne” i „Eksport” pobierzesz zamówienie drzwi na wymiar (PDF lub CSV).
+Do samodzielnego złożenia drzwi służy arkusz XLSX z wymiarami wypełnień i planem cięcia profili oraz torów.
+Rozkrój i lista zakupowa uwzględniają ten sam rzaz. Przed cięciem aluminium potwierdź jego wartość dla używanej piły.
 
 Bieżący stan i plan: [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md), [`docs/plan-wdrozenia.md`](docs/plan-wdrozenia.md).
 

@@ -6,7 +6,7 @@
  */
 import type { EditRefusal, EditRefusalCode } from '@/core/edit/commands';
 import type { DecodeError } from '@/core/model/file';
-import { formatIssues } from '@/core/model/validate';
+import { formatIssues } from '@/core/model/issues';
 
 /** Formy liczby mnogiej wg reguł CLDR dla języka polskiego. */
 export interface PluralForms {
@@ -207,6 +207,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Brakuje odcinka handlowego toru „${text('id')}” na cięcie o długości ${mm('length')}.`;
     case 'sliding.handleStock':
       return `Brakuje odcinka handlowego profilu uchwytu „${text('id')}” na cięcie o długości ${mm('length')}. Zmniejsz wysokość skrzydła.`;
+    case 'sliding.railStock':
+      return `Brakuje odcinka handlowego kątownika „${text('id')}” na cięcie o długości ${mm('length')}.`;
     case 'sliding.trackScrews':
       return `Tor „${text('id')}” o długości ${mm('length')} jest za krótki na wymagany rozstaw wkrętów.`;
     case 'sliding.leafSize':

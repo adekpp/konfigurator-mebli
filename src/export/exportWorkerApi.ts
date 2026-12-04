@@ -6,9 +6,11 @@
  */
 import type { CalibrationSheetOptions } from './pdf/calibrationSheet';
 import type { PanelLabel } from './pdf/labelsData';
+import type { DoorOrderForm } from './slidingDoorFiles';
 
 export interface ExportWorkerApi {
   /** Arkusz kalibracyjny A4 (spike #17) jako bajty PDF. */
   createCalibrationSheetPdf(options: CalibrationSheetOptions): Promise<Uint8Array<ArrayBuffer>>;
   createLabelsPdf(panels: readonly PanelLabel[], creationDate: Date): Promise<Uint8Array<ArrayBuffer>>;
+  createDoorOrderPdf(order: DoorOrderForm, creationDate: Date): Promise<Uint8Array<ArrayBuffer>>;
 }
