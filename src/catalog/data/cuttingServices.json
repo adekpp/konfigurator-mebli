@@ -1,0 +1,43 @@
+[
+  {
+    "id": "hurtownia-ogolna",
+    "name": "Hurtownia — profil ogólny",
+    "maker": "wartości typowe (hurtownia nie jest jeszcze wybrana)",
+    "verified": false,
+    "remarks": "Ustaw rzaz, okrawanie, minimalną formatkę i naddatek obrzeża zgodnie z cennikiem wybranej hurtowni.",
+    "profile": {
+      "presetId": "hurtownia-ogolna",
+      "name": "Hurtownia — profil ogólny",
+      "sheet": { "l": 2800, "w": 2070 },
+      "kerf": 4.4,
+      "trim": 10,
+      "minPart": { "long": 240, "short": 100 },
+      "precision": 1,
+      "tolerance": 1,
+      "bandAllowance": 30,
+      "services": { "cups": false, "groove": false }
+    },
+    "sources": [
+      {
+        "url": "https://www.meble.pl/ciecie-plyt",
+        "note": "meble.pl: minimalna formatka 100×240 mm, domyślne okrawanie 15 mm na krawędź arkusza (research 01, [41])"
+      },
+      {
+        "url": "https://ucpcdn.thyssenkrupp.com/_binary/UCPtkBAMXPoland/614c17dd-e5c3-40bc-b680-eb5f3dcf7dff/Uslugi-serwisowe-tworzywa-sztuczne-katalog.pdf",
+        "note": "Rzaz pił HOMAG/Schelling 2,8–4,4 mm; przyjęto górną granicę (research 02, [TKM])"
+      },
+      {
+        "url": "https://downloads.egger.com/static/uk/TD_EGGER_Eurodekor_update_en.pdf",
+        "note": "Krawędzie arkusza mogą być uszkodzone do 10 mm → okrawanie ≥ 10 mm na krawędź (research 02, [EGG] [MXC])"
+      },
+      {
+        "url": "https://rozkrojkuchni.pl/poradnik/rozkroj-plyty-meblowej",
+        "note": "Dokładność piły panelowej ±1 mm (research 02, [RKK])"
+      },
+      {
+        "url": "https://www.swisskrono.com/pl-en/products/interiors/particle-boards/technical-data/",
+        "note": "Arkusz 2800×2070 mm (research 02, [SKP2]); naddatek obrzeża 30–50 mm na krawędź bez źródła"
+      }
+    ]
+  }
+]

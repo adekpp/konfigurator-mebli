@@ -1,0 +1,38 @@
+[
+  {
+    "id": "sevroll-gemini-18",
+    "name": "Sevroll Gemini 18 z uchwytem Linia",
+    "maker": "Sevroll",
+    "verified": false,
+    "remarks": "Głębokość strefy torów (80 mm) przyjęta dla toru podwójnego z praktyki, a wypełnienie bez obrzeża (krawędzie chowają się w profilach) z projektu silnika (research 04) — oba do potwierdzenia w karcie technicznej Sevroll przed zamówieniem drzwi.",
+    "fillingT": 18,
+    "maxLeafKg": 50,
+    "maxFillingsPerLeaf": 1,
+    "fillingEdges": "none",
+    "trackZone": 80,
+    "aboveCarcass": 0,
+    "kitItemId": "gemini-18-zestaw",
+    "topTrackItemId": "gemini-18-tor-gorny",
+    "bottomTrackItemId": "gemini-18-tor-dolny",
+    "handleItemId": "gemini-18-uchwyt-linia",
+    "trackScrews": { "itemId": "wkret-3.5x16", "endOffset": 50, "pitchTop": 200, "pitchBottom": 400 },
+    "sources": [
+      {
+        "url": "https://demos-trade.sk/product-file/download/55390",
+        "note": "Sevroll Gemini 18: płyta laminowana 18 mm, ≤ 50 kg na skrzydło; wzory d = (D − 3 + Z)/N, h = H − 42 (−44 z domykiem), jedna płyta na skrzydło hp = h − 2, dp = d − 7 (research 03, S1 [M])"
+      },
+      {
+        "url": "https://hurtownia.komandor.pl/podkarpackie/wp-content/uploads/2018/05/Kallisto-instrukcja.pdf",
+        "note": "Tory równo z krawędzią, wkręty 3,5×16: pierwszy 50 mm od końca, dalej co ≤ 200 mm (górny) / ≤ 400 mm (dolny) (research 03, rozdz. 5, K1 i S1)"
+      },
+      {
+        "url": "https://www.nobilia.de/fileadmin/assets/downloads/nobilia-Technische-Produktbeschreibung-pl.pdf",
+        "note": "Głębokość torów 40 / 79 / 117 mm dla 1 / 2 / 3 torów (inny producent; research 03, N1)"
+      },
+      {
+        "url": "https://muratordom.pl/wnetrza/projekty-i-aranzacje/szafa-na-wymiar-projekt-szafy-aa-9ogb-LoTS-byfF.html",
+        "note": "Ok. 4 cm na tor plus 10 cm zapasu dla wygody (research 03, M2 [G])"
+      }
+    ]
+  }
+]
