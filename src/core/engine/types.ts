@@ -1,6 +1,7 @@
 import type { AssemblyPlan } from '@/core/assembly/types';
 import type { AccessoryKit, SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
+import type { SignedAxis } from '@/core/geometry/axis6';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
 import type { Box3, Vec3 } from '@/core/geometry/vec';
 import type { Filling } from '@/core/model/schema';
@@ -60,6 +61,7 @@ export interface HardwarePlacement {
   readonly assembly: {
     readonly action:
       | 'join'
+      | 'camMount'
       | 'finish'
       | 'back'
       | 'anchor'
@@ -75,6 +77,8 @@ export interface HardwarePlacement {
       | 'accessory'
       | 'couple';
     readonly parts: readonly PartKey[];
+    /** Strona, od której trzeba dosięgnąć gniazda mimośrodu po połączeniu. */
+    readonly access?: SignedAxis;
   };
 }
 

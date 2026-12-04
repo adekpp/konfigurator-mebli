@@ -4,6 +4,7 @@ import type { Diagnostic, HardwarePlacement, Hole, Panel } from '../types';
 import { cabinetContacts, placeConfirmats } from './confirmats';
 import { placed } from './contact';
 import { placeBackNails, placeWallBrackets } from './fixings';
+import { placeMinifix } from './minifix';
 import { placeShelfPins } from './shelfPins';
 
 const FRONT_BAND_ROLES = new Set<string>([
@@ -82,14 +83,17 @@ export function buildJoinery(input: JoineryInput): {
   if (connector) {
     for (const contact of contacts) {
       const { host, guest } = contact;
-      const pieces = placeConfirmats(contact, connector, holesOf(host.panel), holesOf(guest.panel));
+      const pieces =
+        connector.kind === 'cam'
+          ? placeMinifix(contact, connector, catalog, holesOf(host.panel), holesOf(guest.panel))
+          : placeConfirmats(contact, connector, holesOf(host.panel), holesOf(guest.panel));
       if (pieces) hardware.push(...pieces);
       else {
         diagnostics.push({
           ruleId: 'joint.minConnectors',
           severity: 'error',
           key: 'joint.minConnectors',
-          params: { min: connector.minPerJoint },
+          params: { min: connector.kind === 'cam' ? 2 : connector.minPerJoint },
           targets: { parts: [host.panel.key, guest.panel.key] },
         });
       }

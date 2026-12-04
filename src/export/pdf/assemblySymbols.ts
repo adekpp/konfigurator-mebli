@@ -66,11 +66,35 @@ export function hardwareGauge(item: ManualHardware): Content {
             { type: 'ellipse', x: d / 2 + 1, y: d / 2 + 1, r1: d / 2, r2: d / 2, lineColor: ink, lineWidth: 0.5 },
           ],
         },
-        { text: `Przekrój Ø${formatNumber(diameter)} mm`, fontSize: 8, margin: [0, 2, 0, 0] },
+        {
+          text: `${kind === 'camBore' ? 'Gniazdo mimośrodu' : kind === 'boltPilot' ? 'Otwór pod gwint trzpienia' : 'Przekrój'} Ø${formatNumber(diameter)} mm`,
+          fontSize: 8,
+          margin: [0, 2, 0, 0],
+        },
       ],
     };
   }
   const l = mmToPt(length);
+  if (kind === 'woodDowel')
+    return {
+      stack: [
+        {
+          canvas: [
+            { type: 'rect', x: 1, y: 1, w: l, h: d, lineWidth: 0.5, lineColor: ink },
+            ...[0.25, 0.5, 0.75].map((fraction) => ({
+              type: 'line' as const,
+              x1: 2,
+              x2: l,
+              y1: 1 + d * fraction,
+              y2: 1 + d * fraction,
+              lineWidth: 0.3,
+              lineColor: ink,
+            })),
+          ],
+        },
+        { text: `Ø${formatNumber(diameter)} × ${formatNumber(length)} mm`, fontSize: 8, margin: [0, 2, 0, 0] },
+      ],
+    };
   const vertical = l > 170;
   const p = (x: number, y: number) => (vertical ? { x: 1 + y, y: 1 + x } : { x: 1 + x, y: 1 + y });
   const tip = l - Math.min(kind === 'confirmat' ? d / 3 : d, l / 4);

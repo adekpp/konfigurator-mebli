@@ -96,6 +96,10 @@ function project(face: PanelFace, { l, w }: PanelSize, { x, y, z }: Hole) {
 }
 
 const PURPOSE_NAMES: Readonly<Record<string, string>> = {
+  camHousing: 'Puszka Minifix 15',
+  camChannel: 'Kanał trzpienia Minifix',
+  camBolt: 'Pilot trzpienia M200',
+  woodDowel: 'Kołek ustalający',
   blumRunnerMark: 'Punkt pod wkręt prowadnicy Blum. Pilot zgodnie z wkrętem i płytą',
   blumBackMark: 'Punkt mocowania uchwytu drewnianego tyłu Blum',
   legMark: 'Punkt mocowania nóżki do wieńca dolnego',
@@ -111,7 +115,7 @@ const PURPOSE_NAMES: Readonly<Record<string, string>> = {
 
 function describe(hole: Hole) {
   const purposeName = PURPOSE_NAMES[hole.purpose] ?? hole.purpose;
-  const drill = `Wiertło Ø${formatNumber(hole.dia)} mm`;
+  const drill = `${hole.purpose === 'camHousing' ? 'Wiertło puszkowe' : 'Wiertło'} Ø${formatNumber(hole.dia)} mm`;
   const tool = hole.cb ? `${drill}, pogłębiacz Ø${formatNumber(hole.cb.dia)} mm` : drill;
   return { purposeName, tool };
 }

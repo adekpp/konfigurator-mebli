@@ -98,7 +98,7 @@ export function buildDrawerInserts(input: DrawersInput) {
     const wood = catalog.board(system.metal?.boardId ?? unit.materials.drawerBox ?? unit.materials.carcass);
     const hdf = system.metal ? wood : catalog.board(unit.materials.back);
     const spacerBoard = catalog.board(unit.materials.carcass);
-    const connector = catalog.connector(unit.construction.connector?.systemId ?? 'konfirmat-7x50');
+    const connector = catalog.connector('konfirmat-7x50');
     const nail = catalog.item('gwozdz-1.2x16');
     const runnerScrew = system.metal && catalog.item(system.metal.runnerScrew);
     if (
@@ -108,7 +108,7 @@ export function buildDrawerInserts(input: DrawersInput) {
       !spacerBoard ||
       (!system.metal &&
         (hdf.kind !== 'hdf' ||
-          !connector ||
+          connector?.kind !== 'confirmat' ||
           nail?.kind !== 'fastener' ||
           nail.l <= hdf.tAct ||
           !catalog.item('gtv-h45-mocowanie')))
@@ -202,7 +202,7 @@ export function buildDrawerInserts(input: DrawersInput) {
       const built = system.metal
         ? runnerScrew?.kind === 'fastener' &&
           buildMetalDrawer({ ...common, external, system: system.metal, sideHeight: system.profileHeight, runnerScrew })
-        : connector &&
+        : connector?.kind === 'confirmat' &&
           buildDrawerBox({
             ...common,
             hdf,

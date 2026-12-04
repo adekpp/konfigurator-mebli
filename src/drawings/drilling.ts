@@ -62,7 +62,8 @@ function drillingWarnings(build: BuildResult, catalog: Catalog, cards: readonly 
     for (const face of card.pattern.faces) {
       if (face.holes.length) materials.add(card.materialId);
       for (const hole of face.holes) {
-        if (hole.purpose === 'confirmat') sections.add('connectors');
+        if (hole.purpose === 'confirmat' || hole.purpose.startsWith('cam') || hole.purpose === 'woodDowel')
+          sections.add('connectors');
         if (hole.purpose === 'shelfPin') sections.add('shelfPins');
       }
     }

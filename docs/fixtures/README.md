@@ -22,6 +22,8 @@ osadzania skrzydeł. [Ręczny wzorzec montażu](montaz-R1.md)
 
 [Wariant R1a z plecami we wpuście](plecy-we-wpuscie.md) podaje wymiary HDF, rowków i położenie tylnej listwy cokołu.
 
+[Ręczny przykład Häfele Minifix 15](minifix-15.md) podaje położenia puszek, trzpieni i kołków.
+
 Katalog: wersja `2026.12.16` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
 w tych dokumentach i ręcznej akceptacji wyników złotych.
 

@@ -44,7 +44,11 @@ export interface ManualHardware {
   name: string;
   qty: number;
   unit: string;
-  gauge?: { kind: 'confirmat' | 'screw' | 'nail' | 'pin'; diameter: number; length?: number };
+  gauge?: {
+    kind: 'confirmat' | 'screw' | 'nail' | 'pin' | 'woodDowel' | 'camBore' | 'boltPilot';
+    diameter: number;
+    length?: number;
+  };
   kind: string;
   manufacturerCode?: string;
 }
@@ -146,9 +150,15 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
       const gauge =
         item?.kind === 'fastener'
           ? { kind: item.fastener, diameter: item.d, length: item.l }
-          : item?.kind === 'shelfPin'
-            ? { kind: 'pin' as const, diameter: item.d }
-            : undefined;
+          : item?.kind === 'woodDowel'
+            ? { kind: 'woodDowel' as const, diameter: item.d, length: item.l }
+            : item?.kind === 'camHousing'
+              ? { kind: 'camBore' as const, diameter: item.boreDia }
+              : item?.kind === 'camBolt'
+                ? { kind: 'boltPilot' as const, diameter: item.pilotDia }
+                : item?.kind === 'shelfPin'
+                  ? { kind: 'pin' as const, diameter: item.d }
+                  : undefined;
       return {
         itemId,
         name,

@@ -1,4 +1,4 @@
-import type { ConnectorSystem } from '@/core/catalog/types';
+import type { ConfirmatSystem } from '@/core/catalog/types';
 import { axisOf } from '@/core/geometry/axis6';
 import { faceTowards } from '@/core/geometry/panelFrame';
 import type { Vec3 } from '@/core/geometry/vec';
@@ -50,7 +50,7 @@ interface Seat {
   readonly guest: Hole;
 }
 
-function makeSeats(contact: Contact, system: ConnectorSystem, positions: readonly number[]): Seat[] {
+function makeSeats(contact: Contact, system: ConfirmatSystem, positions: readonly number[]): Seat[] {
   const { host, guest, outward, at, run } = contact;
   const hostFace = faceTowards(host.panel.placement.axes, outward);
   const guestFace = faceTowards(guest.panel.placement.axes, outward);
@@ -93,7 +93,7 @@ function trySeats(contact: Contact, seats: readonly Seat[], hostHoles: Hole[], g
 /** Rezerwuje cały styk albo zwraca brak miejsca, bez pozostawiania częściowego zestawu otworów. */
 export function placeConfirmats(
   contact: Contact,
-  system: ConnectorSystem,
+  system: ConfirmatSystem,
   hostHoles: Hole[],
   guestHoles: Hole[],
 ): HardwarePlacement[] | undefined {

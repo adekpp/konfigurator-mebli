@@ -89,6 +89,7 @@ function checkPlan(built: BuildResult) {
             } else expect(step.phase).toBe('P8');
           } else {
             const phaseFor = {
+              camMount: 'P3',
               accessory: 'P8',
               leaf: 'P2',
               shelf: 'P8',

@@ -132,6 +132,9 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
     screwLength: mm,
     threadDepth: mm,
   }),
+  z.strictObject({ ...itemShape, kind: z.literal('camHousing'), minPanel: mm, axis: mm, boreDepth: mm, boreDia: mm }),
+  z.strictObject({ ...itemShape, kind: z.literal('camBolt'), b: mm, pilotDia: mm, threadLength: mm, edgeDia: mm }),
+  z.strictObject({ ...itemShape, kind: z.literal('woodDowel'), d: mm, l: mm }),
   z.strictObject({ ...itemShape, kind: z.literal('cap'), forItemId: CatalogIdSchema }),
   z.strictObject({ ...itemShape, kind: z.literal('bracket') }),
   z.strictObject({
@@ -219,7 +222,7 @@ export type HardwareKind = HardwareItem['kind'];
 export type AccessoryKit = Extract<HardwareItem, { kind: 'accessoryKit' }>;
 
 /** Złącze doczołowe korpusu. M0: konfirmat; Minifix z kołkami dochodzi w M5. */
-export const ConnectorSystemSchema = z.strictObject({
+const ConfirmatSystemSchema = z.strictObject({
   ...metaShape,
   kind: z.literal('confirmat'),
   screwItemId: CatalogIdSchema,
@@ -234,7 +237,23 @@ export const ConnectorSystemSchema = z.strictObject({
   /** Otwór w czole płyty, w osi grubości. */
   edgeHole: z.strictObject({ dia: mm, depth: mm }),
 });
+export const ConnectorSystemSchema = z.discriminatedUnion('kind', [
+  ConfirmatSystemSchema,
+  z.strictObject({
+    ...metaShape,
+    kind: z.literal('cam'),
+    housingItemIds: z.array(CatalogIdSchema).min(1),
+    boltItemId: CatalogIdSchema,
+    dowelItemId: CatalogIdSchema,
+    boltPilotDepth: mm,
+    dowelFaceDepth: mm,
+    dowelEdgeDepth: mm,
+    pairSpan: mm,
+  }),
+]);
 export type ConnectorSystem = z.infer<typeof ConnectorSystemSchema>;
+export type ConfirmatSystem = Extract<ConnectorSystem, { kind: 'confirmat' }>;
+export type CamSystem = Extract<ConnectorSystem, { kind: 'cam' }>;
 
 /** Siatka otworów pod podpórki półek (System 32). */
 export const ShelfPinSystemSchema = z.strictObject({

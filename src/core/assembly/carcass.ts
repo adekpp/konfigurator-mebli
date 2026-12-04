@@ -4,6 +4,7 @@ import type { Box3 } from '@/core/geometry/vec';
 import type { FurnitureUnit } from '@/core/model/schema';
 import { CONTACT_TOL } from '@/core/numeric/tolerance';
 import { PANEL_NAMES } from '@/core/outputs/labels';
+import { planCamFrame } from './cams';
 import { insertBackBefore } from './groovedBack';
 import type { UnitSteps } from './steps';
 import type { AssemblyBlocker } from './types';
@@ -68,29 +69,6 @@ export function planCarcass(
   located.sort((a, b) => (Math.abs(a.min.x - b.min.x) > CONTACT_TOL ? a.min.x - b.min.x : a.min.y - b.min.y));
   if (upright && (!module || ceiling === undefined))
     return uprightBlock(unit.id, 'geometry', 'Brakuje wysokości stanowiska lub obwiedni korpusu.');
-  if (upright) {
-    plan.pose = 'standing';
-    plan.add('P4', {
-      key: 'standLeft',
-      action: 'assemble',
-      title: 'Ustaw i ustabilizuj lewy bok w pionie',
-      instruction: `Ustaw lewy bok pionowo na nośnym stanowisku, ${upright.supportHeight ?? 0} mm nad posadzką. Przygotuj podparcie dolnego wieńca i niezależne stężenia zabezpieczające bok w obu kierunkach. Nie puszczaj płyty przed ustabilizowaniem. Zapewnij dostęp po obu bokach i od tyłu.`,
-      add: [left.key],
-      tools: ['handling', 'level'],
-      warnings: ['twoPersons', 'orientation'],
-    });
-  } else {
-    plan.pose = 'lyingOnLeft';
-    plan.add('P4', {
-      key: 'layLeft',
-      action: 'lay',
-      title: 'Połóż lewy bok licem A do góry',
-      instruction:
-        'Oprzyj lewy bok na stabilnych, wyściełanych podporach. Sprawdź, czy korpus zmieści się nad podporami. Pozostaw od spodu dostęp do otworów na konfirmaty. Skieruj krawędź D1 do przodu szafy i podeprzyj montowane części.',
-      add: [left.key],
-      warnings: ['orientation'],
-    });
-  }
   const feet = plan.facts('leg');
   if (feet.length) {
     const bottom = feet[0]?.assembly.parts[0];
@@ -109,27 +87,64 @@ export function planCarcass(
     });
   }
   const plinths = panels.filter((p) => p.role === 'plinthFront' || p.role === 'plinthRear');
-  const occupied = new Map<string, Box3>([[left.key, panelWorldBox(left.placement, left)]]);
-  const station =
-    upright && module ? { rightEdge: module.bounds.max.x, rightSpace: upright.rightSpace ?? 0 } : undefined;
-  for (const panel of [...located.map((p) => p.panel), right, ...(upright ? plinths : [])]) {
-    const back = insertBackBefore(plan, panel, station);
-    if (back !== true) return back;
-    const facts = joints(plan, panel);
-    if (upright && module && ceiling !== undefined) {
-      if (panel.grooves?.length)
-        for (const p of panels)
-          if (p.role === 'back' && plan.fitted.has(p.key)) occupied.set(p.key, panelWorldBox(p.placement, p));
-      for (const fact of facts) {
-        const blocked = screwAccess(plan, fact, module, ceiling, upright, occupied);
-        if (blocked) return blocked;
-      }
-      occupied.set(panel.key, panelWorldBox(panel.placement, panel));
+  const camFrame = unit.construction.connector?.systemId === 'minifix-15-m200';
+  if (camFrame) {
+    plan.pose = upright ? 'standing' : 'frontDown';
+    const site = upright && module && ceiling !== undefined ? { module, ceiling, assembly: upright } : undefined;
+    if (!planCamFrame(plan, site))
+      return site
+        ? uprightBlock(
+            unit.id,
+            'camAccess',
+            'Brakuje drogi wsunięcia płyty lub miejsca na klucz przy gnieździe Minifix. Zmierz wolną przestrzeń na stanowisku z każdej strony, sprawdź wysokość podpór i długość klucza.',
+          )
+        : false;
+  } else {
+    if (upright) {
+      plan.pose = 'standing';
+      plan.add('P4', {
+        key: 'standLeft',
+        action: 'assemble',
+        title: 'Ustaw i ustabilizuj lewy bok w pionie',
+        instruction: `Ustaw lewy bok pionowo na nośnym stanowisku, ${upright.supportHeight ?? 0} mm nad posadzką. Przygotuj podparcie dolnego wieńca i niezależne stężenia zabezpieczające bok w obu kierunkach. Nie puszczaj płyty przed ustabilizowaniem. Zapewnij dostęp po obu bokach i od tyłu.`,
+        add: [left.key],
+        tools: ['handling', 'level'],
+        warnings: ['twoPersons', 'orientation'],
+      });
+    } else {
+      plan.pose = 'lyingOnLeft';
+      plan.add('P4', {
+        key: 'layLeft',
+        action: 'lay',
+        title: 'Połóż lewy bok licem A do góry',
+        instruction:
+          'Oprzyj lewy bok na stabilnych, wyściełanych podporach. Sprawdź, czy korpus zmieści się nad podporami. Pozostaw od spodu dostęp do otworów na konfirmaty. Skieruj krawędź D1 do przodu szafy i podeprzyj montowane części.',
+        add: [left.key],
+        warnings: ['orientation'],
+      });
     }
-    if (!attach(plan, panel, 'P4', !!upright, facts)) return false;
+    const occupied = new Map<string, Box3>([[left.key, panelWorldBox(left.placement, left)]]);
+    const station =
+      upright && module ? { rightEdge: module.bounds.max.x, rightSpace: upright.rightSpace ?? 0 } : undefined;
+    for (const panel of [...located.map((p) => p.panel), right, ...(upright ? plinths : [])]) {
+      const back = insertBackBefore(plan, panel, station);
+      if (back !== true) return back;
+      const facts = joints(plan, panel);
+      if (upright && module && ceiling !== undefined) {
+        if (panel.grooves?.length)
+          for (const p of panels)
+            if (p.role === 'back' && plan.fitted.has(p.key)) occupied.set(p.key, panelWorldBox(p.placement, p));
+        for (const fact of facts) {
+          const blocked = screwAccess(plan, fact, module, ceiling, upright, occupied);
+          if (blocked) return blocked;
+        }
+        occupied.set(panel.key, panelWorldBox(panel.placement, panel));
+      }
+      if (!attach(plan, panel, 'P4', !!upright, facts)) return false;
+    }
   }
   const frame = [left.key, right.key, ...structure.map((p) => p.key)];
-  if (!upright) {
+  if (!upright && !camFrame) {
     plan.pose = 'frontDown';
     plan.add('P5', {
       key: 'frontDown',
@@ -202,7 +217,7 @@ export function planCarcass(
     return plan.workpiece ? true : planAnchors(plan, unit);
   }
   for (const plinth of plinths) {
-    if (!attach(plan, plinth, 'P6')) return false;
+    if (!plan.fitted.has(plinth.key) && !attach(plan, plinth, 'P6')) return false;
   }
   plan.pose = 'standing';
   if (module) {
