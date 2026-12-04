@@ -10,7 +10,11 @@ import { axisOf } from '@/core/geometry/axis6';
 import { toWorld } from '@/core/geometry/panelFrame';
 import { decodeProjectJson } from '@/core/model/file';
 
-function sample(file: string, groove = false) {
+function sample(
+  file: string,
+  groove = false,
+  change?: (project: Extract<ReturnType<typeof decodeProjectJson>, { ok: true }>['project']) => void,
+) {
   const decoded = decodeProjectJson(
     readFileSync(new URL(`../../fixtures/projects/${file}.json`, import.meta.url), 'utf8'),
   );
@@ -19,8 +23,24 @@ function sample(file: string, groove = false) {
     u.construction.connector = { systemId: 'minifix-15-m200', autoSwitch: false };
     if (groove) u.construction.back = { kind: 'groove' };
   }
+  change?.(decoded.project);
   return build(decoded.project, defaultCatalog);
 }
+
+it('montuje Minifix w pionie na zmierzonym stanowisku i zgłasza brak drogi przy ścianach', () => {
+  const atSite = (space: number) =>
+    sample('M5-montaz-pionowy', true, (p) => {
+      const assembly = p.units[0]?.construction.assembly;
+      if (!assembly) throw Error('Brak stanowiska.');
+      Object.assign(assembly, { leftSpace: space, rightSpace: space, frontSpace: space, toolSpace: 55 });
+    });
+  const free = atSite(1800);
+  expect(free.assemblyPlan.blockers).toEqual([]);
+  expect(free.assemblyPlan.steps.filter((s) => s.phase === 'P4').every((s) => s.camera.pose === 'standing')).toBe(true);
+  expect(free.assemblyPlan.steps.some((s) => s.id.includes('moveUpright'))).toBe(true);
+  const cramped = atSite(0);
+  expect(cramped.assemblyPlan.blockers.flatMap((b) => b.diagnosticKeys)).toContain('assembly.upright.camAccess');
+});
 
 it.each([
   [15, 7.5, 12, '262.26.032'],

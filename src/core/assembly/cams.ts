@@ -1,9 +1,17 @@
-import type { HardwarePlacement, Panel } from '@/core/engine/types';
+import type { CarcassModule, HardwarePlacement, Panel } from '@/core/engine/types';
 import { axisOf, type SignedAxis, signOf } from '@/core/geometry/axis6';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
-import { AXES, type Box3 } from '@/core/geometry/vec';
+import { AXES, type Box3, type Vec3 } from '@/core/geometry/vec';
 import { CONTACT_TOL, EPS } from '@/core/numeric/tolerance';
 import type { UnitSteps } from './steps';
+
+import type { Upright } from './upright';
+
+interface CamSite {
+  module: CarcassModule;
+  ceiling: number;
+  assembly: Upright;
+}
 
 const fixedRoles = new Set<Panel['role']>([
   'sideLeft',
@@ -65,24 +73,66 @@ function clears(moving: Part, other: Part, direction: SignedAxis): boolean {
   return axis === cross && sign * (centre(moving, cross) - centre(other, cross)) > 0;
 }
 
-function canUnlock(fact: HardwarePlacement, parts: Map<string, Part>): boolean {
+/** Dystans od wskazanego punktu do zmierzonej granicy stanowiska. */
+function room(site: CamSite, point: Vec3, direction: SignedAxis): number {
+  const { bounds } = site.module;
+  const a = site.assembly;
+  switch (direction) {
+    case '-x':
+      return point.x - bounds.min.x + (a.leftSpace ?? 0);
+    case '+x':
+      return bounds.max.x - point.x + (a.rightSpace ?? 0);
+    case '-y':
+      return point.y - bounds.min.y + (a.supportHeight ?? 0);
+    case '+y':
+      return site.ceiling - (a.supportHeight ?? 0) - (point.y - bounds.min.y);
+    case '-z':
+      return point.z - bounds.min.z + (a.rearSpace ?? 0);
+    case '+z':
+      return bounds.max.z - point.z + (a.frontSpace ?? 0);
+  }
+}
+
+/** Cała płyta musi się znaleźć poza obwiednią ustawionych elementów, zanim zacznie się wsuwanie. */
+function fitsApproach(site: CamSite, part: Part, others: readonly Part[], direction: SignedAxis, pinClearance: number) {
+  if (!others.length) return true;
+  const axis = axisOf(direction);
+  const positive = signOf(direction) > 0;
+  const travel = Math.max(
+    0,
+    ...others.map(({ box }) =>
+      positive ? box.max[axis] - part.box.min[axis] + pinClearance : part.box.max[axis] - box.min[axis] + pinClearance,
+    ),
+  );
+  return travel <= room(site, positive ? part.box.max : part.box.min, direction) + EPS;
+}
+
+function canUnlock(fact: HardwarePlacement, parts: Map<string, Part>, site?: CamSite): boolean {
   const access = fact.assembly.access;
   if (!access) return false;
   const axis = axisOf(access),
     sign = signOf(access);
   // Przyrząd wprowadzamy prostopadle do gniazda. Projekt rezerwuje 40 mm na krótki klucz SW4.
+  const clearance = Math.max(40, site?.assembly.toolSpace ?? 0);
+  if (site && room(site, fact.position, access) + EPS < clearance) return false;
   return ![...parts.values()].some((p) => {
     if (p.panel.key === fact.assembly.parts[1]) return false;
     const at = fact.position;
     if (AXES.some((k) => k !== axis && (at[k] + 3 < p.box.min[k] || at[k] - 3 > p.box.max[k]))) return false;
     const near = sign > 0 ? p.box.min[axis] - at[axis] : at[axis] - p.box.max[axis];
     const far = sign > 0 ? p.box.max[axis] - at[axis] : at[axis] - p.box.min[axis];
-    return near < 40 - EPS && far > EPS;
+    return near < clearance - EPS && far > EPS;
   });
 }
 
 /** Odwrócenie możliwego demontażu gwarantuje wsunięcie kołków bez rozginania boków korpusu. */
-export function planCamFrame(plan: UnitSteps): boolean {
+export function planCamFrame(plan: UnitSteps, site?: CamSite): boolean {
+  const connector = plan.catalog.connector('minifix-15-m200');
+  if (connector?.kind !== 'cam') return false;
+  const bolt = plan.catalog.item(connector.boltItemId);
+  const housing = plan.catalog.item(connector.housingItemIds[0] ?? '');
+  if (bolt?.kind !== 'camBolt' || housing?.kind !== 'camHousing') return false;
+  const pinClearance = Math.ceil(bolt.b + housing.boreDia / 2);
   const all = [...plan.panels.values()];
   const withBack = all.some((p) => p.grooves?.length);
   const parts = new Map(
@@ -98,7 +148,8 @@ export function planCamFrame(plan: UnitSteps): boolean {
       const joints = joins.filter(
         (f) => f.assembly.parts.includes(part.panel.key) && f.assembly.parts.every((k) => parts.has(k)),
       );
-      if (joints.some((f) => !canUnlock(f, parts))) continue;
+      if (joints.some((f) => !canUnlock(f, parts, site))) continue;
+      const others = [...parts.values()].filter((p) => p !== part);
       for (const direction of directions) {
         const axis = axisOf(direction),
           sign = signOf(direction);
@@ -112,7 +163,10 @@ export function planCamFrame(plan: UnitSteps): boolean {
           })
         )
           continue;
-        if ([...parts.values()].every((o) => o === part || clears(part, o, direction))) {
+        if (
+          others.every((o) => clears(part, o, direction)) &&
+          (!site || fitsApproach(site, part, others, direction, part.panel.role === 'back' ? 0 : pinClearance))
+        ) {
           chosen = { part, direction };
           break;
         }
@@ -125,10 +179,11 @@ export function planCamFrame(plan: UnitSteps): boolean {
   }
   plan.add('P4', {
     key: 'camBench',
-    action: 'lay',
+    action: site ? 'assemble' : 'lay',
     title: 'Przygotuj stanowisko do montażu mimośrodowego',
-    instruction:
-      'Rozłóż elementy na stabilnych, wyściełanych podporach frontem mebla w dół. Zostaw dostęp do gniazd od spodu i po bokach. Podeprzyj każdą luźną płytę na właściwej wysokości i ustal ją ściskami do czasu zamknięcia ramy. Sprawdź wymiary narzędzia i wolną drogę wsuwania elementów.',
+    instruction: site
+      ? `Ustaw nośne podpory na wysokości ${site.assembly.supportHeight ?? 0} mm nad posadzką. Przygotuj niezależne stężenia pionowych płyt i podparcie poziomych płyt na ich docelowej wysokości. Każdy element ustabilizuj przed zwolnieniem uchwytu. Pozostaw miejsce na dłonie, sprzęt i wsunięcie całego elementu od strony podanej w kroku.`
+      : 'Rozłóż elementy na stabilnych, wyściełanych podporach frontem mebla w dół. Zostaw dostęp do gniazd od spodu i po bokach. Podeprzyj każdą luźną płytę na właściwej wysokości i ustal ją ściskami do czasu zamknięcia ramy. Sprawdź wymiary narzędzia i wolną drogę wsuwania elementów.',
     warnings: ['orientation', 'twoPersons'],
     tools: ['tape'],
   });

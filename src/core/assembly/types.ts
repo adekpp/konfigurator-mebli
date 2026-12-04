@@ -39,7 +39,7 @@ export type AssemblyTool =
 export interface AssemblyCamera {
   /** Orientacja korpusu na stanowisku; luźne elementy pokazuje widok detail/top. */
   readonly pose: 'standing' | 'lyingOnLeft' | 'lyingOnBack' | 'frontDown';
-  readonly view: 'iso' | 'front' | 'top' | 'detail';
+  readonly view: 'iso' | 'front' | 'rear' | 'top' | 'detail';
   readonly focus: readonly PartKey[];
   /** Na stanowisku roboczym obraca się tylko ten korpus, niezależnie od złożonych już sąsiadów. */
   readonly workpiece?: string;

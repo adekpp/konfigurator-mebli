@@ -7,6 +7,7 @@ import { planAnchors, planCarcass } from './carcass';
 import { planDrilling, planPremount } from './preparation';
 import { UnitSteps } from './steps';
 import type { AssemblyBlocker } from './types';
+import { couplingAccess } from './upright';
 
 /** Droga tej procedury: pionowy korpus przechodzi 25 mm nad podporą i opada na nią pionowo. */
 const SEATING_TRAVEL = 25;
@@ -20,7 +21,12 @@ export function moduleClearance(
     const code = moduleCode(unit, module.bodyIndex, module.tierIndex);
     const { x: w, z: d } = boxSize(module.bounds);
     const turn = Math.ceil(Math.hypot(w, d));
-    if (unit.construction.connector?.systemId !== 'minifix-15-m200' && ceiling !== undefined && turn > ceiling) {
+    if (
+      unit.construction.assembly?.mode !== 'upright' &&
+      unit.construction.connector?.systemId !== 'minifix-15-m200' &&
+      ceiling !== undefined &&
+      turn > ceiling
+    ) {
       return {
         unitId: unit.id,
         reason: 'standUp',
@@ -37,13 +43,15 @@ export function moduleClearance(
         message: `Dla nadstawki ${code} zaplanuj trwałe zabezpieczenie zabudowy przed przewróceniem. Włącz mocowanie do ściany lub przygotuj odrębny projekt zabezpieczenia.`,
       };
     }
-    const required = module.bounds.max.y + SEATING_TRAVEL;
+    const liftOverhead =
+      unit.construction.assembly?.mode === 'upright' ? (unit.construction.assembly.liftOverhead ?? 0) : 0;
+    const required = module.bounds.max.y + SEATING_TRAVEL + liftOverhead;
     if (ceiling === undefined || ceiling < required) {
       return {
         unitId: unit.id,
         reason: 'standUp',
         diagnosticKeys: ['assembly.liftClearance'],
-        message: `Do osadzenia ${code} potrzeba ${Math.ceil(required)} mm wysokości: górna krawędź ${module.bounds.max.y} mm i ${SEATING_TRAVEL} mm uniesienia nad podporą. ${ceiling === undefined ? 'Zmierz sufit i wpisz wysokość w projekcie.' : `Zmierzony sufit: ${ceiling} mm. Zmień wysokość albo zaplanuj inną metodę montażu.`}`,
+        message: `Do osadzenia ${code} potrzeba ${Math.ceil(required)} mm wysokości: górna krawędź ${module.bounds.max.y} mm i ${SEATING_TRAVEL} mm uniesienia nad podporą${liftOverhead ? ` oraz ${liftOverhead} mm na osprzęt` : ''}. ${ceiling === undefined ? 'Zmierz sufit i wpisz wysokość w projekcie.' : `Zmierzony sufit: ${ceiling} mm. Zmień wysokość albo zaplanuj inną metodę montażu.`}`,
       };
     }
   }
@@ -55,7 +63,7 @@ export function planModules(
   result: BuildGeometry,
   modules: readonly CarcassModule[],
   ceiling: number | undefined,
-): boolean {
+): boolean | AssemblyBlocker {
   const ordered = modules.toSorted((a, b) => a.tierIndex - b.tierIndex || a.bodyIndex - b.bodyIndex);
   const seated = new Set<string>();
   for (const m of ordered) {
@@ -70,7 +78,8 @@ export function planModules(
     });
     planDrilling(work);
     planPremount(work);
-    if (!planCarcass(work, unit, ceiling !== undefined, m)) return false;
+    const carcass = planCarcass(work, unit, ceiling, m);
+    if (carcass !== true) return carcass;
     const frame = panels.filter((p) => ['sideLeft', 'sideRight', 'top', 'bottom'].includes(p.role)).map((p) => p.key);
     const below = ordered.find((other) => other.bodyIndex === m.bodyIndex && other.tierIndex === m.tierIndex - 1);
     const support = below && `${below.partPrefix}/top`;
@@ -91,6 +100,10 @@ export function planModules(
     });
     for (const key of frame) seated.add(key);
     const ready = plan.facts('couple', (f) => f.assembly.parts.every((key) => seated.has(key)));
+    if (unit.construction.assembly?.mode === 'upright' && ready.length) {
+      const blocked = couplingAccess(plan, ready, unit.construction.assembly.toolSpace ?? 0);
+      if (blocked) return blocked;
+    }
     if (
       support &&
       !ready.some((f) => f.assembly.parts.includes(support) && f.assembly.parts.includes(`${prefix}bottom`))

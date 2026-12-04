@@ -6,6 +6,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 test('zamawia mimośrody, trzpienie i kołki oraz pobiera odpowiadające im instrukcję i karty', async ({ page }) => {
   test.setTimeout(90000);
   await page.goto('/');
+  await page.getByLabel('Wzorzec szafy').selectOption('r1a');
   const select = page.getByRole('combobox', { name: 'Złącza korpusu' });
   await select.selectOption('minifix-15-m200');
   await page.getByRole('combobox', { name: 'Plecy', exact: true }).selectOption('groove');

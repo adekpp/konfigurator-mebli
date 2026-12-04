@@ -1,0 +1,232 @@
+{
+  "format": "konfigurator-mebli/projekt",
+  "schemaVersion": 3,
+  "catalogVersion": "2026.12.10",
+  "appVersion": "0.0.0",
+  "project": {
+    "schemaVersion": 3,
+    "id": "m5-pion",
+    "name": "M5 – szafa składana na stojąco",
+    "catalogVersion": "2026.12.10",
+    "cuttingService": {
+      "presetId": "hurtownia-ogolna",
+      "name": "Hurtownia — profil ogólny",
+      "sheet": {
+        "l": 2800,
+        "w": 2070
+      },
+      "kerf": 4.4,
+      "trim": 10,
+      "minPart": {
+        "long": 240,
+        "short": 100
+      },
+      "precision": 1,
+      "tolerance": 1,
+      "bandAllowance": 30,
+      "services": {
+        "cups": false,
+        "groove": false
+      }
+    },
+    "room": {
+      "ceilingH": 2375
+    },
+    "units": [
+      {
+        "id": "n1",
+        "code": "SZ1",
+        "type": "wardrobe",
+        "dims": {
+          "w": 1600,
+          "h": 2300,
+          "d": 650
+        },
+        "construction": {
+          "top": "between",
+          "bottom": "between",
+          "back": {
+            "kind": "groove"
+          },
+          "base": {
+            "kind": "plinth",
+            "h": 100,
+            "setback": 0
+          },
+          "connector": {
+            "systemId": "konfirmat-7x50",
+            "autoSwitch": false
+          },
+          "wallFixing": true,
+          "assembly": {
+            "mode": "upright",
+            "leftSpace": 200,
+            "rightSpace": 1556,
+            "rearSpace": 600,
+            "rearWorkingDepth": 600,
+            "toolSpace": 75,
+            "anchorSpace": 75,
+            "supportHeight": 0,
+            "siteReady": true
+          }
+        },
+        "materials": {
+          "carcass": "plyta-wiorowa-18-biala",
+          "back": "hdf-3-bialy",
+          "edgeThin": "abs-22x0.8-bialy",
+          "fronts": "plyta-wiorowa-18-biala"
+        },
+        "bodies": [
+          {
+            "id": "n2",
+            "width": {
+              "flex": 1
+            },
+            "tiers": [
+              {
+                "id": "n3",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "kind": "split",
+                  "id": "n4",
+                  "axis": "x",
+                  "children": [
+                    {
+                      "kind": "split",
+                      "id": "n5",
+                      "axis": "y",
+                      "children": [
+                        {
+                          "kind": "cell",
+                          "id": "n6",
+                          "insert": {
+                            "kind": "rail",
+                            "id": "n7",
+                            "systemId": "drazek-owalny-30x15"
+                          }
+                        },
+                        {
+                          "kind": "cell",
+                          "id": "n8"
+                        }
+                      ],
+                      "sizes": [
+                        {
+                          "flex": 1
+                        },
+                        {
+                          "mm": 360
+                        }
+                      ],
+                      "dividers": [
+                        {
+                          "id": "n9",
+                          "kind": "fixedShelf"
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "split",
+                      "id": "n10",
+                      "axis": "y",
+                      "children": [
+                        {
+                          "kind": "cell",
+                          "id": "n11"
+                        },
+                        {
+                          "kind": "cell",
+                          "id": "n12"
+                        },
+                        {
+                          "kind": "cell",
+                          "id": "n13"
+                        },
+                        {
+                          "kind": "cell",
+                          "id": "n14"
+                        },
+                        {
+                          "kind": "cell",
+                          "id": "n15"
+                        }
+                      ],
+                      "sizes": [
+                        {
+                          "flex": 1
+                        },
+                        {
+                          "flex": 1
+                        },
+                        {
+                          "flex": 1
+                        },
+                        {
+                          "flex": 1
+                        },
+                        {
+                          "flex": 1
+                        }
+                      ],
+                      "dividers": [
+                        {
+                          "id": "n16",
+                          "kind": "adjShelf"
+                        },
+                        {
+                          "id": "n17",
+                          "kind": "adjShelf"
+                        },
+                        {
+                          "id": "n18",
+                          "kind": "adjShelf"
+                        },
+                        {
+                          "id": "n19",
+                          "kind": "adjShelf"
+                        }
+                      ]
+                    }
+                  ],
+                  "sizes": [
+                    {
+                      "flex": 1
+                    },
+                    {
+                      "flex": 1
+                    }
+                  ],
+                  "dividers": [
+                    {
+                      "id": "n20",
+                      "kind": "partition",
+                      "anchor": {
+                        "to": "slidingOverlap",
+                        "index": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "fronts": [
+          {
+            "kind": "sliding",
+            "id": "n21",
+            "systemId": "sevroll-gemini-18",
+            "mount": "inCarcass",
+            "tierId": "n3",
+            "leafCount": "auto",
+            "softClose": false,
+            "leaves": []
+          }
+        ]
+      }
+    ],
+    "nextId": 22
+  }
+}
