@@ -210,7 +210,7 @@ function planUnit(
       return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
   if (niche && !planNicheTrim(plan)) return unsupported('Brakuje podparcia lub mocowania elementów maskujących wnęki.');
-  const rails = interiors.flatMap(({ rails }) => rails.map((rail) => rail.key));
+  const rails = interiors.flatMap((layout) => layout.rails);
   if (!planInterior(plan, rails)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }

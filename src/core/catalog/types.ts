@@ -152,7 +152,12 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
     w: z.number().positive().max(100),
     h: z.number().positive().max(100),
   }),
-  z.strictObject({ ...itemShape, kind: z.literal('railSupport'), position: z.enum(['end', 'centre']) }),
+  z.strictObject({
+    ...itemShape,
+    kind: z.literal('railSupport'),
+    position: z.enum(['end', 'centre']),
+    topGap: mm.exactOptional(),
+  }),
   z.strictObject({ ...itemShape, kind: z.literal('slidingKit') }),
   z.strictObject({
     ...itemShape,
@@ -282,7 +287,7 @@ export const RailSystemSchema = z.strictObject({
   axisBelowShelf: mm,
   /** Drążek = światło − naddatek (mm), zależnie od gniazd końcowych. */
   lengthAllowance: z.number().min(0).max(50),
-  /** Powyżej tej rozpiętości (mm) dodaje się podporę środkową. */
+  /** Największa projektowana rozpiętość między osiami sąsiednich podpór (mm). */
   maxSpanWithoutSupport: mm,
 });
 export type RailSystem = z.infer<typeof RailSystemSchema>;

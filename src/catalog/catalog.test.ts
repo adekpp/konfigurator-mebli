@@ -41,7 +41,7 @@ describe('katalog — zasady ADR 0005', () => {
   it('lista niezweryfikowanych pozycji jest stabilna (zmiana musi być widoczna w przeglądzie PR)', () => {
     expect(defaultCatalog.unverified()).toEqual([
       'blum-antaro-mocowania', // #109 — mocowania dna, drewnianego tyłu i dystansów.
-      'drazek-owalny-30x15', // #44 — rozpiętość bez podpory, naddatek długości, znaczenie odstępu 41 mm
+      'drazek-owalny-30x15', // #44 — projektowy rozstaw podpór i naddatek długości ogólnych gniazd końcowych
       'egger-h1145-st10-18', // masa powierzchniowa i grubość rzeczywista partii
       'egger-u708-st9-18',
       'egger-u708-st9-25',
@@ -139,11 +139,15 @@ describe('drążek (research 03, H4, T1, M1)', () => {
     expect(defaultCatalog.item('podpora-drazka-srodkowa-hettich-41')).toMatchObject({ position: 'centre' });
   });
 
-  it('assumption: oś 41 mm pod półką, drążek = światło − 3 mm, podpora środkowa powyżej 1000 mm (#44)', () => {
+  it('assumption: krótki drążek na końcówkach ma projektową oś 41 mm, z podporą 9120560 pozostają 41 mm nad rurą (#44)', () => {
     expect(defaultCatalog.rail('drazek-owalny-30x15')).toMatchObject({
       axisBelowShelf: 41,
       lengthAllowance: 3,
       maxSpanWithoutSupport: 1000,
+    });
+    expect(defaultCatalog.item('podpora-drazka-srodkowa-hettich-41')).toMatchObject({
+      topGap: 41,
+      manufacturerCode: '9120560',
     });
   });
 });

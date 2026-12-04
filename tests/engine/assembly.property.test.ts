@@ -360,7 +360,40 @@ it('montuje podporę środkową długiego drążka przy osadzaniu, a gniazda ko�
     s.hardware.some((h) => h.itemId === 'podpora-drazka-srodkowa-hettich-41'),
   );
   expect(install?.phase).toBe('P8');
+  expect(install?.instruction).toContain('780,5 mm');
+  expect(install?.instruction).toContain('56 mm pod płytą');
+  const top = result.panels.find((panel) => panel.role === 'top');
+  expect(install?.parts).toContainEqual({ key: top?.key, state: 'context' });
+  const misplaced = applyCommand(edit.project, {
+    type: 'setCellInsert',
+    nodeId: tier.interior.id,
+    insert: { kind: 'rail', systemId: 'drazek-owalny-30x15', axisBelowTop: 41 },
+  });
+  if (!misplaced.ok) throw Error('Brak edycji osi');
+  expect(build(misplaced.project, defaultCatalog).diagnostics).toContainEqual(
+    expect.objectContaining({ key: 'layout.railSupportHeight' }),
+  );
   expect(install?.parts.some((p) => p.state === 'new' && result.partLabels[p.key] === 'SZ1-DR1')).toBe(true);
+});
+
+it('blokuje podwieszony drążek przy wirtualnej górnej krawędzi komory', () => {
+  const project = structuredClone(presets.empty);
+  const tier = project.units[0]?.bodies[0]?.tiers[0];
+  if (!tier) throw Error('Brak korpusu');
+  tier.interior = {
+    kind: 'split',
+    id: 'poziomy',
+    axis: 'y',
+    sizes: [{ flex: 1 }, { flex: 1 }],
+    dividers: [{ id: 'pusta-granica', kind: 'virtual' }],
+    children: [
+      { kind: 'cell', id: 'dol', insert: { kind: 'rail', id: 'dlugi', systemId: 'drazek-owalny-30x15' } },
+      { kind: 'cell', id: 'gora' },
+    ],
+  };
+  const result = build(project, defaultCatalog);
+  expect(result.diagnostics).toContainEqual(expect.objectContaining({ key: 'layout.railCeiling' }));
+  expect(result.assemblyPlan.blockers).not.toHaveLength(0);
 });
 
 it('przygotowuje wiercenia DIY tylko dla otworów pozostających po usługach hurtowni', () => {

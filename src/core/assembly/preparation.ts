@@ -55,7 +55,10 @@ export function planDrilling(plan: UnitSteps): void {
 export function planPremount(plan: UnitSteps): void {
   premountCams(plan);
   const byHost = Map.groupBy(
-    plan.facts('rail', (fact) => fact.assembly.parts.length === 2),
+    plan.facts('rail', (fact) => {
+      const item = plan.catalog.item(fact.itemId);
+      return fact.assembly.parts.length === 2 && item?.kind === 'railSupport' && item.position === 'end';
+    }),
     (fact) => fact.assembly.parts[1],
   );
   for (const [host, facts] of byHost) {

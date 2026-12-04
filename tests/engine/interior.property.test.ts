@@ -108,13 +108,19 @@ describe('solveInterior', () => {
     } as const;
     const buildWithWidth = (clearWidth: number) =>
       solveInterior({ ...input, root, opening: { ...input.opening, x1: 18 + clearWidth } });
-    expect(buildWithWidth(1003).hardware).toHaveLength(2);
+    expect(buildWithWidth(1000).hardware).toHaveLength(2);
     const aboveLimit = buildWithWidth(1004);
+    expect(aboveLimit.rails[0]?.from.y).toBe(2226);
     expect(aboveLimit.hardware.at(-1)).toMatchObject({
       itemId: 'podpora-drazka-srodkowa-hettich-41',
-      position: { x: 520, y: 2241, z: 279 },
+      position: { x: 520, y: 2282, z: 279 },
     });
     expect(aboveLimit.hardware).toHaveLength(3);
+    expect(
+      buildWithWidth(2502)
+        .hardware.slice(2)
+        .map((f) => f.position.x),
+    ).toEqual([852, 1686]);
   });
 
   it('przelicza nieaktualną kotwicę jako swobodną i wskazuje jej brak', () => {

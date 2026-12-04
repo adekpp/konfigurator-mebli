@@ -1,7 +1,7 @@
 # Konfigurator mebli
 
-Parametryczny konfigurator mebli na wymiar dla majsterkowiczów (rynek polski). Projektujesz szafę, regał
-lub komodę w przeglądarce, a aplikacja przygotowuje wszystko, czego potrzeba do wykonania mebla:
+W przeglądarce zaprojektujesz szafę, regał, komodę lub szafkę RTV i pobierzesz dokumentację do wykonania mebla.
+W dokumentacji znajdziesz między innymi
 
 - model 3D z otwieraniem drzwi i przesuwaniem skrzydeł,
 - listę formatek dla hurtowni (wymiar gotowy i do cięcia, obrzeża na każdej krawędzi, kierunek słojów),
@@ -14,9 +14,13 @@ Sevroll, Laguna i in.) — źródła są w `docs/research/`.
 
 ## Stan
 
-Po uruchomieniu wybierz szafę R1a (dwa skrzydła) lub R1b (trzy skrzydła). Możesz zmienić wymiary,
-układ wnętrza, drzwi i materiały. Projekt zapisuje się automatycznie w przeglądarce.
-Wzorzec R3 ma drzwi uchylne. W kroku „Wnętrze” zaznacz komorę i wybierz obszar frontu, stronę zawiasów, osadzenie oraz system Blum albo GTV. W profilu hurtowni możesz zlecić wiercenie puszek. [Wymiary i okucia R3](docs/fixtures/R3.md)
+W kroku „Wymiary i korpus” wybierz wzorzec z listy. R1a i R1b to szafy przesuwne z dwoma lub trzema skrzydłami.
+R2 ma oddzielne korpusy i nadstawki, R3 drzwi uchylne, a R4 wspólne drzwi przed zabudową wnęki.
+R5 to otwarty regał, R6 komoda z czterema szufladami, a R7 szafka RTV z otwartą komorą pośrodku.
+Możesz zmienić wymiary, układ wnętrza, fronty i materiały. Projekt zapisuje się automatycznie w przeglądarce.
+[Ręczne obliczenia dla wzorców](docs/fixtures/README.md)
+
+W kroku „Wnętrze” zaznacz komorę i wybierz obszar frontu, stronę zawiasów, osadzenie oraz system Blum albo GTV. W profilu hurtowni możesz zlecić wiercenie puszek. [Wymiary i okucia R3](docs/fixtures/R3.md)
 Wybierz R4 lub **Dopasuj tę szafę do wnęki**, aby wprowadzić pomiary ścian i przeszkody. Korpusy, maskownice do trasowania oraz wspólne drzwi ze specyfikacją mocowań przechodzą do paczki produkcyjnej. [Ręczne wyliczenie R4](docs/fixtures/R4.md)
 W inspektorze komory dodasz szuflady wewnętrzne i wybierzesz prowadnice GTV H45 albo stalowe boki Blum TANDEMBOX
 antaro M/K. Lista zakupów podaje elementy wybranej konstrukcji, a karty wiercenia i instrukcja wskazują jej mocowania.

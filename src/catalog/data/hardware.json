@@ -187,7 +187,12 @@
     "unit": "szt",
     "kind": "railSupport",
     "position": "centre",
+    "topGap": 41,
     "sources": [
+      {
+        "url": "https://shop-diy.hettich.com/de/de/Hettich/Cabinet-interior-fittings-&-Accessories/Cabinet-tubes-&-Cabinet-tube-bearing/Wardrobe-rail-center-bearingt-for-oval-wardrobe-rails,-Distance-41-mm,-%C3%98-15-30-mm,-die-cast-zinc-white/p/9120560",
+        "note": "Hettich, opis artykułu 9120560 w języku niemieckim. Odstęp od górnej krawędzi rury do półki wynosi 41 mm, przy przekroju ustawionym pionowo 15 × 30 mm."
+      },
       {
         "url": "https://shop-diy.hettich.com/de_EN/Hettich/Cabinet-interior-fittings-%26-Accessories/Cabinet-tubes-%26-Cabinet-tube-bearing/Wardrobe-rail-center-bearingt-for-oval-wardrobe-rails%2C-Distance-41-mm%2C-%C3%98-15-30-mm%2C-die-cast-zinc-white/p/9120560",
         "note": "Hettich 9120560: podpora środkowa do drążków owalnych 15×30, odstęp 41 mm, cynk ciśnieniowy (research 03, H4)"

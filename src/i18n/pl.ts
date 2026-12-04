@@ -275,6 +275,10 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `W katalogu brakuje systemu drążka „${text('id')}”.`;
     case 'layout.missingRailProfile':
       return `W katalogu brakuje profilu drążka „${text('id')}”.`;
+    case 'layout.railSupportHeight':
+      return `Wybrana podpora środkowa wymaga osi ${mm('offset')} pod stałą płytą. Wyczyść pole osi lub wpisz ten wymiar.`;
+    case 'layout.railCeiling':
+      return 'Podpora pośrednia drążka wymaga zamocowania pod wieńcem lub półką stałą. Sprawdź podziały komory.';
     case 'layout.railSupport':
       return 'Gniazdo drążka wymaga mocowania do boku lub pełnej przegrody. Sprawdź podział komórki i głębokość przegrody.';
     case 'layout.railDimensions':

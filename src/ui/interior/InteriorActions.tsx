@@ -56,6 +56,7 @@ export function InteriorActions({ project, catalog, design, selection, dispatch,
   }
   const rail = cell.insert?.kind === 'rail' ? cell.insert : undefined;
   const railOptions = catalog.data.rails;
+  const placedRail = layout?.rails.find((r) => r.cellId === cell.id);
   const parent = location?.parent ?? null;
   const index = parent?.children.findIndex((child) => child.id === id) ?? -1;
   const size = parent?.sizes[index];
@@ -164,9 +165,16 @@ export function InteriorActions({ project, catalog, design, selection, dispatch,
           {rail && (
             <NumberField
               label="Oś drążka poniżej stropu"
-              value={rail.axisBelowTop ?? catalog.rail(rail.systemId)?.axisBelowShelf ?? null}
+              value={
+                rail.axisBelowTop ??
+                (placedRail ? bounds.max.y - placedRail.from.y : catalog.rail(rail.systemId)?.axisBelowShelf) ??
+                null
+              }
               min={1}
               max={Math.max(1, Math.floor(bounds.max.y - bounds.min.y))}
+              onClear={() =>
+                dispatch({ type: 'setCellInsert', nodeId: cell.id, insert: { kind: 'rail', systemId: rail.systemId } })
+              }
               onCommit={(axisBelowTop) =>
                 dispatch({
                   type: 'setCellInsert',

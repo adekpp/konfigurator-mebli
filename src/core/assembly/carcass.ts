@@ -1,3 +1,4 @@
+import type { InteriorRail } from '@/core/engine/layout/rail';
 import type { CarcassModule, HardwarePlacement, Panel } from '@/core/engine/types';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { Box3 } from '@/core/geometry/vec';
@@ -283,7 +284,7 @@ export function planAnchors(plan: UnitSteps, unit: FurnitureUnit): boolean {
   return true;
 }
 
-export function planInterior(plan: UnitSteps, rails: readonly string[]): boolean {
+export function planInterior(plan: UnitSteps, rails: readonly InteriorRail[]): boolean {
   for (const shelf of plan.panels.values()) {
     if (shelf.role !== 'adjShelf') continue;
     const facts = plan.facts('shelf', ({ assembly }) => assembly.parts[0] === shelf.key);
@@ -302,19 +303,27 @@ export function planInterior(plan: UnitSteps, rails: readonly string[]): boolean
       explode: '+z',
     });
   }
-  for (const key of rails) {
+  const mm = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1, useGrouping: false });
+  for (const rail of rails) {
+    const { key } = rail;
     const facts = plan.facts('rail', ({ assembly }) => assembly.parts[0] === key);
-    const centre = facts.some(({ itemId }) => {
+    const centres = facts.filter(({ itemId }) => {
       const item = plan.catalog.item(itemId);
       return item?.kind === 'railSupport' && item.position === 'centre';
     });
+    const centre = centres[0];
+    const mounts = centres.map((f) => `${mm.format(f.position.x - rail.from.x)} mm`).join(', ');
+    const prep = centre
+      ? `Na dociętym drążku zaznacz osie podpór w odległości ${mounts} od lewego końca, patrząc od frontu. Oś rury wypada ${mm.format(centre.position.y - rail.from.y)} mm pod płytą. Nasuń podpory na drążek przed osadzeniem końców. Zamocuj je pod wskazaną stałą płytą według instrukcji okucia i potwierdź dopuszczalne obciążenie zestawu. `
+      : '';
     plan.add('P8', {
       key: 'rail',
       token: key,
       action: 'insert',
       title: `Osadź drążek ${plan.labels[key]}`,
-      instruction: `${centre ? 'Zamocuj podporę środkową zgodnie z instrukcją wspornika. ' : ''}Osadź końce drążka w przygotowanych gniazdach i sprawdź ich zablokowanie.`,
+      instruction: `${prep}Osadź końce drążka w przygotowanych gniazdach i sprawdź ich zablokowanie.`,
       add: [key],
+      context: jointParts(facts),
       facts,
       tools: centre ? ['driver'] : [],
       explode: '+z',
