@@ -17,8 +17,10 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 - Epiki: #1 (M0) … #10 (M9); zadania są ich natywnymi sub-issues
 - Ukończone są **M0 Fundament** (epik #1), **M1 Szafa przesuwna — silnik i podgląd** (epik #2) oraz
   **M2 Edytor wnętrza i drzwi** (epik #3).
-- Trwa **M3 Dokumentacja produkcyjna** (epik #4). Pierwsze zadanie (#34) obejmuje orientacyjny rozkrój płyt
-  i etykiety formatek. Postępy i kolejne zadania są w [epiku M3](https://github.com/adekpp/konfigurator-mebli/issues/4).
+- Trwa **M3 Dokumentacja produkcyjna** (epik #4). Po rozkroju i etykietach (#34) kolejnym zadaniem jest
+  [ilościowa lista okuć w CSV i XLSX](https://github.com/adekpp/konfigurator-mebli/issues/35).
+- Konfigurator podaje ilości potrzebne do zamówienia. Wycena zamówienia należy do wybranej hurtowni,
+  ponieważ dostawcy stosują różne stawki i zasady rozliczeń.
 - Weryfikacja danych przed produkcją pozostaje w zgłoszeniach #43, #44, #56, #57, #58 i #76. Aplikacja oznacza użyte
   pozycje niezweryfikowane w diagnostyce.
 

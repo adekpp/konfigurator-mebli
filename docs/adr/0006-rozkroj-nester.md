@@ -2,7 +2,7 @@
 
 ## Context
 
-Rozkrój w aplikacji służy do oszacowania liczby arkuszy (cena) i podglądu; hurtownia i tak optymalizuje po swojemu.
+Rozkrój w aplikacji pozwala oszacować liczbę arkuszy i obejrzeć rozmieszczenie formatek. Hurtownia przygotowuje własny rozkrój.
 Potrzebne: cięcia gilotynowe, rzaz, okrawanie arkusza, blokada obrotu dla dekorów ze słojami, a dla drzwi przesuwnych
 także rozkrój 1D profili i torów. Ocena bibliotek: `docs/research/05-projekt-aplikacji.md` (§1).
 

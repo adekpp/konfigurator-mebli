@@ -4,6 +4,7 @@
 >
 > Raport źródłowy w języku angielskim, przygotowany podczas researchu 2026-12-04 (agent badawczy, WebSearch/WebFetch).
 > Polskie streszczenie i decyzje: `docs/plan-wdrozenia.md` (załączniki A–C) oraz `docs/adr/`.
+> Propozycje kalkulacji cen w tym raporcie są archiwalne. [Aktualny zakres](../PROJECT_STATE.md) obejmuje zestawienia ilościowe.
 > Wartości oznaczone [!], [?] lub UNVERIFIED wymagają weryfikacji przed użyciem w produkcji (flaga `verified: false` w katalogu).
 
 ---

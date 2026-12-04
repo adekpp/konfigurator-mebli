@@ -95,7 +95,6 @@ export const pl = {
     inspectorEmpty: 'Zaznacz element, aby zobaczyć jego wymiary, materiał i obróbki.',
     noWarnings: 'Brak ostrzeżeń',
     sheets: 'Arkusze',
-    price: 'Cena',
     notAvailable: '—',
   },
   configuration: {
