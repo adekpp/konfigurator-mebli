@@ -68,7 +68,7 @@ pozycji katalogu.
   1700 / 2350 / 3000 / 4050 / 6000 mm, który się mieści [M] 03:S1.
 - Wkręty torów 3,5 × 16: pierwszy 50 mm od końca, dalej co ≤ 200 (TG) / ≤ 400 (TD)
   [G] 03 („Sliding doors”, K1, S1): n = ⌈(L − 100) / rozstaw⌉ + 1.
-- Profil uchwytu Linia: długość = h [M] 03:S1; 2 profile na skrzydło (obie pionowe krawędzie) [?] (#43).
+- Profil uchwytu Fiona: 2 profile na skrzydło (obie pionowe krawędzie), długość cięcia h i odcinek handlowy 2700 mm [M] 03:S1, s. 1–2.
 - Zestaw okuć skrzydła: 1 komplet na skrzydło [?] (#43). Profil dolny kątowy dk = d − 33 albo d − 48 [M] 03:S1 —
   nie ma go w katalogu, poza listą do czasu wyjaśnienia składu zestawu (#43).
 
