@@ -76,8 +76,9 @@ export function buildFrontView(
   };
   const size = Math.max(max.x - min.x, max.y - min.y) / 39;
   const doorsVisible = showDoors && doors.length > 0;
+  const dimensionTop = Math.max(max.y, input.niche?.topMax ?? max.y);
   const dimensions: Dimension[] = [
-    dimension('x', { x: min.x, y: max.y }, max, max.y + size * 2.2),
+    dimension('x', { x: min.x, y: max.y }, max, dimensionTop + size * 2.2),
     dimension('y', min, { x: min.x, y: max.y }, min.x - size * 1.35),
   ];
 
@@ -90,7 +91,7 @@ export function buildFrontView(
       const w = b.x - a.x;
       const h = b.y - a.y;
       if (bottom && w < max.x - min.x - EPS)
-        dimensions.push(dimension('x', { x: a.x, y: max.y }, { x: b.x, y: max.y }, max.y + size * 0.85));
+        dimensions.push(dimension('x', { x: a.x, y: max.y }, { x: b.x, y: max.y }, dimensionTop + size * 0.85));
       if (h < max.y - min.y - EPS)
         dimensions.push({
           ...dimension('y', { x: b.x, y: a.y }, b, b.x - Math.min(size * 0.45, w * 0.08)),
@@ -110,7 +111,7 @@ export function buildFrontView(
     for (const { parentId, bounds } of nodes) {
       if (parentId !== outerSplit.id) continue;
       dimensions.push(
-        dimension('x', { x: bounds.min.x, y: max.y }, { x: bounds.max.x, y: max.y }, max.y + size * 0.88),
+        dimension('x', { x: bounds.min.x, y: max.y }, { x: bounds.max.x, y: max.y }, dimensionTop + size * 0.88),
       );
     }
   }
