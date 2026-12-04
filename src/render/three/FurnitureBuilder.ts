@@ -1,4 +1,4 @@
-﻿import {
+import {
   BoxGeometry,
   EdgesGeometry,
   Group,
@@ -12,6 +12,7 @@
 import { dirOf } from '@/core/geometry/axis6';
 import type { Vec3 } from '@/core/geometry/vec';
 import type { SceneBox, SceneModel, Surface } from '@/render/scene/buildSceneModel';
+import { mirrorEnvironment } from './mirrorEnvironment';
 
 export const MM_TO_METRES = 0.001;
 
@@ -22,6 +23,9 @@ const palette: Record<Surface, { readonly color: string; readonly roughness: num
   raw: { color: '#b49776', roughness: 0.9 },
   band: { color: '#e7e2d7', roughness: 0.57 },
   metal: { color: '#b6bec2', roughness: 0.3, metalness: 0.85 },
+  mirror: { color: '#edf4f5', roughness: 0.065, metalness: 0.93 },
+  mirrorBack: { color: '#8b9090', roughness: 0.8 },
+  glass: { color: '#b6d9d4', roughness: 0.15 },
 };
 
 interface MeshEntry {
@@ -58,6 +62,7 @@ export class FurnitureBuilder {
     toneMapped: false,
   });
   private readonly materials = new Map<string, MeshStandardMaterial>();
+  private reflection: ReturnType<typeof mirrorEnvironment> | undefined;
   private readonly entries = new Map<string, MeshEntry>();
   private readonly byLeaf = new Map<string, MeshEntry[]>();
   private readonly matrix = new Matrix4();
@@ -74,7 +79,7 @@ export class FurnitureBuilder {
         this.updateMesh(entry, box);
       } else {
         const mesh = new Mesh(this.cube, this.materialsFor(box));
-        mesh.userData = { partKey: box.partKey, leafId: box.leafId };
+        mesh.userData = { boxId: box.id, partKey: box.partKey, leafId: box.leafId };
         this.place(mesh, box);
         const outline = new LineSegments(this.edges, this.hoverLine);
         outline.visible = false;
@@ -126,6 +131,8 @@ export class FurnitureBuilder {
     this.diagnosticLine.dispose();
     for (const material of this.materials.values()) material.dispose();
     this.materials.clear();
+    this.reflection?.environment.dispose();
+    this.reflection?.finish.dispose();
   }
 
   private updateMesh(entry: MeshEntry, box: SceneBox): void {
@@ -144,7 +151,7 @@ export class FurnitureBuilder {
       entry.mesh.material = this.materialsFor(box);
     }
     if (old.partKey !== box.partKey || old.leafId !== box.leafId) {
-      entry.mesh.userData = { partKey: box.partKey, leafId: box.leafId };
+      entry.mesh.userData = { boxId: box.id, partKey: box.partKey, leafId: box.leafId };
     }
     entry.box = box;
     if (old.partKey !== box.partKey) this.highlightEntry(entry);
@@ -175,12 +182,23 @@ export class FurnitureBuilder {
   private materialsFor(box: SceneBox): MeshStandardMaterial[] {
     return box.surfaces.map((surface, index) => {
       const color = index >= 4 ? box.faceColor : undefined;
-      const key = color === undefined ? surface : `${surface}:${color}`;
+      const key =
+        surface === 'glass' && index < 4 ? 'glassEdge' : color === undefined ? surface : `${surface}:${color}`;
       const existing = this.materials.get(key);
       if (existing) return existing;
       const material = new MeshStandardMaterial(
         color === undefined ? palette[surface] : { ...palette[surface], color },
       );
+      if (surface === 'glass') {
+        material.transparent = true;
+        material.opacity = index >= 4 ? 0.23 : 0.7;
+        material.depthWrite = false;
+      }
+      if (surface === 'mirror') {
+        this.reflection ??= mirrorEnvironment();
+        material.envMap = this.reflection.environment;
+        material.map = this.reflection.finish;
+      }
       this.materials.set(key, material);
       return material;
     });

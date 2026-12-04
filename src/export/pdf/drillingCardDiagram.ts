@@ -72,6 +72,13 @@ export function drillingFaceDiagram(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${PAPER}"/>`,
   ];
+  for (const groove of card.grooves ?? []) {
+    if (face.face !== groove.face) continue;
+    const fromTop = face.top === 'D2' ? groove.inset : face.height - groove.inset - groove.width;
+    parts.push(
+      `<rect x="${x}" y="${y + fromTop * scale}" width="${w}" height="${Math.max(0.65, groove.width * scale)}" fill="#397f77"/>`,
+    );
+  }
   const reserved: Box[] = [];
   function side(id: PanelFace, a: Point, b: Point, px: number, py: number) {
     const band = isFace && hasBand(card, id);

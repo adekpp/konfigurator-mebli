@@ -3,6 +3,7 @@ import type { FurnitureUnit } from '@/core/model/schema';
 import { moduleCode } from '@/core/outputs/labels';
 import { moduleConnections } from '@/core/outputs/moduleConnections';
 import type { FrontDrawingInput } from '@/drawings/frontView';
+import { fillingLabel } from '@/ui/selection';
 
 /** Poszczególne szafy mają własne lokalne początki współrzędnych. */
 export function frontDrawingInput(design: BuildResult, unit: FurnitureUnit | undefined): FrontDrawingInput {
@@ -27,8 +28,22 @@ export function frontDrawingInput(design: BuildResult, unit: FurnitureUnit | und
     nodes: interiors.flatMap(({ nodes }) => nodes),
     rails: interiors.flatMap(({ rails }) => rails),
     accessories: interiors.flatMap((i) => i.accessories ?? []),
-    doors: sliding.flatMap(({ leaves, leafY0, leafY1 }) =>
-      leaves.map(({ x0, x1, channel }) => ({ x0, x1, y0: leafY0, y1: leafY1, channel })),
+    doors: sliding.flatMap(({ leaves, leafY0, leafY1, partPrefix }) =>
+      leaves.map(({ x0, x1, channel, fillings, profiles }, leaf) => ({
+        x0,
+        x1,
+        y0: leafY0,
+        y1: leafY1,
+        channel,
+        modulePrefix: partPrefix.slice(0, partPrefix.lastIndexOf('/')),
+        ...(profiles && {
+          profiles,
+          fillings: fillings.map((f, i) => ({
+            ...f,
+            label: fillingLabel(f.kind, leaf, i, sliding.length > 1 ? design.partLabels[f.key] : undefined),
+          })),
+        }),
+      })),
     ),
   };
 }

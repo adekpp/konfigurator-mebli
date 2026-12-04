@@ -6,6 +6,7 @@ import { build } from '@/core/engine/build';
 import { decodeProjectFile } from '@/core/model/file';
 import { presets } from '@/state/presets';
 import modularProject from '../../../fixtures/projects/M5-korpusy-2x2.json';
+import laguna from '../../../fixtures/projects/M5-laguna-rama-gama.json';
 import { type AssemblyManualData, assemblyManualData, TOOL_NAMES } from '../assemblyManualData';
 import { createAssemblyManualPdf, type ManualImages } from './assemblyManual';
 import { PDF_FONT_URLS } from './fonts';
@@ -184,6 +185,44 @@ it.each([
     }
   },
 );
+
+it('drukuje obie tafle M5, instrukcję Laguna i rzeczywistą kolejność montażu ramy', async () => {
+  const parsed = decodeProjectFile(laguna);
+  if (!parsed.ok) throw Error('Uszkodzony wzorzec Laguna');
+  const data = assemblyManualData(parsed.project, build(parsed.project, defaultCatalog), defaultCatalog);
+  const pdf = getDocument({ data: await createAssemblyManualPdf(fonts, data, images(data), date), verbosity: 0 });
+  try {
+    const doc = await pdf.promise;
+    const pages = await Promise.all(Array.from({ length: doc.numPages }, (_, i) => doc.getPage(i + 1)));
+    const printed = await Promise.all(pages.map(text));
+    const inventory = printed
+      .slice(
+        0,
+        printed.findIndex((p) => p.includes('Wykaz okuć')),
+      )
+      .join(' ');
+    expect(inventory).toContain('Wykaz formatek, tafli i odcinków');
+    expect(inventory).toMatch(/SZ1-SK1-WP2.+?Mirox.+?1234 × 885 × 4 mm/u);
+    expect(inventory).toMatch(/SZ1-SK2-WP.+?Mirox.+?2145 × 885 × 4 mm/u);
+    const links = (await Promise.all(pages.map((p) => p.getAnnotations()))).flat();
+    expect(links.some((link) => link.url === 'https://instrukcje.laguna.pl/wp-content/uploads/rama_gama.pdf')).toBe(
+      true,
+    );
+    const steps = printed.filter((p) => /Krok \d+ z \d+/u.test(p));
+    const first = steps.findIndex((p) => p.includes('Skrzydło 1 · Przygotuj rączki'));
+    expect(first).toBeGreaterThan(-1);
+    expect(steps[first]).toContain('Ø8 mm wyłącznie w ściance dostępowej');
+    expect(steps[first + 1]).toContain('płytę 18 mm bez klina');
+    expect(steps[first + 2]).toContain('Załóż łącznik nad wypełnieniem 1');
+    expect(steps[first + 3]).toContain('Tylna folia przeciwodpryskowa SAFE+');
+    expect(steps[first + 4]).toContain('Zamknij ramę');
+    expect(steps[first + 5]).toContain('50 kg');
+    expect(steps.filter((p) => p.includes('wózki na odpowiadający mu tor'))).toHaveLength(2);
+    expect(steps.find((p) => p.includes('Wyreguluj skrzydła'))).toContain('Kluczem imbusowym 4 mm');
+  } finally {
+    await pdf.destroy();
+  }
+});
 
 it('zachowuje wszystkie etykiety długiego kroku na opisanej kontynuacji', async () => {
   const project = presets.r1a,

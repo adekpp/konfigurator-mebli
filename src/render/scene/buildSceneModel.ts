@@ -1,4 +1,4 @@
-﻿import type { Catalog } from '@/core/catalog/types';
+import type { Catalog } from '@/core/catalog/types';
 import { accessoryShape } from '@/core/engine/layout/accessoryShape';
 import { drawerRunnerBounds } from '@/core/engine/layout/drawerRunnerBounds';
 import type { BuildResult, Panel, PartKey } from '@/core/engine/types';
@@ -6,8 +6,9 @@ import { type Axis6, IDENTITY_AXES } from '@/core/geometry/axis6';
 import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
 import { type Box3, boxSize, type Vec3 } from '@/core/geometry/vec';
 import { moduleConnections } from '@/core/outputs/moduleConnections';
+import { frameBox } from './frameBox';
 
-export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal';
+export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal' | 'mirror' | 'mirrorBack' | 'glass';
 
 export interface SceneBox {
   readonly id: string;
@@ -82,6 +83,33 @@ function panelBox(panel: Panel, catalog?: SceneCatalog, leafId?: string): SceneB
   };
 }
 
+/** Trzy pryzmaty zachowują prześwit we wpuście i wspólny identyfikator jednej fizycznej formatki. */
+function panelSolids(panel: Panel, box: SceneBox): readonly SceneBox[] {
+  const groove = panel.grooves?.[0];
+  if (!groove) return [box];
+  const y = panel.w - groove.inset - groove.width;
+  const lower = panel.grooves?.find((g) => g.face === 'B')?.depth ?? 0;
+  const upper = panel.t - (panel.grooves?.find((g) => g.face === 'A')?.depth ?? 0);
+  return [
+    [0, y, 0, panel.t],
+    [y, y + groove.width, lower, upper],
+    [y + groove.width, panel.w, 0, panel.t],
+  ].map(([y0 = 0, y1 = 0, z0 = 0, z1 = 0], i) => ({
+    ...box,
+    id: i === 0 ? box.id : `${box.id}/groove:${i}`,
+    size: { x: panel.l, y: y1 - y0, z: z1 - z0 },
+    centre: toWorld(panel.placement, { x: panel.l / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2 }),
+    surfaces: [
+      box.surfaces[0],
+      box.surfaces[1],
+      i === 2 ? box.surfaces[2] : 'raw',
+      i === 0 ? box.surfaces[3] : 'raw',
+      z1 < panel.t ? 'raw' : box.surfaces[4],
+      z0 > 0 ? 'raw' : box.surfaces[5],
+    ],
+  }));
+}
+
 /** Reprezentacja w milimetrach, bez zależności od renderera lub przeglądarki. */
 export function buildSceneModel(
   result: Pick<BuildResult, 'panels' | 'sliding'> & Partial<Pick<BuildResult, 'interiors' | 'hardware'>>,
@@ -93,6 +121,7 @@ export function buildSceneModel(
   const leaves: SceneLeaf[] = [];
   const profiles: SceneBox[] = [];
   let parking: Readonly<Record<string, number>> = {};
+  const glazing: SceneBox[] = [];
 
   for (const interior of result.interiors ?? []) {
     for (const a of interior.accessories ?? []) {
@@ -129,10 +158,11 @@ export function buildSceneModel(
     front.leaves.forEach((leaf, index) => {
       const id = `${front.frontId}/${index + 1}`;
       const { fillingKey, channel, x0, x1, zCentre } = leaf;
+      const firstPart = leaf.fillings[0]?.key ?? fillingKey;
       leaves.push({
         id,
         frontId: front.frontId,
-        ...(fillingKey === undefined ? {} : { partKey: fillingKey }),
+        ...(firstPart === undefined ? {} : { partKey: firstPart }),
         index,
         channel,
         x0,
@@ -140,6 +170,14 @@ export function buildSceneModel(
         start: front.opening.x0,
         end: front.opening.x1,
       });
+      if (leaf.profiles) {
+        for (const filling of leaf.fillings) {
+          if (filling.kind === 'board') leafByPanel.set(filling.key, id);
+          else glazing.push(frameBox(filling.key, id, filling.bounds, filling.kind));
+        }
+        for (const profile of leaf.profiles) profiles.push(frameBox(profile.key, id, profile.bounds, 'metal'));
+        return;
+      }
       const prefix = `${partPrefix}/SK${index + 1}`;
       if (front.bottomRail) {
         const y = front.leafY0 + (front.leafH - front.filling.h) / 4;
@@ -176,16 +214,18 @@ export function buildSceneModel(
     });
     for (const track of front.tracks) {
       const top = track.position === 'top';
-      const h = top ? 16 : 6;
+      const h = track.section?.height ?? (top ? 16 : 6);
+      const depth = track.section?.depth ?? trackZone;
+      const face = opening.zFront - (track.section?.frontOffset ?? 0);
       profiles.push(
         profile(
           `${partPrefix}/${top ? 'TG' : 'TD'}`,
           {
             x: opening.x0 + track.length / 2,
             y: top ? opening.y1 - h / 2 : opening.y0 + h / 2,
-            z: opening.zFront - trackZone / 2,
+            z: face - depth / 2,
           },
-          { x: track.length, y: h, z: trackZone },
+          { x: track.length, y: h, z: depth },
         ),
       );
     }
@@ -206,7 +246,7 @@ export function buildSceneModel(
   }
 
   let bounds: Box3 | undefined;
-  const panels = result.panels.map((panel) => {
+  const panels = result.panels.flatMap((panel) => {
     const box = panelWorldBox(panel.placement, panel);
     bounds = bounds
       ? {
@@ -222,7 +262,7 @@ export function buildSceneModel(
           },
         }
       : box;
-    return panelBox(panel, catalog, leafByPanel.get(panel.key));
+    return panelSolids(panel, panelBox(panel, catalog, leafByPanel.get(panel.key)));
   });
   // Symbol łba na licu płyty. Przekrój symbolu służy wyłącznie czytelności podglądu.
   const fittings = moduleConnections(result.panels, result.hardware ?? []).flatMap(({ from, to }, i) =>
@@ -239,7 +279,7 @@ export function buildSceneModel(
     return dx ? { ...box, centre: { ...box.centre, x: box.centre.x + dx } } : box;
   };
   return {
-    panels: openAccessory ? panels.map(park) : panels,
+    panels: openAccessory ? [...panels, ...glazing].map(park) : [...panels, ...glazing],
     profiles: openAccessory ? profiles.map(park) : profiles,
     leaves,
     ...(fittings.length && { fittings }),

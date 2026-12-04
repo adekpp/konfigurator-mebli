@@ -104,6 +104,28 @@ async function stepFrame(
     axes = loosePanelView(sample, normal, false);
     caption = `${design.partLabels[sample.key]} · formatka na płasko`;
     hint = 'Miejsce gniazda drążka';
+  } else if (step.phase === 'P2' && step.titleKey.startsWith('assembly.frame')) {
+    axes = { direction: new Vector3(0.1, 0.15, 1).normalize(), up: new Vector3(1, 0, 0) };
+    caption = 'Rama na stole · widok od frontu';
+    for (const box of boxes) {
+      if (step.titleKey === 'assembly.frameStart' && box.partKey.endsWith('PRF:R')) {
+        offsets.set(box.partKey, { x: 160, y: 0, z: 0 });
+        continue;
+      }
+      if (!fresh.has(box.partKey) || offsets.has(box.partKey)) continue;
+      if (box.partKey.endsWith('PRF:R')) offsets.set(box.partKey, { x: 90, y: 0, z: 0 });
+      else if (box.partKey.endsWith('PRF:L')) offsets.set(box.partKey, { x: -90, y: 0, z: 0 });
+      else if (step.titleKey !== 'assembly.frameStart') offsets.set(box.partKey, { x: 0, y: 95, z: 0 });
+    }
+    if (step.titleKey === 'assembly.frameGuides') {
+      const upper = boxes.find((box) => box.partKey.endsWith('-RG'));
+      if (upper)
+        marks = [-1, 1].map((side) => ({
+          ...upper.centre,
+          x: upper.centre.x + side * Math.max(0, upper.size.x / 2 - 65),
+        }));
+      hint = 'Strefy prowadników · rys. 6 i 8';
+    }
   } else if (step.titleKey === 'assembly.drawerRunners') {
     // Otwory pilotujące wyznacza kupione okucie. Pozycja zestawu w BOM nie jest punktem wiercenia.
     const involved = new Set(step.parts.map((p) => p.key));
@@ -232,12 +254,20 @@ async function stepFrame(
   const projected: { x: number; y: number }[] = [];
   for (const point of marks.map(project)) {
     if (projected.some((other) => Math.hypot(other.x - point.x, other.y - point.y) < 15)) continue;
-    target(svg, point, drilling && marks.length > 10 ? 7 : 12);
+    target(svg, point, step.titleKey === 'assembly.frameGuides' ? 34 : drilling && marks.length > 10 ? 7 : 12);
     projected.push(point);
   }
+  const hangingPane =
+    step.action === 'hang' ? boxes.find((b) => fresh.has(b.partKey) && /-WP(?::|$)/.test(b.partKey)) : undefined;
   for (const box of boxes) {
     const delta = offsets.get(box.partKey);
-    if (!delta || step.action === 'inventory' || (step.action === 'hang' && !box.partKey.endsWith('-WP'))) continue;
+    if (
+      !delta ||
+      step.action === 'inventory' ||
+      (step.action === 'hang' && box !== hangingPane) ||
+      (step.titleKey === 'assembly.frameStart' && !fresh.has(box.partKey))
+    )
+      continue;
     const site = contact.find((fact) => fact.assembly.parts.includes(box.partKey));
     const end = site?.position ?? box.centre;
     arrow(svg, project(add(end, delta)), project(end));

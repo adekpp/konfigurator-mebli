@@ -129,6 +129,8 @@ export const EditCommandSchema = z.discriminatedUnion('type', [
     frontId: IdSchema,
     leafIndex: z.int().min(0).max(7),
     fillings: z.array(FillingInputSchema).max(10),
+    /** Jawny wybór materiału obejmuje też powrót do domyślnej płyty przy odziedziczonym nadpisaniu. */
+    materialIndex: z.int().min(0).max(9).exactOptional(),
   }),
   z.strictObject({ type: z.literal('removeFront'), frontId: IdSchema }),
 ]);

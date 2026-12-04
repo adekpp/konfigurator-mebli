@@ -27,7 +27,9 @@ describe('dokumenty drzwi przesuwnych', () => {
           channel: i % 2,
           width,
           height: 2122,
-          filling: { label: `SZ1-SK${i + 1}-WP`, width: filling, height: 2120, materialId: 'plyta-wiorowa-18-biala' },
+          fillings: [
+            { label: `SZ1-SK${i + 1}-WP`, width: filling, height: 2120, materialId: 'plyta-wiorowa-18-biala' },
+          ],
         });
       });
       expect(docs.cuts.filter((cut) => cut.kind === 'track').map((cut) => cut.length)).toEqual([opening, opening]);
@@ -62,7 +64,7 @@ describe('dokumenty drzwi przesuwnych', () => {
     unit.materials.fronts = 'nieznana-plyta';
     const docs = slidingDoorDocuments(project, build(project, defaultCatalog), defaultCatalog);
     expect(docs.complete).toBe(false);
-    expect(docs.fronts[0]?.leaves.map((leaf) => leaf.filling)).toEqual([null, null]);
+    expect(docs.fronts[0]?.leaves.map((leaf) => leaf.fillings)).toEqual([[], []]);
     expect(docs.warnings.join(' ')).toContain('brak formatki');
   });
 
@@ -90,7 +92,7 @@ describe('dokumenty drzwi przesuwnych', () => {
       ['SZ1', 'sevroll-gemini-18', 1564, false],
       ['SZ2', 'sevroll-gemini-18-oaza', 1964, true],
     ]);
-    expect(docs.fronts[1]?.leaves[0]?.filling).toMatchObject({
+    expect(docs.fronts[1]?.leaves[0]?.fillings[0]).toMatchObject({
       label: 'SZ2-SK1-WP',
       materialId: 'egger-h1145-st10-18',
       grain: true,

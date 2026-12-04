@@ -1,5 +1,5 @@
-﻿import type { Catalog } from '@/core/catalog/types';
-import type { HardwarePlacement, InteriorLayout, LinearPart, Panel } from '@/core/engine/types';
+import type { Catalog } from '@/core/catalog/types';
+import type { HardwarePlacement, InteriorLayout, LinearPart, Panel, SlidingFrontLayout } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { buildBom } from './bom';
 import { buildCutList } from './cutList';
@@ -14,6 +14,7 @@ interface OutputParts {
   readonly panels: readonly Panel[];
   readonly hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId'>>;
   readonly linear: readonly LinearPart[];
+  readonly sliding?: readonly SlidingFrontLayout[];
 }
 
 /** Etykiety i zestawienia mają jedno źródło: formatki, okucia i obróbki rozmieszczone przez silnik. */
@@ -23,6 +24,7 @@ export function buildOutputs(project: Project, catalog: Catalog, parts: OutputPa
     project,
     panels,
     linear,
+    parts.sliding,
     parts.interiors?.flatMap((i) => i.accessories?.map((a) => a.key) ?? []),
   );
   const partLabels = Object.fromEntries([...identities].map(([key, { label }]) => [key, label]));
@@ -36,10 +38,11 @@ export function buildOutputs(project: Project, catalog: Catalog, parts: OutputPa
       bandAllowance: project.cuttingService.bandAllowance,
       kerf: project.cuttingService.kerf,
     }),
-    machining: panels.map(({ key, machining }) => ({
+    machining: panels.map(({ key, machining, grooves }) => ({
       partKey: key,
       label: partLabels[key] ?? key,
       operations: machining,
+      ...(grooves && { grooves }),
     })),
   };
 }

@@ -60,6 +60,7 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
   const [base, setBase] = useState(profile);
   const [fields, setFields] = useState(() => fieldsFor(profile));
   const [precision, setPrecision] = useState<Precision>(profile.precision);
+  const [grooveService, setGrooveService] = useState(profile.services.groove);
   const [invalid, setInvalid] = useState<readonly Field[]>([]);
   const [error, setError] = useState('');
 
@@ -69,6 +70,7 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
     setBase(preset);
     setFields(fieldsFor(preset));
     setPrecision(preset.precision);
+    setGrooveService(preset.services.groove);
     setInvalid([]);
     setError('');
   }
@@ -103,6 +105,7 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
       trim: values.trim,
       minPart: { long: values.minLong, short: values.minShort },
       tolerance: values.tolerance,
+      services: { ...base.services, groove: grooveService },
       precision,
     });
     if (!parsed.success) {
@@ -146,6 +149,7 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
   const unchanged =
     base === profile &&
     precision === profile.precision &&
+    grooveService === profile.services.groove &&
     JSON.stringify(fields) === JSON.stringify(fieldsFor(profile));
 
   return (
@@ -188,6 +192,14 @@ function CuttingServiceDraft({ profile, catalog, onApply }: CuttingServiceFormPr
           </select>
         </label>
         {field('tolerance')}
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={grooveService}
+            onChange={(event) => setGrooveService(event.currentTarget.checked)}
+          />
+          Hurtownia wykonuje wpusty pod plecy
+        </label>
       </fieldset>
       <fieldset className="grid min-w-0 gap-3 border-t pt-2">
         <legend className="pr-1 font-semibold text-sm">{copy.minimum}</legend>

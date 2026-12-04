@@ -1,4 +1,5 @@
 import type { Hole, PartKey } from '@/core/engine/types';
+import { prepareBackGrooves } from './groovedBack';
 import type { UnitSteps } from './steps';
 
 function drillSetup(hole: Hole) {
@@ -12,6 +13,7 @@ function drillSetup(hole: Hole) {
 
 /** Jeden przyrząd/ustawienie na krok. Otwory usługowe pozostają wyłącznie na kartach formatek. */
 export function planDrilling(plan: UnitSteps): void {
+  prepareBackGrooves(plan);
   const groups = new Map<string, { hole: Hole; panels: Map<PartKey, number[]> }>();
   for (const [partKey, panel] of plan.panels) {
     for (const [index, hole] of panel.machining.entries()) {

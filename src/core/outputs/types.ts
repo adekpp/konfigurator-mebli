@@ -1,5 +1,5 @@
-﻿import type { HardwareItem } from '@/core/catalog/types';
-import type { Hole, PartKey } from '@/core/engine/types';
+import type { HardwareItem } from '@/core/catalog/types';
+import type { Hole, PanelGroove, PartKey } from '@/core/engine/types';
 
 export interface CutListRow {
   readonly lp: number;
@@ -22,6 +22,7 @@ export interface CutListRow {
   readonly cutL: number;
   readonly cutW: number;
   readonly serviceOps: readonly Hole[];
+  readonly serviceGrooves?: readonly PanelGroove[];
   readonly notes: string;
 }
 
@@ -81,6 +82,7 @@ export interface PanelMachining {
   readonly partKey: PartKey;
   readonly label: string;
   readonly operations: readonly Hole[];
+  readonly grooves?: readonly PanelGroove[];
 }
 
 export interface BuildOutputs {

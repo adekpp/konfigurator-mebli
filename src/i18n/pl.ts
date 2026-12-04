@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Teksty interfejsu i formatowanie po polsku.
  *
  * Moduł czysty (bez DOM): używany przez UI, walidację i eksport. Komunikaty diagnostyk
@@ -203,8 +203,10 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Łączna grubość stykających się płyt (${mm('thick')}) leży poza zakresem dostępnych złączy Hettich VHS. Dobierz odpowiednie płyty lub inne złącze.`;
     case 'carcass.heightPrecision':
       return `Bok korpusu o wysokości ${mm('height')} nie mieści się w dokładności cięcia ${mm('precision')}. Dopasuj wysokość poziomu albo wybierz dokładniejszy profil hurtowni.`;
+    case 'back.grooveFit':
+      return 'Sprawdź wpust. HDF musi być cieńszy od rowka, głębokość musi przekraczać luz 1 mm, a za rowkiem i pod jego dnem musi zostać co najmniej 2 mm płyty.';
     case 'back.dimensions':
-      return 'Wymiary szafy są za małe na przybite plecy.';
+      return 'Wymiary szafy są za małe na wybrane plecy.';
     case 'back.sheet':
       return 'Plecy nie mieszczą się w dostępnym arkuszu.';
     case 'back.partition':
@@ -227,6 +229,12 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Brakuje odcinka handlowego profilu uchwytu „${text('id')}” na cięcie o długości ${mm('length')}. Zmniejsz wysokość skrzydła.`;
     case 'sliding.railStock':
       return `Brakuje odcinka handlowego kątownika „${text('id')}” na cięcie o długości ${mm('length')}.`;
+    case 'sliding.frameHeights':
+      return `Wypełnienia skrzydła ${params.leaf} muszą wypełnić ramę razem z łącznikami. Zmień wysokości lub ustaw przynajmniej jeden podział proporcjonalny.`;
+    case 'sliding.frameMaterial':
+      return `Sprawdź materiał wypełnienia ${params.section} w skrzydle ${params.leaf}. RAMA przyjmuje płytę 16 lub 18 mm oraz szkło lub lustro 4 mm ze zgodnym klinem.`;
+    case 'sliding.frameSoftClose':
+      return 'Instrukcja RAMA na torze GAMA opisuje wariant bez domykacza. Wyłącz domykacz dla tego systemu.';
     case 'sliding.trackScrews':
       return `Tor „${text('id')}” o długości ${mm('length')} jest za krótki na wymagany rozstaw wkrętów.`;
     case 'sliding.leafSize':

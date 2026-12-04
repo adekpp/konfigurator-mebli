@@ -58,6 +58,23 @@ function planUnit(
     );
   }
   const errors = [...new Set(diagnostics.filter((d) => d.severity === 'error').map((d) => d.key))];
+  const invalidFilling = diagnostics.find((d) => d.key === 'sliding.frameMaterial');
+  if (invalidFilling) {
+    const { leaf, section, id } = invalidFilling.params;
+    return blocker(
+      unit,
+      'buildError',
+      errors,
+      `Skrzydło ${leaf}, wypełnienie ${section}: sprawdź materiał „${id}”. Rama wymaga zgodnej płyty 16/18 mm lub tafli 4 mm wybranego rodzaju.`,
+    );
+  }
+  if (errors.includes('sliding.frameSoftClose'))
+    return blocker(
+      unit,
+      'buildError',
+      errors,
+      'Brakuje potwierdzonego wariantu domykacza dla archiwalnej RAMA/GAMA. Wyłącz domykacz lub wybierz potwierdzony system.',
+    );
   if (errors.length)
     return blocker(unit, 'buildError', errors, 'Przed montażem rozwiąż błędy projektu przypisane do tego mebla.');
   const ceilingKnown = ceiling !== undefined;
@@ -87,6 +104,9 @@ function planUnit(
   const hardware = result.hardware.filter(({ assembly }) => assembly.parts[0]?.startsWith(prefix));
   const plan = new UnitSteps(unit.id, catalog, panels, linear, hardware, labels);
   const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
+  const glazing = layouts.flatMap((layout) =>
+    layout.leaves.flatMap((leaf) => leaf.fillings.filter((f) => f.kind !== 'board')),
+  );
   const codes = modular
     ? new Map(modules.map((m) => [m.tierId, moduleCode(unit, m.bodyIndex, m.tierIndex)]))
     : undefined;
@@ -99,6 +119,8 @@ function planUnit(
     })
   )
     return unsupported('Do końcowego gniazda drążka potrzebna jest fizyczna płyta nośna.');
+  const interiors = result.interiors.filter((layout) => layout.unitId === unit.id);
+  const accessories = interiors.flatMap((layout) => layout.accessories ?? []);
   const warnings: AssemblyStep['warnings'][number][] = [];
   if (!ceilingKnown) warnings.push('ceiling');
   if (unit.construction.wallFixing === false) warnings.push('wallFixing');
@@ -117,11 +139,11 @@ function planUnit(
     ]
       .filter(Boolean)
       .join(' '),
-    context: [...panels, ...linear].map((part) => part.key),
+    context: [...panels, ...linear, ...glazing, ...accessories].map((part) => part.key),
     tools: ['tape'],
     warnings,
   });
-  const drawers = result.interiors.filter((layout) => layout.unitId === unit.id).flatMap((layout) => layout.drawers);
+  const drawers = interiors.flatMap((layout) => layout.drawers);
   if (modular) {
     if (!planModules(plan, unit, result, modules, ceiling))
       return unsupported('Brakuje dostępnego połączenia lub podparcia potrzebnego do zestawienia korpusów.');
@@ -135,16 +157,11 @@ function planUnit(
     if (!planCarcass(plan, unit, ceilingKnown))
       return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
-  const rails = result.interiors
-    .filter((layout) => layout.unitId === unit.id)
-    .flatMap(({ rails }) => rails.map((rail) => rail.key));
+  const rails = interiors.flatMap(({ rails }) => rails.map((rail) => rail.key));
   if (!planInterior(plan, rails)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
   installDrawers(plan, drawers);
-  const accessories = result.interiors
-    .filter((layout) => layout.unitId === unit.id)
-    .flatMap((layout) => layout.accessories ?? []);
   installAccessories(plan, accessories);
   planFrontInstallation(plan, fronts);
   const caps = plan.facts('finish');
@@ -159,7 +176,7 @@ function planUnit(
       view: 'detail',
     });
   }
-  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length + accessories.length) {
+  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length + accessories.length + glazing.length) {
     return unsupported('Nie wszystkie fizyczne elementy mają przypisaną obsługiwaną czynność montażową.');
   }
   return plan.steps;

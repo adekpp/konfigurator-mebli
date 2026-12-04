@@ -33,7 +33,7 @@ export const deriveSevrollGemini18: SlidingDoorSystem['derive'] = (input, { syst
   if (!Number.isSafeInteger(n) || n < 2) return undefined;
 
   const overlap = overlapByHandle.get(system.handleItemId);
-  if (overlap === undefined || !system.bottomRail) return undefined;
+  if (overlap === undefined || !system.bottomRail || !system.trackScrews) return undefined;
   const totalOverlap = (n - 1) * overlap;
   const rawW = (s - SIDE_GAPS + totalOverlap) / n;
   // Decyzja dla przełącznika `softClose`: wysokość dla Top SV lub Central SV. Mini SV zachowuje 42 mm.

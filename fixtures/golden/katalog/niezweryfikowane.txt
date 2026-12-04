@@ -22,6 +22,22 @@ katownik-meblowy [hardware] Kątownik do mocowania mebla do ściany
   Model kątownika i wkręty do korpusu do ustalenia; kołki do ściany dobiera się do rodzaju ściany.
 konfirmat-7x50 [connectors] Złącze konfirmat 7×50
   Rozstaw (pierwszy łącznik 37 mm od końca, kolejne co ≤ 224 mm) i głębokość otworu w czole 35 mm wynikają z wyliczenia i liczb łączników z poradników, nie z karty producenta.
+kronospan-8685-sm-16 [boards] Kronospan 8685 SM Biel Alpejska 16 mm
+  Sprawdź grubość gotowej płyty i rzeczywistą masę partii. Projekt szacuje 10,4 kg/m² przy gęstości 650 kg/m³.
+laguna-rama-gama [slidingSystems] Laguna RAMA na torze GAMA
+  RAMA jest serią archiwalną. Potwierdź dostępność oryginalnych profili, klinów i okuć, sposób zamocowania torów oraz masę całego skrzydła. Instrukcja L1 podaje 50 kg wraz z ramą i okuciami. Rezerwa 15 mm za torami pochodzi z projektu.
+laguna-rama-kliny-16 [hardware] Kliny do mocowania jednego wypełnienia z płyty 16 mm
+  Kompletacja dla jednego segmentu. Potwierdź materiał i długość klinów oraz mocowanie w profilach pionowych i poziomych.
+laguna-rama-kliny-szklo [hardware] Kliny i uszczelnienie do mocowania jednej tafli 4 mm
+  Kompletacja dla jednego segmentu. Potwierdź materiał i długość klinów oraz mocowanie w profilach pionowych i poziomych.
+laguna-rama-okucia [hardware] Okucia jezdne i montażowe RAMA na jedno skrzydło
+  Lista kompletacyjna jednego skrzydła obejmuje dwa wózki dolne, dwa prowadniki górne i mocowania profili. Potwierdź pozycjonery i mocowanie torów u dostawcy. Osobne pozycje zestawienia obejmują kliny do segmentów.
+laguna-rama-ramiak [hardware] Ramiak poziomy RAMA, natura
+  Dystrybutor podaje odcinek 2000 mm dla ramiaka 8830. Potwierdź dostępność.
+laguna-rama-tor-dolny [hardware] Tor dolny GAMA, natura
+  Dystrybutor podaje odcinek 3000 mm. Potwierdź dostępność.
+laguna-rama-uchwyt [hardware] Rączka RAMA, natura
+  Dystrybutor wskazuje ostatnie odcinki 2750 mm. Potwierdź dostępność oryginalnego profilu przed zamówieniem.
 mocowanie-scienne-2-katowniki [wallFixings] Mocowanie do ściany: 2 kątowniki u góry
   Kołki dobiera się do rodzaju ściany (nie ma ich w zestawie). Model kątownika i wkręty do korpusu do ustalenia.
 sevroll-gemini-18 [slidingSystems] Sevroll Gemini 18 z uchwytem Fiona
@@ -30,5 +46,7 @@ sevroll-gemini-18-oaza [slidingSystems] Sevroll Gemini 18 z uchwytem Oaza
   Instrukcja opisuje wariant Oaza. Przed zamówieniem potwierdź dostępność rączki Oaza i kątownika K2 Decor oraz głębokość strefy torów, mocowanie i oklejanie. Projekt zachowuje strefę torów 80 mm, wypełnienie bez obrzeża i rozstaw wkrętów wg Kallisto.
 system-32-podporki-d5 [shelfPins] Otwory System 32 pod podpórki Ø5
   Głębokość 12 mm przyjęta z opisu standardu (12–14 mm), bez karty producenta podpórek.
+szklo-bezbarwne-4 [glass] Szkło bezbarwne hartowane 4 mm
+  Specyfikacja projektu dla wykonawcy. Potwierdź wymiary gotowej tafli, masę i dostępny proces hartowania.
 zaslepka-konfirmatu-biala [hardware] Zaślepka łba konfirmatu, biała
   Konkretny model zaślepki (wciskana albo samoprzylepna) do ustalenia — musi pasować do łba Ø10.

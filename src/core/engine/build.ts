@@ -1,4 +1,4 @@
-﻿import { buildAssemblyPlan } from '@/core/assembly/plan';
+import { buildAssemblyPlan } from '@/core/assembly/plan';
 import type { Catalog } from '@/core/catalog/types';
 import { boxSize } from '@/core/geometry/vec';
 import type { FurnitureUnit, Project, Tier } from '@/core/model/schema';
@@ -14,6 +14,7 @@ import { attachRailSupports } from './layout/rail';
 import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
 import { buildCarcass } from './parts/carcass';
+import { DEFAULT_BACK_GROOVE, groovedBack, grooveFits } from './parts/groovedBack';
 import { applyMaterialOverrides } from './parts/materialOverrides';
 import { buildSlidingFront } from './parts/sliding';
 import type {
@@ -57,21 +58,26 @@ function buildModule(
   const { precision } = project.cuttingService;
   const board = catalog.board(materials.carcass);
   const backKind = construction.back?.kind ?? 'nailed';
-  const backBoard = backKind === 'nailed' ? catalog.board(materials.back) : undefined;
-  const missing = !board ? materials.carcass : backKind === 'nailed' && !backBoard ? materials.back : undefined;
+  const backBoard = backKind !== 'none' ? catalog.board(materials.back) : undefined;
+  const missing = !board ? materials.carcass : backKind !== 'none' && !backBoard ? materials.back : undefined;
   if (!board || missing !== undefined) {
     return { ...EMPTY, diagnostics: [error(target, 'catalog.missingBoard', { id: missing ?? materials.carcass })] };
   }
 
   const prefix = module.partPrefix;
   const baseHeight = module.tierIndex === 0 && construction.base?.kind !== 'none' ? (construction.base?.h ?? 100) : 0;
+  const groove = backKind === 'groove' ? (construction.back?.groove ?? DEFAULT_BACK_GROOVE) : undefined;
+  if (groove && backBoard && !grooveFits(groove, backBoard.tAct, board.tAct, dims.d)) {
+    return { ...EMPTY, diagnostics: [error(target, 'back.grooveFit')] };
+  }
   const carcass = buildCarcass({
     prefix,
     origin,
     dims,
     board,
-    backThickness: backBoard?.tAct ?? 0,
+    backThickness: backKind === 'nailed' ? (backBoard?.tAct ?? 0) : 0,
     baseHeight,
+    ...(groove && { rearPlinthInset: groove.inset + groove.w }),
     baseSetback: construction.base?.setback ?? 0,
     precision,
   });
@@ -83,19 +89,37 @@ function buildModule(
     front?.kind === 'sliding'
       ? buildSlidingFront({ prefix, unit, front, tierId: tier.id, opening: carcass.opening, catalog, precision })
       : undefined;
+  const interiorOpening = groove
+    ? { ...carcass.opening, zRear: carcass.opening.zRear + groove.inset + groove.w }
+    : carcass.opening;
   const interior = solveInterior({
     prefix,
     unit,
     root: tier.interior,
-    opening: carcass.opening,
+    opening: interiorOpening,
     catalog,
     precision,
     frontClearance: doors?.layout?.frontClearance ?? 0,
     overlapCentres: doors?.layout?.overlapCentres ?? [],
   });
-  const panels = [...carcass.panels];
+  let panels = [...carcass.panels];
+  let interiorPanels = interior.panels;
   const diagnostics = [...(doors?.diagnostics ?? []), ...interior.diagnostics];
-  if (backBoard) {
+  if (groove && backBoard) {
+    const fitted = groovedBack({
+      prefix,
+      opening: carcass.opening,
+      board: backBoard,
+      carcass: panels,
+      interior: interiorPanels,
+      groove,
+      service: project.cuttingService,
+    });
+    if (fitted.ok) {
+      panels = [...fitted.carcass, ...fitted.backs];
+      interiorPanels = fitted.interior;
+    } else diagnostics.push(error(target, `back.${fitted.reason}`));
+  } else if (backBoard) {
     const back = buildBackPanels({
       prefix,
       board: backBoard,
@@ -109,7 +133,7 @@ function buildModule(
     if (back.ok) panels.push(...back.panels);
     else diagnostics.push(error(target, `back.${back.reason}`));
   }
-  panels.push(...interior.panels, ...(doors?.panels ?? []));
+  panels.push(...interiorPanels, ...(doors?.panels ?? []));
   const drawers = buildDrawerInserts({
     prefix,
     unit,
@@ -139,7 +163,7 @@ function buildModule(
     topOfColumn,
     panels: applyMaterialOverrides(panels, unit, catalog, diagnostics),
     catalog,
-    interiorRear: carcass.opening.zRear,
+    interiorRear: interiorOpening.zRear,
     interiorFront: carcass.opening.zFront - (doors?.layout?.frontClearance ?? 0),
   });
   const interiorHardware = attachRailSupports(interior.hardware, joinery.panels, catalog, diagnostics);
@@ -191,6 +215,7 @@ function cachedModule(
     precision,
     trim,
     sheet,
+    project.cuttingService.services.groove,
   ]);
   const existing = cache.get(tier);
   if (existing?.signature === signature) return existing.result;
@@ -219,7 +244,6 @@ export function build(project: Project, catalog: Catalog): BuildResult {
       unit.type !== 'wardrobe' ||
       unit.construction.top === 'over' ||
       unit.construction.bottom === 'over' ||
-      unit.construction.back?.kind === 'groove' ||
       unit.construction.base?.kind === 'legs'
     ) {
       diagnostics.push(error(unit.id, 'carcass.unsupported'));

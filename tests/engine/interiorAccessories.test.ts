@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { defaultCatalog } from '@/catalog';
 import { build } from '@/core/engine/build';
+import { decodeProjectFile } from '@/core/model/file';
 import type { Insert, LayoutNode } from '@/core/model/schema';
 import { buildSceneModel } from '@/render/scene/buildSceneModel';
 import { presets } from '@/state/presets';
+import laguna from '../../fixtures/projects/M5-laguna-rama-gama.json';
 
 type Kit = Extract<Insert, { kind: 'shoeRack' | 'lift' | 'trouserRack' }>;
 const shoe: Kit = { kind: 'shoeRack', id: 'w1', systemId: 'gtv-wg-pobuw80-10' };
@@ -89,6 +91,7 @@ describe('wyposażenie GTV w komorze', () => {
     };
     expect(codes(design(shoe, 1600, 650, { tree }))).toContain('accessory.support');
     expect(codes(design({ ...shoe, systemId: lift.systemId }))).toContain('accessory.sku');
+    expect(codes(design({ ...shoe, params: { dawnyWymiar: 60 } }))).toContain('accessory.params');
     expect(codes(design(shoe, 800, 650, { front: true }))).toContain('accessory.passage');
     tree.dividers = [{ id: 'P', kind: 'partition' }];
     const r = design(shoe, 1618, 650, { tree, front: true });
@@ -98,6 +101,36 @@ describe('wyposażenie GTV w komorze', () => {
     for (const leaf of parked.leaves) {
       const offset = a.parking[leaf.id] ?? 0;
       expect(leaf.x1 + offset <= a.bounds.min.x || leaf.x0 + offset >= a.bounds.max.x).toBe(true);
+    }
+  });
+  it('parkuje profile i oddzielne tafle Laguny w tym samym ustawieniu co wylot półki', () => {
+    const saved = decodeProjectFile(laguna);
+    if (!saved.ok) throw Error('Błąd wzorca Laguny');
+    const tier = saved.project.units[0]?.bodies[0]?.tiers[0];
+    if (!tier) throw Error('Brak korpusu');
+    tier.interior = {
+      kind: 'split',
+      axis: 'x',
+      id: 'komora',
+      sizes: [{ mm: 760 }, { flex: 1 }],
+      dividers: [{ id: 'P', kind: 'partition' }],
+      children: [
+        { kind: 'cell', id: 'L', insert: shoe },
+        { kind: 'cell', id: 'R' },
+      ],
+    };
+    const r = build(saved.project, defaultCatalog);
+    expect(r.assemblyPlan.blockers).toEqual([]);
+    const a = r.interiors[0]?.accessories?.[0];
+    if (!a) throw Error(codes(r).join(','));
+    const closed = buildSceneModel(r),
+      open = buildSceneModel(r, undefined, a.key);
+    const moved = new Map([...open.panels, ...open.profiles].map((box) => [box.id, box]));
+    const onLeaves = [...closed.panels, ...closed.profiles].filter((box) => box.leafId);
+    expect(onLeaves.some((box) => box.surfaces.includes('mirror'))).toBe(true);
+    expect(onLeaves.some((box) => box.leafId && a.parking[box.leafId])).toBe(true);
+    for (const box of onLeaves) {
+      expect(moved.get(box.id)?.centre.x).toBeCloseTo(box.centre.x + (a.parking[box.leafId ?? ''] ?? 0), 5);
     }
   });
 });

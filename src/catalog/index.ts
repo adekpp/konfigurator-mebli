@@ -11,12 +11,14 @@ import connectors from './data/connectors.json';
 import cuttingServices from './data/cuttingServices.json';
 import drawerSystems from './data/drawerSystems.json';
 import edgeBands from './data/edgeBands.json';
+import glass from './data/glass.json';
 import hardware from './data/hardware.json';
 import rails from './data/rails.json';
 import shelfPins from './data/shelfPins.json';
 import slidingSystems from './data/slidingSystems.json';
 import wallFixings from './data/wallFixings.json';
 import { deriveGtvH45Prestige } from './drawers/gtvH45';
+import { deriveLagunaRamaGama } from './sliding/lagunaRamaGama';
 import { deriveSevrollGemini18 } from './sliding/sevrollGemini18';
 
 /** Wersja katalogu; zmiana wartości lub pozycji podnosi wersję (projekt zapisuje ją jako `catalogVersion`). */
@@ -28,12 +30,14 @@ export const DEFAULT_CUTTING_SERVICE_ID = 'hurtownia-ogolna';
 const slidingRegistry = new Map<string, SlidingDoorSystem['derive']>([
   ['sevroll-gemini-18', deriveSevrollGemini18],
   ['sevroll-gemini-18-oaza', deriveSevrollGemini18],
+  ['laguna-rama-gama', deriveLagunaRamaGama],
 ]);
 
 /** Surowe dane katalogu (przed walidacją). */
 export const CATALOG_DATA: unknown = {
   version: CATALOG_VERSION,
   boards,
+  glass,
   edgeBands,
   hardware: [...hardware, ...accessories],
   connectors,
