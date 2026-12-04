@@ -21,7 +21,7 @@ test('zmienia wymiar, cofa i ponawia zmianę oraz odtwarza autozapis', async ({ 
 
   await steps.getByRole('button', { name: 'Drzwi przesuwne', exact: true }).click();
   await page.getByLabel('Domykacze').check();
-  await expect(page.getByRole('status')).toHaveText('Zapisano na tym urządzeniu');
+  await expect(page.getByRole('banner').getByRole('status')).toHaveText('Zapisano na tym urządzeniu');
 
   await page.reload();
   await expect(width).toHaveValue('1680');

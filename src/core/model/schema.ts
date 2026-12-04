@@ -14,7 +14,9 @@ import { z } from 'zod';
 import { CuttingServiceProfileSchema } from './cuttingService';
 import { IdSchema, numericIdValue } from './ids';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+
+export const DiagnosticFingerprintSchema = z.string().min(1);
 
 /** Identyfikator pozycji katalogu (płyty, obrzeża, systemu okuć), np. `sevroll-gemini-18`. */
 export const CatalogIdSchema = z
@@ -339,6 +341,8 @@ const ProjectBaseSchema = z.strictObject({
   priceListId: CatalogIdSchema.exactOptional(),
   room: z.strictObject({ ceilingH: z.int().min(1500).max(6000).exactOptional() }).exactOptional(),
   units: z.array(FurnitureUnitSchema).max(MAX_UNITS),
+  /** Akceptacje konkretnych wystąpień ostrzeżeń i informacji. */
+  acceptedDiagnostics: z.array(DiagnosticFingerprintSchema).exactOptional(),
   /** Licznik alokatora ID: każdy identyfikator `n<k>` w projekcie ma `k < nextId`. */
   nextId: z.int().min(1),
 });

@@ -8,6 +8,7 @@ const PALETTE = {
   fitting: { stroke: '#656861', fill: 'none', weight: 0.1 },
   door: { stroke: '#433e34', fill: '#dacbb4', weight: 0.07 },
   rearDoor: { stroke: '#51493d', fill: '#ebe2d3', weight: 0.06 },
+  highlight: { stroke: '#9a5522', fill: 'none', weight: 0.18 },
   dimension: { stroke: '#57554c', fill: 'none', weight: 0.04 },
 } as const satisfies Record<DrawingLayer['style'], { stroke: string; fill: string; weight: number }>;
 

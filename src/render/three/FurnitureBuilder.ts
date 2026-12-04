@@ -51,12 +51,19 @@ export class FurnitureBuilder {
     depthWrite: false,
     toneMapped: false,
   });
+  private readonly diagnosticLine = new LineBasicMaterial({
+    color: '#9a5522',
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
   private readonly materials = new Map<Surface, MeshStandardMaterial>();
   private readonly entries = new Map<string, MeshEntry>();
   private readonly byLeaf = new Map<string, MeshEntry[]>();
   private readonly matrix = new Matrix4();
   private hoveredKey: string | null = null;
   private selectedKey: string | null = null;
+  private highlightedKeys = new Set<string>();
 
   update(model: SceneModel): void {
     const remaining = new Set(this.entries.keys());
@@ -72,7 +79,6 @@ export class FurnitureBuilder {
         const outline = new LineSegments(this.edges, this.hoverLine);
         outline.visible = false;
         outline.scale.setScalar(1.002);
-        outline.renderOrder = 1;
         outline.raycast = () => undefined;
         mesh.add(outline);
         this.group.add(mesh);
@@ -102,9 +108,10 @@ export class FurnitureBuilder {
     }
   }
 
-  highlight(hoveredKey: string | null, selectedKey: string | null): void {
+  highlight(hoveredKey: string | null, selectedKey: string | null, highlightedKeys: readonly string[] = []): void {
     this.hoveredKey = hoveredKey;
     this.selectedKey = selectedKey;
+    this.highlightedKeys = new Set(highlightedKeys);
     for (const entry of this.entries.values()) this.highlightEntry(entry);
   }
 
@@ -116,6 +123,7 @@ export class FurnitureBuilder {
     this.edges.dispose();
     this.hoverLine.dispose();
     this.selectionLine.dispose();
+    this.diagnosticLine.dispose();
     for (const material of this.materials.values()) material.dispose();
     this.materials.clear();
   }
@@ -143,8 +151,10 @@ export class FurnitureBuilder {
 
   private highlightEntry({ box, outline }: MeshEntry): void {
     const selected = box.partKey === this.selectedKey;
-    outline.visible = selected || box.partKey === this.hoveredKey;
-    outline.material = selected ? this.selectionLine : this.hoverLine;
+    const highlighted = this.highlightedKeys.has(box.partKey);
+    outline.visible = highlighted || selected || box.partKey === this.hoveredKey;
+    outline.material = highlighted ? this.diagnosticLine : selected ? this.selectionLine : this.hoverLine;
+    outline.renderOrder = highlighted ? 3 : selected ? 2 : 1;
   }
 
   private place(mesh: Mesh, box: SceneBox): void {

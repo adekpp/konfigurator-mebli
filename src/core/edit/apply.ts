@@ -61,6 +61,17 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
     case 'setCuttingService':
       return ok({ ...project, cuttingService: cmd.profile });
 
+    case 'setDiagnosticAccepted': {
+      const current = project.acceptedDiagnostics ?? [];
+      if (current.includes(cmd.fingerprint) === cmd.accepted) return ok(project);
+      const acceptedDiagnostics = cmd.accepted
+        ? [...current, cmd.fingerprint].sort()
+        : current.filter((value) => value !== cmd.fingerprint);
+      return ok(
+        acceptedDiagnostics.length ? { ...project, acceptedDiagnostics } : omit(project, 'acceptedDiagnostics'),
+      );
+    }
+
     case 'addUnit': {
       if (project.units.length >= MAX_UNITS) return refuse('limitReached', { limit: MAX_UNITS });
       const ids = createIdAllocator(project.nextId);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { r1aLikeProject } from '@/core/testing/fixtures';
 import { createIdAllocator, numericIdValue } from './ids';
-import { formatIssuePath, type LayoutNode, type Project } from './schema';
+import { formatIssuePath, type LayoutNode, type Project, SCHEMA_VERSION } from './schema';
 import { formatIssues, parseProject } from './validate';
 
 // biome-ignore lint/suspicious/noExplicitAny: testy celowo psują dane „z pliku”, które mogą mieć dowolny kształt
@@ -22,7 +22,7 @@ function issuesOf(input: unknown): string[] {
 
 const ROOT = 'units[0].bodies[0].tiers[0].interior';
 
-describe('schemat projektu v1 — poprawne projekty', () => {
+describe('schemat projektu — poprawne projekty', () => {
   it('projekt jak R1a przechodzi walidację', () => {
     const result = parseProject(r1aLikeProject());
     expect(result.ok ? [] : formatIssues(result.issues)).toEqual([]);
@@ -35,7 +35,7 @@ describe('schemat projektu v1 — poprawne projekty', () => {
   });
 });
 
-describe('schemat projektu v1 — błędy z czytelną ścieżką', () => {
+describe('schemat projektu — błędy z czytelną ścieżką', () => {
   it.each<[string, (p: Loose) => void, string]>([
     ['brak pola', (p) => delete p.units[0].dims.w, 'units[0].dims.w: Brak wymaganego pola'],
     ['wymiar poniżej granicy', (p) => (p.units[0].dims.w = 50), 'units[0].dims.w: Wartość musi być ≥ 100'],
@@ -56,7 +56,11 @@ describe('schemat projektu v1 — błędy z czytelną ścieżką', () => {
       (p) => (p.units[0].bodies[0].tiers[0].interior.children[0].sizes[1] = { mm: -5 }),
       `${ROOT}.children[0].sizes[1].mm: Wartość musi być > 0`,
     ],
-    ['zła wersja schematu', (p) => (p.schemaVersion = 2), 'schemaVersion: Dozwolone wartości: 1'],
+    [
+      'zła wersja schematu',
+      (p) => (p.schemaVersion = SCHEMA_VERSION + 1),
+      `schemaVersion: Dozwolone wartości: ${SCHEMA_VERSION}`,
+    ],
   ])('%s', (_name, mutate, expected) => {
     expect(issuesOf(broken(mutate))).toContain(expected);
   });

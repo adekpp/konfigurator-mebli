@@ -11,6 +11,7 @@ import {
   AnchorSchema,
   CatalogIdSchema,
   ConstructionSchema,
+  DiagnosticFingerprintSchema,
   DimsSchema,
   DividerKindSchema,
   DividerSchema,
@@ -62,6 +63,11 @@ export const EditCommandSchema = z.discriminatedUnion('type', [
   /** Wysokość pomieszczenia (do sprawdzenia stawiania szafy); `null` = nieznana. */
   z.strictObject({ type: z.literal('setRoom'), ceilingH: z.int().min(1500).max(6000).nullable() }),
   z.strictObject({ type: z.literal('setCuttingService'), profile: CuttingServiceProfileSchema }),
+  z.strictObject({
+    type: z.literal('setDiagnosticAccepted'),
+    fingerprint: DiagnosticFingerprintSchema,
+    accepted: z.boolean(),
+  }),
   /** Nowy mebel: jedna bryła, jeden poziom, jedna komórka; opcjonalnie drzwi przesuwne. */
   z.strictObject({
     type: z.literal('addUnit'),

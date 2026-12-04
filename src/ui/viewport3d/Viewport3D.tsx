@@ -1,8 +1,14 @@
 import { lazy, Suspense } from 'react';
 import type { BuildResult, PartKey } from '@/core/engine/types';
+import type { Box3 } from '@/core/geometry/vec';
 import type { SceneCatalog } from '@/render/scene/buildSceneModel';
 
 const SceneViewport = lazy(() => import('./SceneViewport'));
+
+export interface ViewportFocus {
+  readonly bounds: Box3;
+  readonly id: number;
+}
 
 export interface Viewport3DProps {
   readonly result: BuildResult;
@@ -11,6 +17,8 @@ export interface Viewport3DProps {
   readonly onSelect: (key: PartKey | null) => void;
   readonly partLabel?: (key: PartKey) => string;
   readonly initialCamera?: 'iso' | 'front' | 'side';
+  readonly highlightedKeys?: readonly PartKey[] | undefined;
+  readonly focus?: ViewportFocus | undefined;
 }
 
 /** Three.js i renderer są pobierane dopiero po wejściu w tryb 3D. */

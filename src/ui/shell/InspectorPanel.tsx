@@ -1,9 +1,13 @@
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand, EditRefusal } from '@/core/edit/commands';
 import type { BuildResult } from '@/core/engine/build';
+import type { Diagnostic, Panel } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
-import { countOf, editRefusalMessage, formatBuildDiagnostic, pl, type StepKey } from '@/i18n/pl';
+import { countOf, editRefusalMessage, pl, type StepKey } from '@/i18n/pl';
 import { type PresetKey, presets } from '@/state/presets';
+import { DiagnosticsPanel } from '@/ui/diagnostics/DiagnosticsPanel';
+import { SelectedElement } from '@/ui/diagnostics/SelectedElement';
+import { diagnosticTargets } from '@/ui/diagnosticTargets';
 import { CutListExport } from '@/ui/exports/CutListExport';
 import { CuttingServiceForm } from '@/ui/forms/CuttingServiceForm';
 import { DimensionsForm } from '@/ui/forms/DimensionsForm';
@@ -19,6 +23,10 @@ interface InspectorPanelProps {
   catalog: Catalog;
   refusal: EditRefusal | null;
   dispatch: (command: EditCommand) => void;
+  dispatchMany: (commands: readonly EditCommand[]) => void;
+  onHighlightDiagnostic: (diagnostic: Diagnostic | null) => void;
+  onShowDiagnostic: (diagnostic: Diagnostic) => void;
+  panel: Panel | undefined;
   selection: EditorSelection | null;
   onSelect: (selection: EditorSelection | null) => void;
   onSelectPreset: (preset: PresetKey) => void;
@@ -31,6 +39,10 @@ export function InspectorPanel({
   catalog,
   refusal,
   dispatch,
+  dispatchMany,
+  onHighlightDiagnostic,
+  onShowDiagnostic,
+  panel,
   selection,
   onSelect,
   onSelectPreset,
@@ -96,15 +108,14 @@ export function InspectorPanel({
       {step === 'summary' && (
         <div className="grid gap-3 text-sm">
           <p>{countOf(design.panels.length, pl.units.panels)}</p>
-          {design.diagnostics.length > 0 && (
-            <ul className="list-disc space-y-2 pl-4">
-              {design.diagnostics.map((diagnostic, index) => (
-                <li key={diagnostic.ruleId + String(index)}>
-                  {formatBuildDiagnostic(diagnostic.key, diagnostic.params)}
-                </li>
-              ))}
-            </ul>
-          )}
+          <DiagnosticsPanel
+            project={project}
+            diagnostics={design.diagnostics}
+            canShow={(issue) => Boolean(diagnosticTargets(design, issue).bounds)}
+            onHighlight={onHighlightDiagnostic}
+            onShow={onShowDiagnostic}
+            dispatchMany={dispatchMany}
+          />
         </div>
       )}
       {step === 'export' && (
@@ -116,6 +127,7 @@ export function InspectorPanel({
       {step === 'hardware' || step === 'materials' ? (
         <p className="text-muted-foreground text-sm">{pl.configuration.stepUnavailable}</p>
       ) : null}
+      {panel && <SelectedElement panel={panel} design={design} catalog={catalog} />}
       {refusal && (
         <p className="mt-4 text-destructive text-sm" role="alert">
           {editRefusalMessage(refusal)}

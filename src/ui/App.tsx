@@ -1,11 +1,15 @@
-import { use, useEffect, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { defaultCatalog } from '@/catalog';
+import type { Diagnostic } from '@/core/engine/types';
+import type { Project } from '@/core/model/schema';
+import { activeDiagnostics } from '@/core/validation/acceptance';
 import { loadAutosavedProject, saveProject } from '@/persistence/autosave';
 import { startAutosave } from '@/state/autosave';
 import { presets } from '@/state/presets';
 import { restoreSession } from '@/state/session';
 import { type AppStore, createDesignSelector } from '@/state/store';
+import { diagnosticTargets, type ViewFocus } from '@/ui/diagnosticTargets';
 import { ProjectTransfer } from '@/ui/projects/ProjectTransfer';
 import { type EditorSelection, selectedPart, selectPart } from '@/ui/selection';
 import { InspectorPanel } from '@/ui/shell/InspectorPanel';
@@ -34,13 +38,34 @@ function Editor({ store }: { store: AppStore }) {
   const canRedo = useStore(store.temporal, (state) => state.futureStates.length > 0);
   const { undo, redo } = store.temporal.getState();
   const [picked, setPicked] = useState<{ projectId: string; selection: EditorSelection } | null>(null);
+  const [hovered, setHovered] = useState<{ project: Project; issue: Diagnostic } | null>(null);
+  const [shown, setShown] = useState<{ project: Project; issue: Diagnostic; focus: ViewFocus } | null>(null);
+  const focusId = useRef(0);
   const selection = picked?.projectId === project.id ? picked.selection : null;
   const panel = selectedPart(design, selection);
+  const focus = shown?.project === project ? shown : null;
+  const issue = ui.step === 'summary' && hovered?.project === project ? hovered.issue : (focus?.issue ?? null);
+  const highlight = useMemo(() => diagnosticTargets(design, issue), [design, issue]);
+  const active = activeDiagnostics(project, design.diagnostics);
   const select = (selection: EditorSelection | null) => setPicked(selection && { projectId: project.id, selection });
   const changeMode = (mode: typeof ui.viewMode) => {
+    setShown(null);
     setViewMode(mode);
     if (mode === 'interior') setStep('interior');
   };
+  function showDiagnostic(issue: Diagnostic) {
+    const target = diagnosticTargets(design, issue);
+    if (!target.bounds) return;
+    focusId.current += 1;
+    setShown({
+      project,
+      issue,
+      focus: { id: focusId.current, bounds: target.bounds, ...(target.tierId && { tierId: target.tierId }) },
+    });
+    select(target.selection);
+    setViewMode(target.mode);
+    document.getElementById('project-viewport')?.scrollIntoView({ block: 'nearest' });
+  }
 
   return (
     <div className="grid min-h-dvh grid-rows-[auto_minmax(0,1fr)_auto] lg:h-dvh">
@@ -60,7 +85,7 @@ function Editor({ store }: { store: AppStore }) {
       <div className="grid min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_18rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
         <StepNav
           current={ui.step}
-          statuses={stepStatuses(project, design.diagnostics)}
+          statuses={stepStatuses(project, active)}
           onSelect={(step) => {
             setStep(step);
             if (step === 'interior') setViewMode('interior');
@@ -78,6 +103,11 @@ function Editor({ store }: { store: AppStore }) {
           onSelect={select}
           onPick={(key) => select(selectPart(design, key))}
           dispatchMany={dispatchMany}
+          highlightedNodes={highlight.nodes}
+          highlightedParts={highlight.parts}
+          highlightedAreas={highlight.areas}
+          focus={focus?.focus}
+          onClearFocus={() => setShown(null)}
         />
         <InspectorPanel
           step={ui.step}
@@ -86,12 +116,22 @@ function Editor({ store }: { store: AppStore }) {
           catalog={defaultCatalog}
           refusal={ui.refusal}
           dispatch={dispatch}
+          dispatchMany={dispatchMany}
+          onHighlightDiagnostic={(issue) => setHovered(issue && { project, issue })}
+          onShowDiagnostic={showDiagnostic}
+          panel={panel}
           selection={selection}
           onSelect={select}
           onSelectPreset={(preset) => replaceProject(presets[preset])}
         />
       </div>
-      <StatusBar diagnostics={design.diagnostics} />
+      <StatusBar
+        diagnostics={active}
+        onDiagnostics={() => {
+          setStep('summary');
+          document.getElementById('project-inspector')?.scrollIntoView({ block: 'nearest' });
+        }}
+      />
     </div>
   );
 }

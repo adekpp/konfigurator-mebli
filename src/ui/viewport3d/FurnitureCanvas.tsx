@@ -8,6 +8,7 @@ import type { Box3 } from '@/core/geometry/vec';
 import type { SceneModel } from '@/render/scene/buildSceneModel';
 import { slidingTarget, slidingTravel } from '@/render/scene/slidingTravel';
 import { FurnitureBuilder, MM_TO_METRES } from '@/render/three/FurnitureBuilder';
+import type { ViewportFocus } from './Viewport3D';
 
 export type CameraPreset = 'iso' | 'front' | 'side';
 
@@ -21,13 +22,25 @@ const directions = {
   side: [1, 0, 0],
 } as const;
 
-export function CameraRig({ bounds, view }: { readonly bounds: Box3; readonly view: CameraView }) {
+interface CameraRigProps {
+  readonly bounds: Box3;
+  readonly view: CameraView;
+  readonly focus: ViewportFocus | undefined;
+}
+
+export function CameraRig({ bounds, view, focus }: CameraRigProps) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const canvas = useThree((state) => state.gl.domElement);
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const controls = useMemo(() => new OrbitControls(camera), [camera]);
-  const { min, max } = bounds;
+  const fullRadius = Math.max(
+    0.1,
+    (Math.hypot(bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y, bounds.max.z - bounds.min.z) * MM_TO_METRES) /
+      2,
+  );
+  const { min, max } = focus?.bounds ?? bounds;
+  const focusId = focus?.id;
 
   useLayoutEffect(() => {
     canvas.tabIndex = 0;
@@ -56,15 +69,31 @@ export function CameraRig({ bounds, view }: { readonly bounds: Box3; readonly vi
     const radius = Math.max(0.1, half.length());
     const distance = extent(direction) + 1.16 * Math.max(0.1, extent(right) / tanH, extent(up) / tanV);
     camera.position.copy(target).addScaledVector(direction, distance);
-    camera.near = Math.max(0.01, radius * 0.01);
-    camera.far = Math.max(50, distance + radius * 12);
+    const near = Math.max(0.01, fullRadius * 0.01);
+    camera.near = focusId === undefined ? near : Math.min(near, distance * 0.1);
+    camera.far = Math.max(50, distance + fullRadius * 12);
     camera.updateProjectionMatrix();
     controls.target.copy(target);
     controls.minDistance = radius * 0.3;
-    controls.maxDistance = Math.max(radius * 10, distance * 1.5);
+    controls.maxDistance = Math.max(fullRadius * 10, distance * 1.5);
     controls.update();
     invalidate();
-  }, [camera, controls, invalidate, min.x, min.y, min.z, max.x, max.y, max.z, size.width, size.height, view]);
+  }, [
+    camera,
+    controls,
+    focusId,
+    fullRadius,
+    invalidate,
+    min.x,
+    min.y,
+    min.z,
+    max.x,
+    max.y,
+    max.z,
+    size.width,
+    size.height,
+    view,
+  ]);
 
   return null;
 }
@@ -105,13 +134,22 @@ interface FurnitureProps {
   readonly action: LeafAction | null;
   readonly selectedKey: PartKey | null;
   readonly hoveredKey: PartKey | null;
+  readonly highlightedKeys: readonly PartKey[];
   readonly onHover: (key: PartKey | null) => void;
   readonly onClick: (key: PartKey, leafId: string | undefined) => void;
 }
 
 const SLIDE_DURATION = 250;
 
-export function Furniture({ model, action, selectedKey, hoveredKey, onHover, onClick }: FurnitureProps) {
+export function Furniture({
+  model,
+  action,
+  selectedKey,
+  hoveredKey,
+  highlightedKeys,
+  onHover,
+  onClick,
+}: FurnitureProps) {
   const [builder] = useState(() => new FurnitureBuilder());
   const offsets = useRef(new Map<string, number>());
   const motion = useRef<Motion | null>(null);
@@ -129,9 +167,9 @@ export function Furniture({ model, action, selectedKey, hoveredKey, onHover, onC
   }, [builder, invalidate, model]);
 
   useLayoutEffect(() => {
-    builder.highlight(hoveredKey, selectedKey);
+    builder.highlight(hoveredKey, selectedKey, highlightedKeys);
     invalidate();
-  }, [builder, hoveredKey, invalidate, selectedKey]);
+  }, [builder, highlightedKeys, hoveredKey, invalidate, selectedKey]);
 
   useLayoutEffect(() => {
     if (!action || handled.current === action) return;

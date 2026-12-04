@@ -13,8 +13,10 @@ export type Migration = (raw: Readonly<Record<string, unknown>>) => Record<strin
 /** Rejestr kroków: klucz = wersja źródłowa. */
 export type MigrationRegistry = Readonly<Record<number, Migration>>;
 
-/** Wersja 1 jest pierwszą wersją schematu — brak kroków. */
-export const MIGRATIONS: MigrationRegistry = {};
+export const MIGRATIONS: MigrationRegistry = {
+  // Starszy projekt nie miał zaakceptowanych diagnostyk. Pole jest opcjonalne.
+  1: (raw) => ({ ...raw, schemaVersion: 2 }),
+};
 
 export type MigrateResult =
   | { readonly ok: true; readonly raw: Record<string, unknown> }

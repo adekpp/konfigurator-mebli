@@ -4,7 +4,9 @@ import type { EditCommand } from '@/core/edit/commands';
 import type { BuildResult, PartKey } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import type { FrontDrawingInput } from '@/drawings/frontView';
+import type { Bounds2 } from '@/drawings/ir';
 import { pl, type ViewModeKey } from '@/i18n/pl';
+import type { ViewFocus } from '@/ui/diagnosticTargets';
 import { FrontDrawing } from '@/ui/drawings/FrontDrawing';
 import { PanelDrawing } from '@/ui/drawings/PanelDrawing';
 import { InteriorEditor } from '@/ui/interior/InteriorEditor';
@@ -25,6 +27,11 @@ interface ViewportProps {
   readonly onSelect: (selection: EditorSelection | null) => void;
   readonly onPick: (key: PartKey | null) => void;
   readonly dispatchMany: (commands: readonly EditCommand[]) => void;
+  readonly highlightedNodes: ReadonlySet<string>;
+  readonly highlightedParts: ReadonlySet<PartKey>;
+  readonly highlightedAreas: readonly Bounds2[];
+  readonly focus: ViewFocus | undefined;
+  readonly onClearFocus: () => void;
 }
 
 function drawingInput(design: BuildResult): FrontDrawingInput {
@@ -49,6 +56,11 @@ export function Viewport({
   onSelect,
   onPick,
   dispatchMany,
+  highlightedNodes,
+  highlightedParts,
+  highlightedAreas,
+  focus,
+  onClearFocus,
 }: ViewportProps) {
   const input = useMemo(() => drawingInput(design), [design]);
   function partLabel(key: PartKey) {
@@ -56,7 +68,7 @@ export function Viewport({
   }
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-col">
+    <main id="project-viewport" className="flex min-h-0 min-w-0 flex-col">
       <nav className="flex items-center gap-1 overflow-x-auto border-b px-3 py-2" aria-label="Tryb widoku">
         {MODES.map((m) => (
           <button
@@ -73,7 +85,7 @@ export function Viewport({
           </button>
         ))}
       </nav>
-      {mode === 'front' && <FrontDrawing input={input} />}
+      {mode === 'front' && <FrontDrawing input={input} highlightedAreas={highlightedAreas} />}
       {mode === 'interior' && (
         <InteriorEditor
           design={design}
@@ -82,10 +94,20 @@ export function Viewport({
           selection={selection}
           onSelect={onSelect}
           dispatchMany={dispatchMany}
+          highlightedNodes={highlightedNodes}
+          highlightedParts={highlightedParts}
+          focus={focus}
+          onClearFocus={onClearFocus}
         />
       )}
       {mode === 'panel' && (
-        <PanelDrawing panels={design.panels} selectedKey={selectedKey} onSelect={onPick} partLabel={partLabel} />
+        <PanelDrawing
+          panels={design.panels}
+          selectedKey={selectedKey}
+          highlightedParts={highlightedParts}
+          onSelect={onPick}
+          partLabel={partLabel}
+        />
       )}
       {mode === 'doors' && !design.sliding.length && (
         <p className="m-auto p-6 text-center text-muted-foreground text-sm">Brak drzwi przesuwnych do wyświetlenia.</p>
@@ -99,6 +121,8 @@ export function Viewport({
           onSelect={onPick}
           partLabel={partLabel}
           initialCamera={mode === 'doors' ? 'front' : 'iso'}
+          highlightedKeys={[...highlightedParts]}
+          focus={focus}
         />
       )}
     </main>

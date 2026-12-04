@@ -1,11 +1,14 @@
+﻿import type { Catalog } from '@/core/catalog/types';
+import { build } from '@/core/engine/build';
 import { solveSplitAxis } from '@/core/engine/layout/axis';
 import type { InteriorDivider } from '@/core/engine/layout/solve';
-import type { InteriorLayout } from '@/core/engine/types';
+import type { Diagnostic, InteriorLayout } from '@/core/engine/types';
 import { MAX_FLEX, type Project, type Size, type SplitNode } from '@/core/model/schema';
 import { findNode } from '@/core/model/traverse';
 import { q } from '@/core/numeric/round';
 import { EPS } from '@/core/numeric/tolerance';
-import type { EditCommand } from './commands';
+import { applyCommands } from './apply';
+import type { EditCommand, EditRefusal } from './commands';
 
 export function dividerCentre({ bounds, axis }: InteriorDivider): number {
   return (bounds.min[axis] + bounds.max[axis]) / 2;
@@ -165,4 +168,40 @@ export function snapDivider(
     if (Math.abs(nearest - position) <= tolerance) return moveDivider(target, nearest);
   }
   return moveDivider(target, Math.round(position));
+}
+
+type DividerMoveRejection = { readonly refusal: EditRefusal } | { readonly diagnostic: Diagnostic };
+
+function layoutErrorKey(diagnostic: Diagnostic): string | undefined {
+  if (diagnostic.severity !== 'error' || !diagnostic.ruleId.startsWith('layout.')) return undefined;
+  return JSON.stringify([
+    diagnostic.ruleId,
+    [...(diagnostic.targets.nodes ?? [])].sort(),
+    [...(diagnostic.targets.parts ?? [])].sort(),
+    Object.entries(diagnostic.params).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  ]);
+}
+
+/** Sam podgląd ruchu rozwiązuje jedną oś. Przed zapisem sprawdzamy też komory zagnieżdżone i wkłady. */
+export function dividerMoveRejection(
+  project: Project,
+  catalog: Catalog,
+  baseline: readonly Diagnostic[],
+  commands: readonly EditCommand[],
+): DividerMoveRejection | undefined {
+  const change = applyCommands(project, commands);
+  if (!change.ok) return { refusal: change.refusal };
+
+  const existing = new Map<string, number>();
+  for (const diagnostic of baseline) {
+    const key = layoutErrorKey(diagnostic);
+    if (key !== undefined) existing.set(key, (existing.get(key) ?? 0) + 1);
+  }
+  for (const diagnostic of build(change.project, catalog).diagnostics) {
+    const key = layoutErrorKey(diagnostic);
+    if (key === undefined) continue;
+    const count = existing.get(key) ?? 0;
+    if (count === 0) return { diagnostic };
+    existing.set(key, count - 1);
+  }
 }

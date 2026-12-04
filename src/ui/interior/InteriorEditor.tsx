@@ -1,14 +1,22 @@
 import { type KeyboardEvent, type PointerEvent, useId, useRef, useState } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
-import { dividerCentre, dividerMoveTarget, moveDivider, snapDivider } from '@/core/edit/dividerMove';
+import {
+  dividerCentre,
+  dividerMoveRejection,
+  dividerMoveTarget,
+  moveDivider,
+  snapDivider,
+} from '@/core/edit/dividerMove';
 import type { InteriorDivider } from '@/core/engine/layout/solve';
-import type { BuildResult, InteriorLayout } from '@/core/engine/types';
+import type { BuildResult, InteriorLayout, PartKey } from '@/core/engine/types';
 import type { Box3 } from '@/core/geometry/vec';
 import type { Project } from '@/core/model/schema';
 import { EPS } from '@/core/numeric/tolerance';
-import { formatMm, pl } from '@/i18n/pl';
+import { activeDiagnostics } from '@/core/validation/acceptance';
+import { editRefusalMessage, formatBuildDiagnostic, formatMm, pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
+import type { ViewFocus } from '@/ui/diagnosticTargets';
 import { fieldClass } from '@/ui/forms/NumberField';
 import type { EditorSelection } from '@/ui/selection';
 import { DividerPosition } from './DividerPosition';
@@ -21,6 +29,10 @@ interface InteriorEditorProps {
   readonly selection: EditorSelection | null;
   readonly onSelect: (selection: EditorSelection | null) => void;
   readonly dispatchMany: (commands: readonly EditCommand[]) => void;
+  readonly highlightedNodes?: ReadonlySet<string>;
+  readonly highlightedParts?: ReadonlySet<PartKey>;
+  readonly focus?: ViewFocus | undefined;
+  readonly onClearFocus?: () => void;
 }
 
 function frame({ min, max }: Box3) {
@@ -38,6 +50,7 @@ export function InteriorEditor(props: InteriorEditorProps) {
   const [tierId, setTierId] = useState('');
   const layouts = design.interiors.filter(({ nodes }) => nodes.length > 0);
   const layout =
+    layouts.find((item) => item.tierId === props.focus?.tierId) ??
     layouts.find((item) => hasSelection(item, selection)) ??
     layouts.find((item) => item.tierId === tierId) ??
     layouts[0];
@@ -52,6 +65,7 @@ export function InteriorEditor(props: InteriorEditorProps) {
             className={`${fieldClass} max-w-48`}
             onChange={(event) => {
               setTierId(event.currentTarget.value);
+              props.onClearFocus?.();
               onSelect(null);
             }}
           >
@@ -105,20 +119,40 @@ function levelsFor(layout: InteriorLayout, divider: InteriorDivider, target: Mov
   ];
 }
 
-function InteriorCanvas({ layout, design, project, catalog, selection, onSelect, dispatchMany }: InteriorCanvasProps) {
+function InteriorCanvas({
+  layout,
+  design,
+  project,
+  catalog,
+  selection,
+  onSelect,
+  dispatchMany,
+  highlightedNodes,
+  highlightedParts,
+  focus,
+  onClearFocus,
+}: InteriorCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const hatchId = useId();
   const drag = useRef<Drag | null>(null);
   const [draft, setDraft] = useState<{ id: string; move: Move } | null>(null);
+  const [rejectedMove, setRejectedMove] = useState<{ project: Project; id: string; message: string } | null>(null);
   const root = layout.nodes[0];
   if (!root) return null;
   const outline = frame(root.bounds);
   const margin = Math.max(outline.width, outline.height) * 0.045;
+  const focused = focus?.tierId === layout.tierId ? frame(focus.bounds) : undefined;
+  const zoomWidth = focused ? Math.max(focused.width, outline.width * 0.35) : outline.width;
+  const zoomHeight = focused ? Math.max(focused.height, outline.height * 0.28) : outline.height;
+  const zoomX = focused ? focused.x + (focused.width - zoomWidth) / 2 : outline.x;
+  const zoomY = focused ? focused.y + (focused.height - zoomHeight) / 2 : outline.y;
   const front = design.sliding.find(({ tierId }) => tierId === layout.tierId);
   const overlaps = front?.overlapCentres ?? [];
   const shelfAlerts = new Set(
-    design.diagnostics.flatMap(({ ruleId, targets }) => (ruleId.startsWith('shelf.') ? (targets.parts ?? []) : [])),
+    activeDiagnostics(project, design.diagnostics).flatMap(({ ruleId, targets }) =>
+      ruleId.startsWith('shelf.') ? (targets.parts ?? []) : [],
+    ),
   );
   const selectedDivider =
     selection?.kind === 'divider' ? layout.dividers.find(({ id }) => id === selection.id) : undefined;
@@ -139,6 +173,7 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
     const target = targetFor(divider);
     const point = pointerAxis(event, divider.axis);
     if (!target || !point) return;
+    setRejectedMove(null);
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
       project,
@@ -161,12 +196,26 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
     return snapDivider(active.target, active.target.position + delta, active.tolerance, active.levels, event.altKey);
   }
 
+  function commitMove(id: string, move: Move): void {
+    const issue = dividerMoveRejection(project, catalog, design.diagnostics, move.commands);
+    if (issue) {
+      const message =
+        'diagnostic' in issue
+          ? formatBuildDiagnostic(issue.diagnostic.key, issue.diagnostic.params)
+          : editRefusalMessage(issue.refusal);
+      setRejectedMove({ project, id, message });
+      return;
+    }
+    setRejectedMove(null);
+    dispatchMany(move.commands);
+  }
+
   function stopDrag(event: PointerEvent<SVGRectElement>, divider: InteriorDivider, commit: boolean) {
     if (drag.current?.pointerId !== event.pointerId) return;
     const move = commit ? pointerMove(event, divider) : undefined;
     drag.current = null;
     setDraft(null);
-    if (move) dispatchMany(move.commands);
+    if (move) commitMove(divider.id, move);
   }
 
   function focusPosition(divider: InteriorDivider) {
@@ -194,17 +243,25 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
     event.preventDefault();
     const direction = event.key === increase ? 1 : -1;
     const move = moveDivider(target, target.position + direction * (event.shiftKey ? 32 : 1));
-    if (move) dispatchMany(move.commands);
+    if (move) commitMove(divider.id, move);
   }
 
   return (
     <>
+      {focused && (
+        <div className="flex items-center justify-between gap-2 border-b px-4 py-2">
+          <span className="text-muted-foreground text-xs">Zbliżenie</span>
+          <Button type="button" size="sm" variant="outline" onClick={onClearFocus}>
+            Całe wnętrze
+          </Button>
+        </div>
+      )}
       <div className="interior-frame min-h-0 flex-1 px-4 py-3">
         <svg
           ref={svgRef}
           aria-label="Schemat komór"
           className="interior-svg"
-          viewBox={`${outline.x - margin} ${outline.y - margin} ${outline.width + 2 * margin} ${outline.height + 2 * margin}`}
+          viewBox={`${zoomX - margin} ${zoomY - margin} ${zoomWidth + 2 * margin} ${zoomHeight + 2 * margin}`}
         >
           <defs>
             <pattern id={hatchId} width={16} height={16} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -223,6 +280,7 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
                 role="button"
                 tabIndex={0}
                 aria-pressed={selection?.kind === 'cell' && selection.id === id}
+                data-highlighted={highlightedNodes?.has(id)}
                 aria-label={`Komora ${formatMm(bounds.max.x - bounds.min.x)} × ${formatMm(bounds.max.y - bounds.min.y)}`}
                 onClick={() => onSelect({ kind: 'cell', id })}
                 onKeyDown={(event) => {
@@ -258,6 +316,7 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
               width={to.x - from.x}
               height={height}
               className="interior-rail"
+              data-highlighted={highlightedParts?.has(key)}
             />
           ))}
           {layout.dividers.map((divider) => {
@@ -280,6 +339,7 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
                   className="interior-divider"
                   data-selected={selected}
                   data-alert={partKey && shelfAlerts.has(partKey)}
+                  data-highlighted={partKey && highlightedParts?.has(partKey)}
                 />
                 {/* biome-ignore lint/a11y/noStaticElementInteractions: Dzielnik ma rolę interaktywnego suwaka SVG. */}
                 {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: Atrybuty zakresu pojawiają się tylko przy roli slider. */}
@@ -331,10 +391,13 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
               inputRef={inputRef}
               onCommit={(value) => {
                 const position = value + selectedTarget.origin;
-                if (Math.abs(position - selectedTarget.position) < EPS) return true;
+                if (Math.abs(position - selectedTarget.position) < EPS) {
+                  setRejectedMove(null);
+                  return true;
+                }
                 const move = moveDivider(selectedTarget, position);
                 if (!move) return false;
-                dispatchMany(move.commands);
+                commitMove(selectedDivider.id, move);
                 return true;
               }}
             />
@@ -347,7 +410,7 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
                 aria-pressed={selectedTarget.split.dividers[selectedTarget.index]?.anchor?.index === guide.index}
                 onClick={() => {
                   const move = moveDivider(selectedTarget, guide.position, guide.index);
-                  if (move) dispatchMany(move.commands);
+                  if (move) commitMove(selectedDivider.id, move);
                 }}
               >
                 Przypnij do zakładki {guide.index + 1}
@@ -363,6 +426,11 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
           <p className="text-muted-foreground text-xs">
             {formatMm(outline.width)} × {formatMm(outline.height)} w świetle
             {overlaps.length > 0 && ' · Linie przerywane wyznaczają zakładki drzwi'}
+          </p>
+        )}
+        {rejectedMove?.project === project && rejectedMove.id === selectedDivider?.id && (
+          <p role="alert" className="basis-full text-destructive text-xs">
+            Nie można przesunąć dzielnika. {rejectedMove.message}
           </p>
         )}
       </div>

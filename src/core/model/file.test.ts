@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { r1aLikeProject, TEST_CUTTING_SERVICE } from '@/core/testing/fixtures';
 import { decodeProjectFile, decodeProjectJson, encodeProjectFile, PROJECT_FILE_FORMAT } from './file';
-import { type MigrationRegistry, migrate } from './migrations';
+import { MIGRATIONS, type MigrationRegistry, migrate } from './migrations';
+import { SCHEMA_VERSION } from './schema';
 
 describe('koperta pliku projektu', () => {
   it('zapis → JSON → odczyt daje ten sam projekt', () => {
@@ -15,7 +16,7 @@ describe('koperta pliku projektu', () => {
     const file = encodeProjectFile(r1aLikeProject(), '0.1.0');
     expect(file).toMatchObject({
       format: PROJECT_FILE_FORMAT,
-      schemaVersion: 1,
+      schemaVersion: SCHEMA_VERSION,
       catalogVersion: 'test',
       appVersion: '0.1.0',
     });
@@ -32,8 +33,12 @@ describe('koperta pliku projektu', () => {
   });
 
   it('odrzuca plik z nowszej wersji schematu', () => {
-    const file = { ...encodeProjectFile(r1aLikeProject(), '9.0.0'), schemaVersion: 2 };
-    expect(decodeProjectFile(file)).toEqual({ ok: false, error: { kind: 'newerVersion', version: 2, supported: 1 } });
+    const version = SCHEMA_VERSION + 1;
+    const file = { ...encodeProjectFile(r1aLikeProject(), '9.0.0'), schemaVersion: version };
+    expect(decodeProjectFile(file)).toEqual({
+      ok: false,
+      error: { kind: 'newerVersion', version, supported: SCHEMA_VERSION },
+    });
   });
 
   it('odrzuca plik, dla którego brakuje kroku migracji', () => {
@@ -56,11 +61,22 @@ describe('koperta pliku projektu', () => {
 });
 
 describe('łańcuch migracji', () => {
-  it('sztuczna migracja v0 → v1: identyfikator profilu hurtowni zamieniony na kopię profilu', () => {
+  it('otwiera plik v1 bez wpisów akceptacji po migracji do bieżącego schematu', () => {
+    const current = r1aLikeProject();
+    const file = {
+      ...encodeProjectFile(current, '0.0.0'),
+      schemaVersion: 1,
+      project: { ...current, schemaVersion: 1 },
+    };
+    expect(decodeProjectFile(file)).toStrictEqual({ ok: true, project: current, migratedFrom: 1 });
+  });
+
+  it('po sztucznym kroku v0 → v1 stosuje bieżący łańcuch migracji', () => {
     // Wersja „0” (sztuczna): projekt wskazywał profil hurtowni identyfikatorem, jak w pierwszym szkicu modelu.
     const { cuttingService: _profile, ...rest } = r1aLikeProject();
     const v0 = { ...rest, schemaVersion: 0, cuttingServiceId: 'generic-pl' };
     const registry: MigrationRegistry = {
+      ...MIGRATIONS,
       0: ({ cuttingServiceId: _id, ...p }) => ({ ...p, schemaVersion: 1, cuttingService: TEST_CUTTING_SERVICE }),
     };
     const file = {

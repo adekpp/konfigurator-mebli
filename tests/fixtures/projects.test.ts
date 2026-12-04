@@ -1,6 +1,6 @@
 /**
  * Pliki wzorców `fixtures/projects/*.json` (ręczne wyliczenia: `docs/fixtures/`).
- * Muszą przechodzić schemat v1 i wskazywać istniejące pozycje bieżącego katalogu właściwego rodzaju.
+ * Muszą przechodzić bieżący schemat i wskazywać istniejące pozycje katalogu właściwego rodzaju.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -76,7 +76,7 @@ describe('pliki wzorców w fixtures/projects', () => {
   });
 
   describe.each(FILES)('%s', (file) => {
-    it('przechodzi schemat v1 bez migracji', () => {
+    it('przechodzi bieżący schemat bez migracji', () => {
       expect(load(file).migratedFrom).toBeNull();
     });
 

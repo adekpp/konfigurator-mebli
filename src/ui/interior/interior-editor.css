@@ -63,6 +63,18 @@
   fill: var(--destructive);
 }
 
+.interior-cell[data-highlighted="true"] {
+  fill: color-mix(in oklch, var(--warning) 22%, var(--card));
+  stroke: var(--warning);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.interior-divider[data-highlighted="true"],
+.interior-rail[data-highlighted="true"] {
+  fill: var(--warning);
+}
+
 .interior-handle {
   touch-action: none;
   fill: transparent;
