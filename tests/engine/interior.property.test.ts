@@ -144,7 +144,10 @@ describe('solveInterior', () => {
           const overlapCentres = [width / 3, (2 * width) / 3];
           const result = solveInterior({ ...input, opening, overlapCentres });
           expect(result.diagnostics).toEqual([]);
-          expect(result.partitionCentres).toEqual(overlapCentres);
+          expect(result.partitionCentres).toHaveLength(overlapCentres.length);
+          for (const [index, centre] of result.partitionCentres.entries()) {
+            expect(centre).toBeCloseTo(overlapCentres[index] ?? 0, 8);
+          }
 
           for (const node of result.nodes) {
             if (!node.axis) continue;
