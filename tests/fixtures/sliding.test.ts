@@ -33,7 +33,7 @@ describe('drzwi przesuwne w build()', () => {
       expect(panel.key).toMatch(new RegExp(`/SK${index + 1}-WP$`));
       expect(result.sliding[0]?.leaves[index]?.fillingKey).toBe(panel.key);
     });
-    expect(result.linear.filter((part) => part.itemId.includes('tor'))).toMatchObject([
+    expect(result.linear.filter(({ itemId }) => defaultCatalog.item(itemId)?.kind === 'track')).toMatchObject([
       { itemId: 'gemini-18-tor-gorny', length: s, stockLength },
       { itemId: 'gemini-18-tor-dolny', length: s, stockLength },
     ]);
@@ -61,12 +61,26 @@ describe('drzwi przesuwne w build()', () => {
     const result = build(r1b, catalog);
     expect(result.sliding[0]?.overlapCentres).toEqual([809.5, 1590.5]);
     expect(result.panels.filter((panel) => panel.role === 'back')).toHaveLength(2);
-    expect(result.linear.filter((part) => part.itemId.includes('tor'))).toMatchObject([
+    expect(result.linear.filter(({ itemId }) => defaultCatalog.item(itemId)?.kind === 'track')).toMatchObject([
       { itemId: 'gemini-18-tor-dolny', length: 2364, stockLength: 3000 },
     ]);
     expect(result.diagnostics).toMatchObject([
       { ruleId: 'sliding.trackStock', severity: 'error', params: { id: 'gemini-18-tor-gorny', length: 2364 } },
     ]);
+  });
+
+  it('podaje cięcie rączki i zgłasza brak odpowiedniego odcinka handlowego', () => {
+    const units = r1a.units.map((unit) => ({ ...unit, dims: { ...unit.dims, h: 2879 } }));
+    const result = build({ ...r1a, units }, defaultCatalog);
+    const cuts = result.linear.filter(({ itemId }) => itemId === 'gemini-18-uchwyt-linia');
+    expect(cuts).toHaveLength(4);
+    expect(cuts.every(({ length, stockLength }) => length === 2701 && stockLength === undefined)).toBe(true);
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({
+        ruleId: 'sliding.handleStock',
+        params: { id: 'gemini-18-uchwyt-linia', length: 2701 },
+      }),
+    );
   });
 
   it('zachowuje korpus przy nieznanym systemie w starszym pliku projektu', () => {

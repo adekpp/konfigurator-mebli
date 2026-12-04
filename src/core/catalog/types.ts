@@ -114,7 +114,12 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
     /** Długości handlowe (mm), z których tnie się tor. */
     stockLengths: z.array(z.int().positive()).min(1),
   }),
-  z.strictObject({ ...itemShape, kind: z.literal('profile'), role: z.enum(['handle', 'topRail', 'bottomRail']) }),
+  z.strictObject({
+    ...itemShape,
+    kind: z.literal('profile'),
+    role: z.enum(['handle', 'topRail', 'bottomRail']),
+    stockLengths: z.array(z.int().positive()).min(1).exactOptional(),
+  }),
 ]);
 export type HardwareItem = z.infer<typeof HardwareItemSchema>;
 export type HardwareKind = HardwareItem['kind'];

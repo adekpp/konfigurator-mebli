@@ -3,7 +3,7 @@ Pozycje katalogu bez potwierdzenia producenta (verified: false)
 drazek-owalny-30x15 [rails] Drążek owalny 30×15 na wspornikach końcowych
   Podpora środkowa powyżej 1000 mm to praktyka sklepowa; naddatek długości (światło − 2…4 mm) zależy od wsporników; znaczenie odstępu 41 mm (oś czy górna krawędź drążka) i montaż rury owalnej pionowo (30 mm w pionie) do potwierdzenia.
 gemini-18-zestaw [hardware] Sevroll Gemini 18 — zestaw okuć jednego skrzydła
-  Skład zestawu (wózki, prowadniki, ograniczniki) i sposób sprzedaży (komplet na skrzydło) do potwierdzenia u dystrybutora.
+  Orientacyjne zapotrzebowanie na okucia jednego skrzydła. Skład i sposób sprzedaży (zestaw lub osobne elementy) potwierdź u dystrybutora.
 gwozdz-1.2x16 [hardware] Gwóźdź 1,2×16 (do pleców HDF)
   Rozmiar gwoździ i rozstaw ok. 100 mm to praktyka bez źródła producenta.
 hdf-3-bialy [boards] Płyta HDF 3 mm, lakierowana na biało (plecy)

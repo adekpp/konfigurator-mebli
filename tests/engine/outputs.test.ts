@@ -118,7 +118,19 @@ describe('lista formatek i etykiety (#22)', () => {
         stock: [{ length: stock, qty: 1, purchaseQty: 1 }],
         cuts: [{ label: 'SZ1-TG', length: width, stockLength: stock }],
       });
-      expect(output.bom.hardware.find(({ itemId }) => itemId === SCREW)?.qty).toBe(backs.length === 1 ? 14 : 20);
+      const leaves = backs.length === 1 ? 2 : 3;
+      expect(output.bom.hardware.find(({ itemId }) => itemId === SCREW)?.qty).toBe(leaves === 2 ? 14 : 20);
+      expect(output.bom.hardware.find(({ itemId }) => itemId === 'gemini-18-zestaw')).toMatchObject({
+        qty: leaves,
+        unit: 'kpl',
+        verified: false,
+      });
+      const handles = output.bom.linear.find(({ itemId }) => itemId === 'gemini-18-uchwyt-linia');
+      expect(handles?.stock).toEqual([{ length: 2700, qty: 2 * leaves, purchaseQty: 2 * leaves }]);
+      expect(handles?.cuts.map(({ length, stockLength }) => [length, stockLength])).toEqual(
+        Array.from({ length: 2 * leaves }, () => [2122, 2700]),
+      );
+      expect(handles?.cuts.map(({ label }) => label)).toContain('SZ1-SK1-PRF:L');
     },
   );
 

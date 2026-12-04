@@ -1,3 +1,4 @@
+﻿import { selectStock } from '@/core/catalog/stock';
 import type { Catalog } from '@/core/catalog/types';
 import type { Precision } from '@/core/model/cuttingService';
 import type { FurnitureUnit, SlidingFront } from '@/core/model/schema';
@@ -71,6 +72,9 @@ export function buildSlidingFront({
   // Położenia podglądu: dwa kanały w strefie torów i płyta pośrodku prostokąta skrzydła.
   const laneDepth = trackZone / new Set(geometry.channels).size;
   const leafY0 = opening.y0 + (h - geometry.leafH) / 2;
+  const handle = catalog.item(system.handleItemId);
+  const handleStock = handle?.kind === 'profile' ? handle.stockLengths : undefined;
+  const stockLength = handleStock && selectStock(geometry.leafH, handleStock);
   const leaves = geometry.leaves.map((leaf, index) => {
     const zCentre = opening.zFront - trackZone + (leaf.channel + 0.5) * laneDepth;
     const worldLeaf = { ...leaf, x0: opening.x0 + leaf.x0, x1: opening.x0 + leaf.x1, zCentre };
@@ -114,9 +118,26 @@ export function buildSlidingFront({
       }),
       fitTolerance: 0.5,
     });
+    // S1, s. 2: rączki biegną po obu pionowych krawędziach wypełnienia.
+    for (const side of ['L', 'R']) {
+      linear.push({
+        key: `${key}/SK${leafNumber}-PRF:${side}`,
+        itemId: system.handleItemId,
+        length: geometry.leafH,
+        ...(stockLength === undefined ? {} : { stockLength }),
+      });
+    }
+    // Punkt odniesienia dla zapotrzebowania na okucia. Zawartość kompletu nie jest potwierdzona (#43).
+    hardware.push({
+      itemId: system.kitItemId,
+      position: { x: (worldLeaf.x0 + worldLeaf.x1) / 2, y: leafY0, z: zCentre },
+    });
     return { ...worldLeaf, fillingKey };
   });
 
+  if (panels.length > 0 && handleStock && stockLength === undefined) {
+    diagnostics.push(problem(front, 'sliding.handleStock', { id: system.handleItemId, length: geometry.leafH }));
+  }
   if (depth >= trackZone) {
     for (const track of geometry.tracks) {
       if (track.stockLength === undefined) {
