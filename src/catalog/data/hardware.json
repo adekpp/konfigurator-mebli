@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "id": "hettich-vhs-27-32",
     "name": "Śruba z tuleją do łączenia korpusów Hettich VHS 27/32",
@@ -15,7 +15,7 @@
     "sources": [
       {
         "url": "https://catalog.hettich.com/General/TuI/pl_PL/catalogs/TuI_pl_PL/pdf/save/bk_1301.pdf",
-        "note": "Hettich, Technika i Zastosowanie, s. 1301. VHS 27/32, art. 079659, otwór 5 mm, zakres 28–36 mm, śruba M4 × 15 mm, opakowanie 100 sztuk."
+        "note": "Hettich, Technika i Zastosowanie, s. 1295. VHS 27/32, art. 079659, otwór 5 mm, zakres 28–36 mm, śruba M4 × 15 mm, opakowanie 100 sztuk."
       }
     ]
   },
@@ -35,7 +35,7 @@
     "sources": [
       {
         "url": "https://catalog.hettich.com/General/TuI/pl_PL/catalogs/TuI_pl_PL/pdf/save/bk_1301.pdf",
-        "note": "Hettich, Technika i Zastosowanie, s. 1301. VHS 32/35, art. 079660, otwór 5 mm, zakres 36–44 mm, śruba M4 × 15 mm, opakowanie 100 sztuk."
+        "note": "Hettich, Technika i Zastosowanie, s. 1295. VHS 32/35, art. 079660, otwór 5 mm, zakres 36–44 mm, śruba M4 × 15 mm, opakowanie 100 sztuk."
       }
     ]
   },
@@ -308,6 +308,149 @@
       {
         "url": "https://cenauslug.pl/poradniki/najczestsze-bledy-przy-samodzielnym-montazu-mebli-modulowych-i-jak-ich-uniknac",
         "note": "Wysokie meble „MUSZĄ być przymocowane” do ściany (research 02, [CEN3])"
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-mocowanie",
+    "name": "Wkręty do zamocowania pary prowadnic H45 i jej dystansów",
+    "maker": "dobór do płyty i okucia",
+    "verified": false,
+    "remarks": "Komplet na jedną szufladę, kupowany osobno. Dobierz łby, długości i liczbę wkrętów do zakupionej pary prowadnic i grubości wszystkich warstw. Przenieś punkty z metalu.",
+    "unit": "kpl",
+    "kind": "drawerMountingFixings",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-450/",
+        "note": "Zestaw prowadnic bez wkrętów. Specyfikacja mocowania w płycie do weryfikacji (#94)."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-250",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 250 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-250",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-250/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-300",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 300 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-300",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-300/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-350",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 350 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-350",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-350/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-400",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 400 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-400",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-400/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-450",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 450 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-450",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-450/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-500",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 500 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-500",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-500/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-550",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 550 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-550",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-550/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-600",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 600 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-600",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-600/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
       }
     ]
   }

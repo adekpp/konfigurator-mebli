@@ -23,7 +23,16 @@ export interface FrontDrawingInput {
 }
 
 const STRUCTURE = new Set(['sideLeft', 'sideRight', 'top', 'bottom', 'plinthFront']);
-const INTERIOR = new Set(['partition', 'fixedShelf', 'adjShelf']);
+const INTERIOR = new Set([
+  'partition',
+  'fixedShelf',
+  'adjShelf',
+  'drawerLeft',
+  'drawerRight',
+  'drawerFront',
+  'drawerBottom',
+  'drawerSpacer',
+]);
 
 type Rectangle = Extract<DrawingEntity, { kind: 'rectangle' }>;
 type Dimension = Extract<DrawingEntity, { kind: 'dimension' }>;

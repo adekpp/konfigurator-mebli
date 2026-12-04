@@ -289,6 +289,52 @@ it('lokalizuje wadliwy podział wysokości i nadal oblicza drugą kolumnę', () 
   );
 });
 
+it('zachowuje wspólny układ szuflady i jej prowadnic po przesunięciu modułu w obu osiach', () => {
+  const { project, upper } = fixture();
+  upper.interior = {
+    kind: 'split',
+    axis: 'x',
+    id: 'podzial',
+    sizes: [{ flex: 1 }, { flex: 1 }],
+    dividers: [{ id: 'przegroda', kind: 'partition' }],
+    children: [
+      {
+        kind: 'cell',
+        id: 'lewa-komora',
+        insert: {
+          id: 'komplet',
+          kind: 'drawers',
+          placement: 'internal',
+          systemId: 'gtv-h45-prestige',
+          spacer: 'auto',
+          nl: 'auto',
+          items: [{ id: 'szuflada', height: { mm: 200 } }],
+        },
+      },
+      { kind: 'cell', id: 'prawa-komora' },
+    ],
+  };
+  const design = build(project, defaultCatalog);
+  expect(design.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  expect(design.assemblyPlan.blockers).toEqual([]);
+  const drawer = design.interiors.find((i) => i.tierId === upper.id)?.drawers[0];
+  if (!drawer) throw new Error('Brakuje szuflady w prawej nadstawce');
+  const front = design.panels.find((p) => p.key === drawer.front);
+  if (!front) throw new Error('Brakuje czoła szuflady');
+  const bounds = panelWorldBox(front.placement, front);
+  expect(drawer.nl).toBe(500);
+  expect(bounds.min.x).toBeGreaterThan(818);
+  // 1618 mm do lica wieńca + 6 mm na łeb łącznika + 3 mm luzu ruchowego + dno HDF 3 mm.
+  expect(bounds.min.y).toBe(1630);
+  expect(Object.values(design.partLabels)).toContain('SZ1-B2-K2-SF1-CZ');
+  const steps = design.assemblyPlan.steps;
+  const seated = steps.findIndex((s) => s.title.includes('Osadź nadstawkę SZ1-B2-K2'));
+  const runners = steps.findIndex((s) => s.title.includes('Zamontuj prowadnice 500 mm do SZ1-B2-K2-SF1-CZ'));
+  expect(seated).toBeGreaterThan(0);
+  expect(runners).toBeGreaterThan(seated);
+  expect(steps[runners]?.instruction).toContain('95 mm za przednią krawędzią');
+});
+
 it('mierzy postawienie osobnych korpusów i zachowuje pamięć podręczną sąsiedniego poziomu po edycji', () => {
   const { project, unit, upper } = fixture();
   const catalog = { ...defaultCatalog, deriveSlidingSystem: vi.fn(defaultCatalog.deriveSlidingSystem) };

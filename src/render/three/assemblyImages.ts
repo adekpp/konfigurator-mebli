@@ -77,7 +77,9 @@ async function stepFrame(
   let marks: Vec3[] = [];
   let hint = '';
   const offsets = new Map(camera.explode.map((op) => [op.key, scale(dirOf(op.dir), op.dist)]));
-  let boxes = source.filter((box) => visible.has(box.partKey));
+  let boxes = source.filter(
+    (box) => visible.has(box.partKey) && !(box.id.endsWith('/runner') && ['P1', 'P2'].includes(step.phase)),
+  );
   const drilling = step.drilling[0];
   const sample = design.panels.find((panel) => panel.key === (drilling?.partKey ?? camera.focus[0]));
   if (drilling && sample) {
@@ -101,6 +103,19 @@ async function stepFrame(
     axes = loosePanelView(sample, normal, false);
     caption = `${design.partLabels[sample.key]} · formatka na płasko`;
     hint = 'Miejsce gniazda drążka';
+  } else if (step.titleKey === 'assembly.drawerRunners') {
+    // Otwory pilotujące wyznacza kupione okucie. Pozycja zestawu w BOM nie jest punktem wiercenia.
+    const involved = new Set(step.parts.map((p) => p.key));
+    boxes = boxes
+      .filter((box) => involved.has(box.partKey) && box.partKey.includes('/drawer:'))
+      .map((box) => (box.id.endsWith('/runner') ? { ...box, partKey: box.id } : box));
+    caption = 'Boki skrzynki i prowadnice';
+    hint = 'Rozstaw otworów przenieś z okucia';
+  } else if (step.titleKey === 'assembly.drawerBox' || step.titleKey === 'assembly.drawerBottom') {
+    const under = step.titleKey === 'assembly.drawerBottom';
+    caption = under ? 'Skrzynka dnem do góry' : 'Skrzynka na stole';
+    marks = contact.map((fact) => fact.position);
+    if (under) axes = { direction: new Vector3(0.65, -0.75, 1.1).normalize(), up: new Vector3(0, -1, 0) };
   } else if (step.phase === 'P2') {
     // W powtarzanych skrzydłach pokazujemy jeden rzeczywisty komplet, przygotowywany osobno na stole.
     const leaf = boxes.find((part) => part.partKey.endsWith('-WP'));
@@ -156,6 +171,8 @@ async function stepFrame(
   }
   if (!boxes.length) throw new RangeError(`Brak części do ilustracji: ${step.title}.`);
   const marked = new Set(fresh);
+  if (step.titleKey === 'assembly.drawerRunners')
+    for (const box of boxes) if (box.id.endsWith('/runner')) marked.add(box.partKey);
   if (!marked.size && ['adjust', 'fix', 'lay', 'seat'].includes(step.action))
     for (const key of camera.focus) marked.add(key);
   const shifted = boxes.map((box) => {

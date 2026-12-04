@@ -22,7 +22,7 @@ function contact(t: number) {
   return { modules, panels };
 }
 
-// Hettich, Technika i Zastosowanie, str. 1301: https://catalog.hettich.com/General/TuI/pl_PL/catalogs/TuI_pl_PL/pdf/save/bk_1301.pdf
+// Hettich, Technika i Zastosowanie, str. 1295: https://catalog.hettich.com/General/TuI/pl_PL/catalogs/TuI_pl_PL/pdf/save/bk_1301.pdf
 it.each([
   [14, 'hettich-vhs-27-32'],
   [18, 'hettich-vhs-27-32'],

@@ -1,8 +1,9 @@
 ﻿import type { Catalog } from '@/core/catalog/types';
+import { drawerRunnerBounds } from '@/core/engine/layout/drawerRunnerBounds';
 import type { BuildResult, Panel, PartKey } from '@/core/engine/types';
 import { type Axis6, IDENTITY_AXES } from '@/core/geometry/axis6';
 import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
-import type { Box3, Vec3 } from '@/core/geometry/vec';
+import { type Box3, boxSize, type Vec3 } from '@/core/geometry/vec';
 import { moduleConnections } from '@/core/outputs/moduleConnections';
 
 export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal';
@@ -88,6 +89,24 @@ export function buildSceneModel(
   const panelByKey = new Map(result.panels.map((panel) => [panel.key, panel]));
   const leaves: SceneLeaf[] = [];
   const profiles: SceneBox[] = [];
+
+  for (const interior of result.interiors ?? []) {
+    for (const drawer of interior.drawers) {
+      for (const key of [drawer.left, drawer.right]) {
+        const side = panelByKey.get(key);
+        if (!side) continue;
+        const box = drawerRunnerBounds(drawer, side);
+        profiles.push({
+          id: `${key}/runner`,
+          partKey: key,
+          centre: { x: (box.min.x + box.max.x) / 2, y: drawer.runnerY, z: (box.min.z + box.max.z) / 2 },
+          size: boxSize(box),
+          axes: IDENTITY_AXES,
+          surfaces: metalSurfaces,
+        });
+      }
+    }
+  }
 
   for (const front of result.sliding) {
     const { opening, partPrefix, trackZone } = front;

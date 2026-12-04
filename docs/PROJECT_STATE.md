@@ -22,6 +22,9 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 - W **M4 Instrukcja montażu** (epik #5) planer (#39) wiąże części i okucia z kolejnością czynności.
   Instrukcja A4 z ilustracjami (#40) jest dostępna w eksporcie oraz w paczce projektu.
   Odbiór cyfrowy R1a/R1b obejmuje wyniki złote i scenariusz od edycji po ZIP (#41). Test rzeczywisty z użytkownikiem ma osobne zgłoszenie (#42).
+- W M5 edytor obsługuje szuflady wewnętrzne GTV H45 (#90) oraz osobne korpusy i nadstawki (#91).
+  Wymiary i wynik materiałowy można sprawdzić w [przykładzie szuflady](fixtures/gtv-h45-prestige.md) oraz
+  [przykładzie czterech korpusów](fixtures/M5-korpusy-2x2.md). Dobór wkrętów do zakupionej prowadnicy opisuje #94.
 - Karty wierceń i szablony 1:1 mają format PDF. Do odbioru #37 pozostaje pomiar kwadratu 50 × 50 mm
   i podziałki 100 mm na wydruku A4. Próba DXF zależy od potrzeb pierwszego wykonawcy CNC (#84).
 - Konfigurator podaje ilości potrzebne do zamówienia. Wycena zamówienia należy do wybranej hurtowni,

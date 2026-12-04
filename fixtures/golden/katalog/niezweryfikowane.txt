@@ -10,6 +10,8 @@ egger-u708-st9-25 [boards] EGGER U708 ST9 Szary jasny, 25 mm
   Masa powierzchniowa jest orientacyjna, a rzeczywista grubość zależy od partii. Przed produkcją zmierz płytę i sprawdź jej masę u dostawcy.
 gemini-18-zestaw [hardware] Sevroll Gemini 18 — zestaw okuć jednego skrzydła
   Orientacyjne zapotrzebowanie na okucia jednego skrzydła. Skład i sposób sprzedaży (zestaw lub osobne elementy) potwierdź u dystrybutora.
+gtv-h45-mocowanie [hardware] Wkręty do zamocowania pary prowadnic H45 i jej dystansów
+  Komplet na jedną szufladę, kupowany osobno. Dobierz łby, długości i liczbę wkrętów do zakupionej pary prowadnic i grubości wszystkich warstw. Przenieś punkty z metalu.
 gwozdz-1.2x16 [hardware] Gwóźdź 1,2×16 (do pleców HDF)
   Rozmiar gwoździ i rozstaw ok. 100 mm to praktyka bez źródła producenta.
 hdf-3-bialy [boards] Płyta HDF 3 mm, lakierowana na biało (plecy)

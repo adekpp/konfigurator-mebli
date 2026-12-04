@@ -25,6 +25,12 @@ const ROLE_ORDER: Readonly<Record<Panel['role'], number>> = {
   adjShelf: 5,
   slidingFilling: 6,
   back: 7,
+  drawerLeft: 8,
+  drawerRight: 8,
+  drawerFront: 9,
+  drawerBack: 9,
+  drawerBottom: 10,
+  drawerSpacer: 11,
 };
 
 function serviceKey(hole: Hole): string {
@@ -89,7 +95,11 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
     w: panel.w,
     grain,
     serviceOps,
-    notes: panel.fitTolerance === undefined ? '' : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
+    notes: panel.lengthLimits
+      ? `Gotowe L ${panel.lengthLimits.min.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}–${panel.lengthLimits.max.toLocaleString('pl-PL', { maximumFractionDigits: 3 })} mm przy zmierzonym świetle prowadnic`
+      : panel.fitTolerance === undefined
+        ? ''
+        : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
   };
 }
 

@@ -14,6 +14,10 @@ const FRONT_BAND_ROLES = new Set<string>([
   'partition',
   'fixedShelf',
   'adjShelf',
+  'drawerLeft',
+  'drawerRight',
+  'drawerFront',
+  'drawerBack',
 ]);
 const DEFAULT_CONNECTOR_ID = 'konfirmat-7x50';
 

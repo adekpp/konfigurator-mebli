@@ -4,6 +4,7 @@ import type { FurnitureUnit, Project } from '@/core/model/schema';
 import { iterateUnitNodes } from '@/core/model/traverse';
 import { moduleCode } from '@/core/outputs/labels';
 import { planCarcass, planInterior } from './carcass';
+import { assembleDrawers, installDrawers } from './drawers';
 import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
 import { moduleClearance, planModules } from './modules';
 import { planDrilling, planPremount } from './preparation';
@@ -76,10 +77,12 @@ function planUnit(
   const unsupported = (message: string) => blocker(unit, 'unsupported', [], message);
   if (
     unit.fronts.some((front) => front.kind !== 'sliding' || front.mount !== 'inCarcass') ||
-    [...iterateUnitNodes(unit)].some((node) => node.kind === 'cell' && node.insert && node.insert.kind !== 'rail')
+    [...iterateUnitNodes(unit)].some(
+      (node) => node.kind === 'cell' && node.insert && node.insert.kind !== 'rail' && node.insert.kind !== 'drawers',
+    )
   ) {
     return unsupported(
-      'Instrukcja obejmuje korpus szafy, półki, drążki i drzwi przesuwne w korpusie. Wybrane wyposażenie wymaga odrębnego planu.',
+      'Instrukcja obejmuje korpus szafy, półki, drążki, szuflady i drzwi przesuwne w korpusie. Wybrane wyposażenie wymaga odrębnego planu.',
     );
   }
   const prefix = `${unit.id}/`;
@@ -122,13 +125,16 @@ function planUnit(
     tools: ['tape'],
     warnings,
   });
+  const drawers = result.interiors.filter((layout) => layout.unitId === unit.id).flatMap((layout) => layout.drawers);
   if (modular) {
     if (!planModules(plan, unit, result, modules, ceiling))
       return unsupported('Brakuje dostępnego połączenia lub podparcia potrzebnego do zestawienia korpusów.');
     planLeaves(plan, fronts);
+    assembleDrawers(plan, drawers);
   } else {
     planDrilling(plan);
     planLeaves(plan, fronts);
+    assembleDrawers(plan, drawers);
     planPremount(plan);
     if (!planCarcass(plan, unit, ceilingKnown))
       return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
@@ -139,6 +145,7 @@ function planUnit(
   if (!planInterior(plan, rails)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
+  installDrawers(plan, drawers);
   planFrontInstallation(plan, fronts);
   const caps = plan.facts('finish');
   if (caps.length) {

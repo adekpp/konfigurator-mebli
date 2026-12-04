@@ -34,6 +34,8 @@ export interface Panel extends PanelSize {
   readonly machining: readonly Hole[];
   /** Tolerancja wymiaru krytycznego w mm (np. wypełnienie wsuwane w profile drzwi). */
   readonly fitTolerance?: number;
+  /** Zakres gotowej długości między powierzchniami montażowymi dla elementów szuflady. */
+  readonly lengthLimits?: { readonly min: number; readonly max: number };
 }
 
 export interface HardwarePlacement {
@@ -41,7 +43,19 @@ export interface HardwarePlacement {
   readonly position: Vec3;
   /** Powiązanie ze złożeniem mebla nadane w miejscu, w którym generator rozmieszcza okucie. */
   readonly assembly: {
-    readonly action: 'join' | 'finish' | 'back' | 'anchor' | 'shelf' | 'rail' | 'leaf' | 'track' | 'couple';
+    readonly action:
+      | 'join'
+      | 'finish'
+      | 'back'
+      | 'anchor'
+      | 'shelf'
+      | 'rail'
+      | 'leaf'
+      | 'track'
+      | 'drawerRunner'
+      | 'drawerBox'
+      | 'drawerBottom'
+      | 'couple';
     readonly parts: readonly PartKey[];
   };
 }
@@ -87,6 +101,28 @@ export interface InteriorLayout {
   readonly nodes: readonly InteriorNode[];
   readonly dividers: readonly InteriorDivider[];
   readonly rails: readonly InteriorRail[];
+  readonly drawers: readonly InteriorDrawer[];
+}
+
+export interface InteriorDrawer {
+  readonly cellId: string;
+  readonly id: string;
+  readonly nl: number;
+  readonly runnerItemId: string;
+  readonly systemId: string;
+  readonly leftSpacer: number;
+  readonly rightSpacer: number;
+  readonly boxWidth: number;
+  readonly sideClearance: number;
+  readonly runnerHeight: number;
+  readonly runnerY: number;
+  readonly left: PartKey;
+  readonly right: PartKey;
+  readonly front: PartKey;
+  readonly back: PartKey;
+  readonly bottom: PartKey;
+  readonly supports: readonly PartKey[];
+  readonly spacers: readonly PartKey[];
 }
 
 export interface Diagnostic {

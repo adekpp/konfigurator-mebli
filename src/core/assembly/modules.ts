@@ -1,3 +1,4 @@
+import { MODULE_HEAD_CLEARANCE } from '@/core/engine/joints/moduleContacts';
 import type { BuildGeometry, CarcassModule } from '@/core/engine/types';
 import { boxSize } from '@/core/geometry/vec';
 import type { FurnitureUnit } from '@/core/model/schema';
@@ -101,13 +102,17 @@ export function planModules(
       const joint = facts[0]?.assembly.parts;
       if (joint?.length !== 2) return false;
       const labels = joint.map((key) => plan.labels[key]).join(' i ');
+      const drawerCheck = result.interiors.some((i) => i.unitId === unit.id && i.drawers.length > 0)
+        ? ` Przy szufladach zmierz wystawanie łba i tulei ponad lico. W projekcie przeznaczono na nie ${MODULE_HEAD_CLEARANCE} mm. Po włożeniu skrzynki sprawdź luz na całej drodze wysuwu.`
+        : '';
       plan.add('P7', {
         key: 'couple',
         token: joint.join(':'),
         action: 'attach',
         title: `Połącz ${labels}`,
         instruction:
-          'Utrzymuj korpusy na stabilnym podparciu. Wyrównaj przednie krawędzie, sprawdź pion i poziom oraz pokrycie otworów z kart. Zapewnij dostęp od obu lic połączenia, włóż tuleje i skręć pokazane płyty łącznikami meblowymi według instrukcji producenta. Sprawdź każdy punkt przed zwolnieniem stabilizacji.',
+          'Utrzymuj korpusy na stabilnym podparciu. Wyrównaj przednie krawędzie, sprawdź pion i poziom oraz pokrycie otworów z kart. Zapewnij dostęp od obu lic połączenia, włóż tuleje i skręć pokazane płyty łącznikami meblowymi według instrukcji producenta. Sprawdź każdy punkt przed zwolnieniem stabilizacji.' +
+          drawerCheck,
         context: joint,
         facts,
         tools: ['level', 'driver'],

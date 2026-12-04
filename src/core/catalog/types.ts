@@ -129,6 +129,13 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ ...itemShape, kind: z.literal('railSupport'), position: z.enum(['end', 'centre']) }),
   z.strictObject({ ...itemShape, kind: z.literal('slidingKit') }),
+  z.strictObject({ ...itemShape, kind: z.literal('drawerMountingFixings'), unit: z.literal('kpl') }),
+  z.strictObject({
+    ...itemShape,
+    kind: z.literal('drawerRunnerPair'),
+    unit: z.literal('kpl'),
+    manufacturerCode: z.string().trim().min(1).max(100),
+  }),
   z.strictObject({
     ...itemShape,
     kind: z.literal('track'),
@@ -192,6 +199,52 @@ export const RailSystemSchema = z.strictObject({
   maxSpanWithoutSupport: mm,
 });
 export type RailSystem = z.infer<typeof RailSystemSchema>;
+
+/** Dane z rysunku prowadnicy bocznej. Geometria połączeń drewnianej skrzynki jest decyzją projektu. */
+export const DrawerSystemDataSchema = z.strictObject({
+  ...metaShape,
+  sideClearance: mm,
+  sideTolerance: mm,
+  profileHeight: mm,
+  minRearClearance: mm,
+  maxLoadKg: z.number().positive().max(200),
+  variants: z.array(z.strictObject({ nl: z.int().positive(), itemId: CatalogIdSchema })).min(1),
+});
+export type DrawerSystemData = z.infer<typeof DrawerSystemDataSchema>;
+
+export interface DrawerDeriveInput {
+  /** Światło między płaszczyznami, na których opierają się prowadnice (po dystansach). */
+  readonly openingWidth: number;
+  /** Głębokość za wszystkimi przeszkodami, od płaszczyzny czoła skrzynki do wewnętrznego lica pleców. */
+  readonly usableDepth: number;
+  /** Wysokość przydzielona jednej szufladzie, łącznie z dnem i miejscem do chwytu. */
+  readonly height: number;
+  readonly sideThickness: number;
+  readonly bottomThickness: number;
+  readonly nl: number | 'auto';
+  readonly precision: Precision;
+}
+
+export type DrawerDeriveResult =
+  | {
+      readonly ok: true;
+      readonly nl: number;
+      readonly runnerItemId: string;
+      /** Szerokość rzeczywista po zaokrągleniu elementów do cięcia. */
+      readonly boxWidth: number;
+      readonly sideClearance: number;
+      readonly sideHeight: number;
+      readonly endWidth: number;
+      readonly endLimits: { readonly min: number; readonly max: number };
+      readonly bottomWidth: number;
+      readonly bottomDepth: number;
+    }
+  | {
+      readonly ok: false;
+      readonly reason: 'unknownSystem' | 'dimensions' | 'height' | 'length' | 'depth' | 'width' | 'precision';
+    };
+
+export type DeriveDrawerSystem = (input: DrawerDeriveInput, system: DrawerSystemData) => DrawerDeriveResult;
 
 /** Dane systemu drzwi przesuwnych; wzory (`derive`) są w TypeScript przy systemie (M1). */
 export const SlidingDoorSystemDataSchema = z.strictObject({
@@ -301,6 +354,7 @@ export const CATALOG_SECTIONS = [
   'connectors',
   'shelfPins',
   'rails',
+  'drawerSystems',
   'slidingSystems',
   'wallFixings',
   'cuttingServices',
@@ -316,6 +370,7 @@ export const CatalogDataBaseSchema = z.strictObject({
   connectors: z.array(ConnectorSystemSchema),
   shelfPins: z.array(ShelfPinSystemSchema),
   rails: z.array(RailSystemSchema),
+  drawerSystems: z.array(DrawerSystemDataSchema),
   slidingSystems: z.array(SlidingDoorSystemDataSchema),
   wallFixings: z.array(WallFixingSchema),
   cuttingServices: z.array(CuttingServicePresetSchema),
@@ -334,6 +389,8 @@ export interface Catalog {
   connector(id: string): ConnectorSystem | undefined;
   shelfPinSystem(id: string): ShelfPinSystem | undefined;
   rail(id: string): RailSystem | undefined;
+  drawerSystem(id: string): DrawerSystemData | undefined;
+  deriveDrawerSystem(id: string, input: DrawerDeriveInput): DrawerDeriveResult;
   slidingSystem(id: string): SlidingDoorSystemData | undefined;
   /** Brak wyniku oznacza nieznany system, brak wzoru w katalogu albo niewykonalne wymiary. */
   deriveSlidingSystem(id: string, input: SlidingDeriveInput): SlidingDeriveResult | undefined;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import { sizesForExtents } from '@/core/edit/dividerMove';
@@ -9,6 +9,8 @@ import { formatMm } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import { fieldClass, NumberField } from '@/ui/forms/NumberField';
 import type { EditorSelection } from '@/ui/selection';
+
+const DrawerForm = lazy(() => import('./DrawerForm'));
 
 const SPLIT_COUNTS = Array.from({ length: 9 }, (_, i) => i + 2);
 
@@ -173,6 +175,20 @@ export function InteriorActions({ project, catalog, design, selection, dispatch,
             />
           )}
         </div>
+      )}
+      {(!cell.insert || cell.insert.kind === 'drawers') && (
+        <Suspense fallback={<p className="text-muted-foreground text-xs">Wczytywanie ustawień szuflad…</p>}>
+          <DrawerForm
+            cellId={cell.id}
+            insert={cell.insert}
+            drawers={layout?.drawers.filter((drawer) => drawer.cellId === cell.id) ?? []}
+            diagnostics={design.diagnostics.filter(
+              (issue) => issue.ruleId.startsWith('drawer.') && issue.targets.nodes?.includes(cell.id),
+            )}
+            catalog={catalog}
+            dispatch={dispatch}
+          />
+        </Suspense>
       )}
       <Button type="button" size="sm" variant="ghost" onClick={() => onSelect(null)}>
         Odznacz komorę

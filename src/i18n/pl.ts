@@ -261,6 +261,37 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Półka o rozpiętości ${mm('span')} może się uginać. Zalecana rozpiętość dla tej płyty to najwyżej ${mm('limit')}. Użyj grubszej płyty lub dodaj przegrodę.`;
     case 'rail.clearance':
       return `Pod drążkiem jest ${mm('height')} wolnej wysokości. Na krótkie ubrania potrzeba co najmniej ${mm('minimum')}.`;
+    case 'drawer.unknownSystem':
+      return 'Wybierz szufladę wewnętrzną na obsługiwanej parze prowadnic.';
+    case 'drawer.unsupportedFront':
+      return 'Nie można sprawdzić przejścia przez drzwi tej komory. Wybierz obsługiwany front przesuwny w korpusie.';
+    case 'drawer.weight':
+      return `Same płyty szuflady ważą ${formatNumber(num(params, 'mass'), 1)} kg przy limicie prowadnic ${text('limit')} kg. Zmniejsz szufladę lub wybierz lżejszy materiał.`;
+    case 'drawer.depth':
+      return 'Za drzwiami brakuje głębokości na wybraną prowadnicę i 10 mm zapasu. Skróć prowadnicę lub pogłęb szafę.';
+    case 'drawer.width':
+      return 'Szerokość skrzynki musi mieścić się między prowadnicami i nie może przekraczać ich długości. Dopasuj szerokość komory, dystanse lub prowadnice.';
+    case 'drawer.precision':
+      return 'Krok cięcia nie zapewnia luzu 12,5–12,9 mm na obie prowadnice z osobna. Wybierz dokładniejsze cięcie lub zmień szerokość komory.';
+    case 'drawer.passage':
+      return 'Skrzydła zasłaniają przejście szuflady. Dopasuj przegrodę do otwarcia lub zmień dystanse.';
+    case 'drawer.spacerThickness':
+      return `Dystans składa się z warstw płyty korpusu po ${mm('thickness')}. Wybierz ich wielokrotność lub dobór automatyczny.`;
+    case 'drawer.support':
+      return 'Prowadnice wymagają fizycznego boku lub przegrody po obu stronach na całej długości. Zastąp podział wirtualny przegrodą lub zmniejsz jej cofnięcie.';
+    case 'drawer.materials':
+      return 'Wybierz płytę na skrzynkę, HDF na dno i kompletne okucia montażowe.';
+    case 'drawer.stackHeight':
+    case 'drawer.height':
+      return 'Szuflady nie mieszczą się na wysokość. Dopasuj wysokość lub liczbę szuflad.';
+    case 'drawer.joint':
+      return 'Brakuje miejsca na konfirmaty poza pasem prowadnicy. Zwiększ wysokość szuflady lub szerokość jej czoła.';
+    case 'drawer.length':
+      return 'Wybierz długość z dostępnych wariantów prowadnicy H45 PRESTIGE.';
+    case 'drawer.dimensions':
+      return 'Sprawdź wymiary skrzynki i grubości materiałów.';
+    case 'drawer.checkFit':
+      return 'Przed montażem zmierz światło i gotową skrzynkę. Sprawdź luz 12,5–12,9 mm na każdą prowadnicę oraz wkręty dobrane do grubości płyty.';
     case 'hanging.depth':
       return num(params, 'depth') < num(params, 'minimum')
         ? `Na wieszaki jest ${mm('depth')} głębokości. Zwiększ ją do co najmniej ${mm('minimum')}.`

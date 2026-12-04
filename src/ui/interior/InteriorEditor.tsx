@@ -10,6 +10,7 @@ import {
 } from '@/core/edit/dividerMove';
 import type { InteriorDivider } from '@/core/engine/layout/solve';
 import type { BuildResult, InteriorLayout, PartKey } from '@/core/engine/types';
+import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { Box3 } from '@/core/geometry/vec';
 import type { Project } from '@/core/model/schema';
 import { EPS } from '@/core/numeric/tolerance';
@@ -120,6 +121,7 @@ function InteriorCanvas({
   const zoomY = focused ? focused.y + (focused.height - zoomHeight) / 2 : outline.y;
   const front = design.sliding.find(({ tierId }) => tierId === layout.tierId);
   const overlaps = front?.overlapCentres ?? [];
+  const drawerFronts = new Set(layout.drawers.map((drawer) => drawer.front));
   const shelfAlerts = new Set(
     activeDiagnostics(project, design.diagnostics).flatMap(({ ruleId, targets }) =>
       ruleId.startsWith('shelf.') ? (targets.parts ?? []) : [],
@@ -279,6 +281,17 @@ function InteriorCanvas({
           {overlaps.map((x) => (
             <line key={x} x1={x} x2={x} y1={outline.y} y2={outline.y + outline.height} className="interior-guide" />
           ))}
+          {design.panels
+            .filter((panel) => drawerFronts.has(panel.key))
+            .map((panel) => (
+              <rect
+                key={panel.key}
+                aria-label={`Czoło szuflady ${design.partLabels[panel.key]}`}
+                {...frame(panelWorldBox(panel.placement, panel))}
+                className="interior-drawer"
+                data-highlighted={highlightedParts?.has(panel.key)}
+              />
+            ))}
           {layout.rails.map(({ key, from, to, height }) => (
             <rect
               key={key}

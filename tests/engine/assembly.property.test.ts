@@ -88,7 +88,17 @@ function checkPlan(built: BuildResult) {
               expect(step.parts).toContainEqual({ key: joint[1], state: 'context' });
             } else expect(step.phase).toBe('P8');
           } else {
-            const phaseFor = { leaf: 'P2', shelf: 'P8', back: 'P5', track: 'P9', anchor: 'P7', finish: 'P11' };
+            const phaseFor = {
+              leaf: 'P2',
+              shelf: 'P8',
+              back: 'P5',
+              track: 'P9',
+              anchor: 'P7',
+              finish: 'P11',
+              drawerBox: 'P2',
+              drawerBottom: 'P2',
+              drawerRunner: 'P8',
+            };
             expect(step.phase).toBe(phaseFor[action]);
           }
         }

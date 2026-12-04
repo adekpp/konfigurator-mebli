@@ -7,6 +7,7 @@ import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
 import { visibleModuleCaps } from './joints/moduleCaps';
 import { joinModules } from './joints/moduleConnectors';
+import { buildDrawerInserts } from './layout/drawers';
 import { solveModules } from './layout/modules';
 import { attachRailSupports } from './layout/rail';
 import { solveInterior } from './layout/solve';
@@ -108,6 +109,19 @@ function buildModule(
     else diagnostics.push(error(target, `back.${back.reason}`));
   }
   panels.push(...interior.panels, ...(doors?.panels ?? []));
+  const drawers = buildDrawerInserts({
+    prefix,
+    unit,
+    tier,
+    catalog,
+    precision,
+    nodes: interior.nodes,
+    panels,
+    front: doors?.layout,
+    ...(module.tierIndex > 0 && { stackedFloorY: carcass.opening.y0 }),
+  });
+  panels.push(...drawers.panels);
+  diagnostics.push(...drawers.diagnostics);
   const joinery = buildJoinery({
     unit,
     topOfColumn,
@@ -121,10 +135,17 @@ function buildModule(
     panels: joinery.panels,
     diagnostics: [...diagnostics, ...joinery.diagnostics],
     sliding: doors?.layout ? [doors.layout] : [],
-    hardware: [...(doors?.hardware ?? []), ...interiorHardware, ...joinery.hardware],
+    hardware: [...(doors?.hardware ?? []), ...interiorHardware, ...joinery.hardware, ...drawers.hardware],
     linear: [...(doors?.linear ?? []), ...interior.linear],
     interiors: [
-      { unitId: unit.id, tierId: tier.id, nodes: interior.nodes, dividers: interior.dividers, rails: interior.rails },
+      {
+        unitId: unit.id,
+        tierId: tier.id,
+        nodes: interior.nodes,
+        dividers: interior.dividers,
+        rails: interior.rails,
+        drawers: drawers.drawers,
+      },
     ],
   };
 }
@@ -146,7 +167,7 @@ function cachedModule(
     unit.construction,
     unit.materials,
     tier,
-    unit.fronts.filter((front) => front.kind === 'sliding' && front.tierId === tier.id),
+    unit.fronts.filter((front) => front.kind !== 'sliding' || front.tierId === undefined || front.tierId === tier.id),
     Object.entries(unit.overrides ?? {}).filter(([key]) => key.startsWith(`${module.partPrefix}/`)),
     precision,
     trim,
@@ -210,7 +231,7 @@ export function build(project: Project, catalog: Catalog): BuildResult {
     }
   }
   const exposed = visibleModuleCaps(modules, panels, hardware);
-  const coupled = joinModules(modules, panels, catalog);
+  const coupled = joinModules(modules, panels, catalog, interiors);
   diagnostics.push(...coupled.diagnostics);
   const result = {
     modules,

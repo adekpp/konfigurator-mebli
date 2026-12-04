@@ -2,6 +2,9 @@ import { EPS } from '@/core/numeric/tolerance';
 import type { CarcassModule } from '../types';
 import type { PlacedPanel } from './contact';
 
+/** Rezerwa konstrukcji na wystający łeb lub tuleję na odsłoniętym licu. */
+export const MODULE_HEAD_CLEARANCE = 6;
+
 /** Możliwe pary ścian wewnątrz jednego mebla. Rzeczywisty styk zależy jeszcze od położenia płyt. */
 export function* moduleContacts(modules: readonly CarcassModule[], byKey: ReadonlyMap<string, PlacedPanel>) {
   const columns = Map.groupBy(modules, (module) => module.bodyIndex);

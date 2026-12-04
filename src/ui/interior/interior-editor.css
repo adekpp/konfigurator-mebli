@@ -53,6 +53,18 @@
   pointer-events: none;
 }
 
+.interior-drawer {
+  fill: var(--muted);
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.interior-drawer[data-highlighted="true"] {
+  fill: var(--warning);
+}
+
 .interior-divider[data-selected="true"],
 .interior-rail {
   fill: var(--primary);

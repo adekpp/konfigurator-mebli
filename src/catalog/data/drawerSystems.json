@@ -1,0 +1,57 @@
+[
+  {
+    "id": "gtv-h45-prestige",
+    "name": "Prowadnice kulkowe GTV H45 PRESTIGE",
+    "maker": "GTV",
+    "verified": true,
+    "sources": [
+      {
+        "url": "https://assets.gtv.com.pl/assets/attachments/karta_techniczna/Karta_techniczna_2020_148-149.pdf",
+        "note": "Karta techniczna PRESTIGE, s. 146–147: warianty PK-0-H45, obciążenie pary, luzy, profil i głębokość zabudowy."
+      },
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-450/",
+        "note": "Opis GTV: szerokość szuflady nie może przekraczać długości nominalnej prowadnicy."
+      }
+    ],
+    "sideClearance": 12.7,
+    "sideTolerance": 0.2,
+    "profileHeight": 44.5,
+    "minRearClearance": 3,
+    "maxLoadKg": 35,
+    "variants": [
+      {
+        "nl": 250,
+        "itemId": "gtv-h45-prestige-250"
+      },
+      {
+        "nl": 300,
+        "itemId": "gtv-h45-prestige-300"
+      },
+      {
+        "nl": 350,
+        "itemId": "gtv-h45-prestige-350"
+      },
+      {
+        "nl": 400,
+        "itemId": "gtv-h45-prestige-400"
+      },
+      {
+        "nl": 450,
+        "itemId": "gtv-h45-prestige-450"
+      },
+      {
+        "nl": 500,
+        "itemId": "gtv-h45-prestige-500"
+      },
+      {
+        "nl": 550,
+        "itemId": "gtv-h45-prestige-550"
+      },
+      {
+        "nl": 600,
+        "itemId": "gtv-h45-prestige-600"
+      }
+    ]
+  }
+]
