@@ -1,14 +1,20 @@
 import { type KeyboardEvent, type PointerEvent, useId, useRef, useState } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
-import { dividerCentre, dividerMoveTarget, moveDivider, snapDivider } from '@/core/edit/dividerMove';
+import {
+  dividerCentre,
+  dividerMoveRejection,
+  dividerMoveTarget,
+  moveDivider,
+  snapDivider,
+} from '@/core/edit/dividerMove';
 import type { InteriorDivider } from '@/core/engine/layout/solve';
 import type { BuildResult, InteriorLayout, PartKey } from '@/core/engine/types';
 import type { Box3 } from '@/core/geometry/vec';
 import type { Project } from '@/core/model/schema';
 import { EPS } from '@/core/numeric/tolerance';
 import { activeDiagnostics } from '@/core/validation/acceptance';
-import { formatMm, pl } from '@/i18n/pl';
+import { editRefusalMessage, formatBuildDiagnostic, formatMm, pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import type { ViewFocus } from '@/ui/diagnosticTargets';
 import { fieldClass } from '@/ui/forms/NumberField';
@@ -131,6 +137,7 @@ function InteriorCanvas({
   const hatchId = useId();
   const drag = useRef<Drag | null>(null);
   const [draft, setDraft] = useState<{ id: string; move: Move } | null>(null);
+  const [rejectedMove, setRejectedMove] = useState<{ project: Project; id: string; message: string } | null>(null);
   const root = layout.nodes[0];
   if (!root) return null;
   const outline = frame(root.bounds);
@@ -166,6 +173,7 @@ function InteriorCanvas({
     const target = targetFor(divider);
     const point = pointerAxis(event, divider.axis);
     if (!target || !point) return;
+    setRejectedMove(null);
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = {
       project,
@@ -188,12 +196,26 @@ function InteriorCanvas({
     return snapDivider(active.target, active.target.position + delta, active.tolerance, active.levels, event.altKey);
   }
 
+  function commitMove(id: string, move: Move): void {
+    const issue = dividerMoveRejection(project, catalog, design.diagnostics, move.commands);
+    if (issue) {
+      const message =
+        'diagnostic' in issue
+          ? formatBuildDiagnostic(issue.diagnostic.key, issue.diagnostic.params)
+          : editRefusalMessage(issue.refusal);
+      setRejectedMove({ project, id, message });
+      return;
+    }
+    setRejectedMove(null);
+    dispatchMany(move.commands);
+  }
+
   function stopDrag(event: PointerEvent<SVGRectElement>, divider: InteriorDivider, commit: boolean) {
     if (drag.current?.pointerId !== event.pointerId) return;
     const move = commit ? pointerMove(event, divider) : undefined;
     drag.current = null;
     setDraft(null);
-    if (move) dispatchMany(move.commands);
+    if (move) commitMove(divider.id, move);
   }
 
   function focusPosition(divider: InteriorDivider) {
@@ -221,7 +243,7 @@ function InteriorCanvas({
     event.preventDefault();
     const direction = event.key === increase ? 1 : -1;
     const move = moveDivider(target, target.position + direction * (event.shiftKey ? 32 : 1));
-    if (move) dispatchMany(move.commands);
+    if (move) commitMove(divider.id, move);
   }
 
   return (
@@ -369,10 +391,13 @@ function InteriorCanvas({
               inputRef={inputRef}
               onCommit={(value) => {
                 const position = value + selectedTarget.origin;
-                if (Math.abs(position - selectedTarget.position) < EPS) return true;
+                if (Math.abs(position - selectedTarget.position) < EPS) {
+                  setRejectedMove(null);
+                  return true;
+                }
                 const move = moveDivider(selectedTarget, position);
                 if (!move) return false;
-                dispatchMany(move.commands);
+                commitMove(selectedDivider.id, move);
                 return true;
               }}
             />
@@ -385,7 +410,7 @@ function InteriorCanvas({
                 aria-pressed={selectedTarget.split.dividers[selectedTarget.index]?.anchor?.index === guide.index}
                 onClick={() => {
                   const move = moveDivider(selectedTarget, guide.position, guide.index);
-                  if (move) dispatchMany(move.commands);
+                  if (move) commitMove(selectedDivider.id, move);
                 }}
               >
                 Przypnij do zakładki {guide.index + 1}
@@ -401,6 +426,11 @@ function InteriorCanvas({
           <p className="text-muted-foreground text-xs">
             {formatMm(outline.width)} × {formatMm(outline.height)} w świetle
             {overlaps.length > 0 && ' · Linie przerywane wyznaczają zakładki drzwi'}
+          </p>
+        )}
+        {rejectedMove?.project === project && rejectedMove.id === selectedDivider?.id && (
+          <p role="alert" className="basis-full text-destructive text-xs">
+            Nie można przesunąć dzielnika. {rejectedMove.message}
           </p>
         )}
       </div>
