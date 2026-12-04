@@ -1,0 +1,87 @@
+.interior-frame {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-color: var(--muted);
+}
+
+.interior-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 65dvh;
+  user-select: none;
+}
+
+.interior-outline {
+  fill: var(--card);
+  stroke: var(--foreground);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.interior-cell {
+  cursor: pointer;
+  fill: transparent;
+}
+
+.interior-cell:hover,
+.interior-cell:focus-visible,
+.interior-cell[aria-pressed="true"] {
+  fill: color-mix(in oklch, var(--primary) 12%, var(--card));
+  stroke: var(--primary);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.interior-guide {
+  stroke: var(--muted-foreground);
+  stroke-dasharray: 4 5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.interior-hatch {
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+  opacity: 0.35;
+  vector-effect: non-scaling-stroke;
+}
+
+.interior-divider {
+  fill: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.interior-divider[data-selected="true"],
+.interior-rail {
+  fill: var(--primary);
+  pointer-events: none;
+}
+
+.interior-divider[data-alert="true"] {
+  fill: var(--destructive);
+}
+
+.interior-handle {
+  touch-action: none;
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 12;
+  vector-effect: non-scaling-stroke;
+}
+
+.interior-handle-x {
+  cursor: ew-resize;
+}
+
+.interior-handle-y {
+  cursor: ns-resize;
+}
+
+.interior-handle:hover,
+.interior-handle:focus-visible {
+  fill: color-mix(in oklch, var(--primary) 70%, transparent);
+  stroke: var(--primary);
+  stroke-width: 2;
+}

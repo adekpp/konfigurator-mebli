@@ -2,7 +2,7 @@
 import { immer } from 'zustand/middleware/immer';
 import { createStore } from 'zustand/vanilla';
 import type { Catalog } from '@/core/catalog/types';
-import { applyCommand } from '@/core/edit/apply';
+import { applyCommands } from '@/core/edit/apply';
 import type { EditCommand, EditRefusal } from '@/core/edit/commands';
 import { type BuildResult, build } from '@/core/engine/build';
 import type { Project } from '@/core/model/schema';
@@ -19,6 +19,7 @@ interface AppState {
     refusal: EditRefusal | null;
   };
   dispatch: (command: EditCommand) => void;
+  dispatchMany: (commands: readonly EditCommand[]) => void;
   replaceProject: (project: Project) => void;
   setStep: (step: StepKey) => void;
   setViewMode: (viewMode: ViewModeKey) => void;
@@ -31,8 +32,9 @@ export function createAppStore(project: Project, saveStatus: SaveStatus = 'idle'
       immer((set, get) => ({
         project,
         ui: { step: 'dimensions', viewMode: 'view3d', saveStatus, refusal: null },
-        dispatch: (command) => {
-          const result = applyCommand(get().project, command);
+        dispatch: (command) => get().dispatchMany([command]),
+        dispatchMany: (commands) => {
+          const result = applyCommands(get().project, commands);
           set((state) => {
             if (result.ok) {
               state.project = result.project;

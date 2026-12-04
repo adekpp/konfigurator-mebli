@@ -1,11 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Catalog } from '@/core/catalog/types';
+import type { EditCommand } from '@/core/edit/commands';
 import type { BuildResult, PartKey } from '@/core/engine/types';
+import type { Project } from '@/core/model/schema';
 import type { FrontDrawingInput } from '@/drawings/frontView';
 import { pl, type ViewModeKey } from '@/i18n/pl';
 import { FrontDrawing } from '@/ui/drawings/FrontDrawing';
 import { PanelDrawing } from '@/ui/drawings/PanelDrawing';
+import { InteriorEditor } from '@/ui/interior/InteriorEditor';
 import { cn } from '@/ui/lib/utils';
+import type { EditorSelection } from '@/ui/selection';
 import { Viewport3D } from '@/ui/viewport3d/Viewport3D';
 
 const MODES: readonly ViewModeKey[] = ['view3d', 'front', 'interior', 'doors', 'panel'];
@@ -15,6 +19,12 @@ interface ViewportProps {
   readonly onModeChange: (mode: ViewModeKey) => void;
   readonly design: BuildResult;
   readonly catalog: Catalog;
+  readonly project: Project;
+  readonly selection: EditorSelection | null;
+  readonly selectedKey: PartKey | null;
+  readonly onSelect: (selection: EditorSelection | null) => void;
+  readonly onPick: (key: PartKey | null) => void;
+  readonly dispatchMany: (commands: readonly EditCommand[]) => void;
 }
 
 function drawingInput(design: BuildResult): FrontDrawingInput {
@@ -28,9 +38,18 @@ function drawingInput(design: BuildResult): FrontDrawingInput {
   };
 }
 
-export function Viewport({ mode, onModeChange, design, catalog }: ViewportProps) {
-  const [picked, setPicked] = useState<PartKey | null>(null);
-  const selected = design.panels.some(({ key }) => key === picked) ? picked : null;
+export function Viewport({
+  mode,
+  onModeChange,
+  design,
+  catalog,
+  project,
+  selection,
+  selectedKey,
+  onSelect,
+  onPick,
+  dispatchMany,
+}: ViewportProps) {
   const input = useMemo(() => drawingInput(design), [design]);
   function partLabel(key: PartKey) {
     return design.partLabels[key] ?? 'Formatka';
@@ -55,9 +74,18 @@ export function Viewport({ mode, onModeChange, design, catalog }: ViewportProps)
         ))}
       </nav>
       {mode === 'front' && <FrontDrawing input={input} />}
-      {mode === 'interior' && <FrontDrawing input={{ panels: input.panels, nodes: input.nodes, rails: input.rails }} />}
+      {mode === 'interior' && (
+        <InteriorEditor
+          design={design}
+          project={project}
+          catalog={catalog}
+          selection={selection}
+          onSelect={onSelect}
+          dispatchMany={dispatchMany}
+        />
+      )}
       {mode === 'panel' && (
-        <PanelDrawing panels={design.panels} selectedKey={selected} onSelect={setPicked} partLabel={partLabel} />
+        <PanelDrawing panels={design.panels} selectedKey={selectedKey} onSelect={onPick} partLabel={partLabel} />
       )}
       {mode === 'doors' && !design.sliding.length && (
         <p className="m-auto p-6 text-center text-muted-foreground text-sm">Brak drzwi przesuwnych do wyświetlenia.</p>
@@ -67,8 +95,8 @@ export function Viewport({ mode, onModeChange, design, catalog }: ViewportProps)
           key={mode}
           result={design}
           catalog={catalog}
-          selectedKey={selected}
-          onSelect={setPicked}
+          selectedKey={selectedKey}
+          onSelect={onPick}
           partLabel={partLabel}
           initialCamera={mode === 'doors' ? 'front' : 'iso'}
         />

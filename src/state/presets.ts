@@ -9,8 +9,23 @@ function decodePreset(file: unknown): Project {
   return result.project;
 }
 
+const example = decodePreset(r1a);
+const empty: Project = {
+  ...example,
+  id: 'pusta-szafa',
+  name: 'Pusta szafa',
+  units: example.units.map((unit) => ({
+    ...unit,
+    bodies: unit.bodies.map((body) => ({
+      ...body,
+      tiers: body.tiers.map((tier) => ({ ...tier, interior: { id: tier.interior.id, kind: 'cell' } })),
+    })),
+  })),
+};
+
 export const presets = {
-  r1a: decodePreset(r1a),
+  r1a: example,
   r1b: decodePreset(r1b),
+  empty,
 };
 export type PresetKey = keyof typeof presets;
