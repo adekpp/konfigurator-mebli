@@ -30,6 +30,8 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 - [Wyposażenie garderoby GTV](fixtures/gtv-wyposazenie-garderoby.md) obejmuje wysuwaną półkę na buty, spodniarkę
   i dwa warianty pantografu hydraulicznego (#103). Rysunki, wykaz zakupowy i instrukcja uwzględniają wybrany model.
 - Wzorzec [R2](fixtures/R2.md) łączy dwie bryły z nadstawkami i dwiema szufladami. Dla systemu [Laguna RAMA/GAMA](fixtures/laguna-rama-gama.md) można dobrać osobne wypełnienia skrzydeł i pobrać wymiary, obróbkę krawędzi i zabezpieczenie tafli dla szklarza (#95).
+- W M5 wybór złączy korpusu obejmuje konfirmaty i [Minifix 15 z kołkami](fixtures/minifix-15.md).
+  Przy [montażu pionowym](fixtures/montaz-pionowy.md) planer sprawdza miejsce na ruch płyt i dostęp narzędzia (#101, #106).
 - Karty wierceń i szablony 1:1 mają format PDF. Do odbioru #37 pozostaje pomiar kwadratu 50 × 50 mm
   i podziałki 100 mm na wydruku A4. Próba DXF zależy od potrzeb pierwszego wykonawcy CNC (#84).
 - Konfigurator podaje ilości potrzebne do zamówienia. Wycena zamówienia należy do wybranej hurtowni,
