@@ -29,6 +29,7 @@ export default function HingedFrontForm({
   const unit = project.units[location.unitIndex];
   const tier = unit?.bodies[location.bodyIndex]?.tiers[location.tierIndex];
   if (!unit || !tier) return null;
+  if (unit.type === 'builtIn' && !unit.fronts.some((f) => f.kind === 'hinged')) return null;
   const nodes = [tier.interior];
   let node = tier.interior;
   for (const index of location.path) {

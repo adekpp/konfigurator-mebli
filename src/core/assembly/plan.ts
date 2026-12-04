@@ -9,6 +9,7 @@ import { assembleDrawers, installDrawers } from './drawers';
 import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
 import { hangHinged, prepareHingedLeaves } from './hinged';
 import { moduleClearance, planModules } from './modules';
+import { planNicheTrim } from './niche';
 import { planDrilling, planPremount } from './preparation';
 import { UnitSteps } from './steps';
 import type { AssemblyBlocker, AssemblyPlan, AssemblyStep } from './types';
@@ -112,7 +113,12 @@ function planUnit(
     );
   }
   const unsupported = (message: string) => blocker(unit, 'unsupported', [], message);
-  if (unit.fronts.some((front) => front.kind === 'sliding' && front.mount !== 'inCarcass')) {
+  const niche = unit.type === 'builtIn' ? unit.niche : undefined;
+  if (niche && unit.fronts.length && (!niche.floorFixing || (niche.topTrack === 'ceiling' && !niche.ceilingFixing)))
+    return unsupported(
+      'Ustal rodzaj mocowania toru do posadzki i ewentualnie stropu. Wpisz w pomiarach zatwierdzone mocowania do rzeczywistych podłoży. Sprawdź przebieg instalacji.',
+    );
+  if (unit.fronts.some((front) => front.kind === 'sliding' && front.mount !== (niche ? 'niche' : 'inCarcass'))) {
     return unsupported(
       'Instrukcja obejmuje korpus szafy, półki, drążki, szuflady i drzwi przesuwne w korpusie. Wybrane wyposażenie wymaga odrębnego planu.',
     );
@@ -137,6 +143,10 @@ function planUnit(
   const drawers = interiors.flatMap((layout) => layout.drawers);
   const metalSides = drawers.flatMap((d) => (d.metal ? [d.left, d.right] : []));
   const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
+  if (niche && layouts.some((l) => l.tracks.some((t) => !t.screws.length)))
+    return unsupported(
+      'Potwierdź sposób i rozmieszczenie mocowań zakupionych torów we wnęce. W wybranym systemie brakuje zweryfikowanego planu zamocowania do podłoża.',
+    );
   const glazing = layouts.flatMap((layout) =>
     layout.leaves.flatMap((leaf) => leaf.fillings.filter((f) => f.kind !== 'board')),
   );
@@ -198,6 +208,7 @@ function planUnit(
     if (!assembled)
       return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
+  if (niche && !planNicheTrim(plan)) return unsupported('Brakuje podparcia lub mocowania elementów maskujących wnęki.');
   const rails = interiors.flatMap(({ rails }) => rails.map((rail) => rail.key));
   if (!planInterior(plan, rails)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
@@ -205,7 +216,7 @@ function planUnit(
   installDrawers(plan, drawers);
   installAccessories(plan, accessories);
   hangHinged(plan, hinged);
-  planFrontInstallation(plan, fronts);
+  planFrontInstallation(plan, fronts, niche);
   const caps = plan.facts('finish');
   if (caps.length) {
     plan.add('P11', {
@@ -237,7 +248,11 @@ export function buildAssemblyPlan(
   const steps: AssemblyStep[] = [];
   const blockers: AssemblyBlocker[] = [];
   for (const unit of project.units) {
-    const plan = planUnit(unit, project.room?.ceilingH, catalog, result, labels);
+    const ceiling =
+      unit.type === 'builtIn' && unit.niche
+        ? Math.min(...unit.niche.h, project.room?.ceilingH ?? Infinity)
+        : project.room?.ceilingH;
+    const plan = planUnit(unit, ceiling, catalog, result, labels);
     if (Array.isArray(plan)) steps.push(...plan);
     else blockers.push(plan);
   }

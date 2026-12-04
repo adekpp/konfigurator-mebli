@@ -44,6 +44,10 @@ minifix-15-m200 [connectors] Häfele Minifix 15 z kołkami 8 × 35
   Liczbę i rozstaw par, zapas na dnie pilota trzpienia i pasowanie kołków sprawdź na próbce wybranej płyty. Projekt przyjmuje co najmniej dwie pary na styk, po dwie na 600 mm. Zob. #111.
 mocowanie-scienne-2-katowniki [wallFixings] Mocowanie do ściany: 2 kątowniki u góry
   Kołki dobiera się do rodzaju ściany (nie ma ich w zestawie). Model kątownika i wkręty do korpusu do ustalenia.
+mocowanie-toru-posadzka [hardware] Mocowanie toru do posadzki według specyfikacji projektu
+  Jedna pozycja montażowa. Specyfikację łącznika i dopuszczenie wiercenia w posadzce potwierdź na miejscu.
+mocowanie-toru-sufit [hardware] Mocowanie toru do sufitu według specyfikacji projektu
+  Jedna pozycja montażowa. Potwierdź nośne podłoże, instalacje i mocowanie do pracy nad głową.
 sevroll-gemini-18 [slidingSystems] Sevroll Gemini 18 z uchwytem Fiona
   Projekt przyjmuje strefę torów 80 mm, wypełnienie bez obrzeża i rozstaw wkrętów wg Kallisto. Przekroje samych torów Gemini mają 76 i 53 mm. Głębokość montażową i zasady mocowania oraz oklejania należy potwierdzić dla Gemini przed zamówieniem.
 sevroll-gemini-18-oaza [slidingSystems] Sevroll Gemini 18 z uchwytem Oaza

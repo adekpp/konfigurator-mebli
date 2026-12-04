@@ -109,6 +109,7 @@ const PURPOSE_NAMES: Readonly<Record<string, string>> = {
   confirmat: 'Konfirmat',
   shelfPin: 'Podpórka półki',
   moduleConnector: 'Śruba łącząca korpusy',
+  nicheFixing: 'Przelot na wkręt maskownicy lub płyty wsporczej',
 };
 
 function describe(hole: Hole) {

@@ -34,6 +34,10 @@ const ROLE_ORDER: Readonly<Record<Panel['role'], number>> = {
   drawerBack: 9,
   drawerBottom: 10,
   drawerSpacer: 11,
+  nicheFiller: 12,
+  nicheReturn: 13,
+  nicheHeader: 14,
+  nicheFascia: 15,
 };
 
 function serviceKey(hole: Hole): string {
@@ -59,7 +63,8 @@ export function cutDimensions(panel: Panel, catalog: Catalog): { cutL: number; c
   const s1 = thickness('S1');
   const s2 = thickness('S2');
   if (d1 === undefined || d2 === undefined || s1 === undefined || s2 === undefined) return undefined;
-  return { cutL: panel.l - (s1 + s2), cutW: panel.w - (d1 + d2) };
+  const blank = panel.scribeBlank ?? panel;
+  return { cutL: blank.l - (s1 + s2), cutW: blank.w - (d1 + d2) };
 }
 
 function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
@@ -102,16 +107,18 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
     ...(panel.grooves?.some((g) => g.by === 'service') && {
       serviceGrooves: panel.grooves.filter((g) => g.by === 'service'),
     }),
-    notes: panel.grooves?.some((g) => g.by === 'diy')
-      ? panel.grooves
-          .filter((g) => g.by === 'diy')
-          .map((g) => `Do wykonania po odbiorze: ${describeGroove(g, panel.l)}`)
-          .join(' | ')
-      : panel.lengthLimits
-        ? `Gotowe L ${panel.lengthLimits.min.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}–${panel.lengthLimits.max.toLocaleString('pl-PL', { maximumFractionDigits: 3 })} mm przy zmierzonym świetle prowadnic`
-        : panel.fitTolerance === undefined
-          ? ''
-          : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
+    notes: panel.scribeBlank
+      ? `Półfabrykat z naddatkiem do trasowania ${panel.scribeBlank.l} × ${panel.scribeBlank.w} mm. Dopasuj do ściany lub sufitu na miejscu.`
+      : panel.grooves?.some((g) => g.by === 'diy')
+        ? panel.grooves
+            .filter((g) => g.by === 'diy')
+            .map((g) => `Do wykonania po odbiorze: ${describeGroove(g, panel.l)}`)
+            .join(' | ')
+        : panel.lengthLimits
+          ? `Gotowe L ${panel.lengthLimits.min.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}–${panel.lengthLimits.max.toLocaleString('pl-PL', { maximumFractionDigits: 3 })} mm przy zmierzonym świetle prowadnic`
+          : panel.fitTolerance === undefined
+            ? ''
+            : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
   };
 }
 

@@ -40,6 +40,7 @@ interface PurchaseQuantity {
 }
 
 export interface BomHardwareRow extends BomItem, PurchaseQuantity {
+  readonly note?: string;
   readonly unit: HardwareItem['unit'];
   /** Liczba faktycznie rozmieszczonych pozycji. */
   readonly qty: number;
