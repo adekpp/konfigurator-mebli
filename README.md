@@ -1,0 +1,38 @@
+# Konfigurator mebli
+
+Parametryczny konfigurator mebli na wymiar dla majsterkowiczów (rynek polski). Projektujesz szafę, regał
+lub komodę w przeglądarce, a aplikacja przygotowuje wszystko, czego potrzeba do wykonania mebla:
+
+- model 3D z otwieraniem drzwi i przesuwaniem skrzydeł,
+- listę formatek dla hurtowni (wymiar gotowy i do cięcia, obrzeża na każdej krawędzi, kierunek słojów),
+- listę okuć (zawiasy, prowadnice, złącza, drążki, systemy drzwi przesuwnych),
+- karty wierceń i szablony do wydruku w skali 1:1,
+- instrukcję montażu krok po kroku z listą narzędzi.
+
+Wymiary, materiały i okucia opierają się na dokumentacji producentów (Egger, Kronospan, Blum, Hettich, GTV,
+Sevroll, Laguna i in.) — źródła są w `docs/research/`.
+
+## Stan
+
+Projekt w budowie. Pierwszy cel: szafa wolnostojąca z drzwiami przesuwnymi (pełny łańcuch od modelu do instrukcji).
+Bieżący stan i plan: [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md), [`docs/plan-wdrozenia.md`](docs/plan-wdrozenia.md).
+
+## Uruchomienie
+
+Wymagania: Node 26, pnpm 10.
+
+```
+pnpm install
+pnpm dev
+```
+
+## Dokumentacja
+
+- [`docs/plan-wdrozenia.md`](docs/plan-wdrozenia.md) — plan, architektura, kamienie milowe
+- [`docs/adr/`](docs/adr/) — decyzje architektoniczne
+- [`docs/research/`](docs/research/) — research: konfiguratory, materiały, złącza, okucia (z URL-ami źródeł)
+- [`docs/glossary.md`](docs/glossary.md) — słownik pojęć PL ↔ EN
+- [`CLAUDE.md`](CLAUDE.md) — zasady pracy w repozytorium
+
+> Uwaga: wartości katalogu oznaczone jako niezweryfikowane trzeba sprawdzić u producenta przed zamówieniem.
+> Aplikacja pokazuje je wyraźnie w ostrzeżeniach i w paczce eksportu.

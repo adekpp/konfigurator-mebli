@@ -1,0 +1,29 @@
+# Zależności i wyniki budowania
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+
+# Testy
+coverage/
+playwright-report/
+blob-report/
+test-results/
+e2e/__screenshots__/**/*-actual.png
+e2e/__screenshots__/**/*-diff.png
+
+# Środowisko i lokalne ustawienia
+.env
+.env.*
+!.env.example
+*.local
+.claude/settings.local.json
+
+# System i edytory
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

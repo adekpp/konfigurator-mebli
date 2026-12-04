@@ -1,0 +1,18 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.pdf binary
+*.xlsx binary
+*.xls binary
+*.zip binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.glb binary
+
+# Wzorcowe pliki CSV dla hurtowni mają mieć CRLF — porównujemy je bajt po bajcie
+fixtures/golden/**/*.csv -text

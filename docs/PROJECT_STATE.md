@@ -1,0 +1,38 @@
+# Stan projektu
+
+Ten plik jest punktem wejścia do śledzenia prac. Bieżący stan zadań żyje w GitHubie — tutaj są tylko stałe
+informacje i odnośniki.
+
+## Cel
+
+Konfigurator mebli dla majsterkowiczów (rynek PL): z konfiguracji szafy, regału lub komody powstaje model 3D,
+lista formatek dla hurtowni, lista okuć, karty wierceń, szablony 1:1 i instrukcja montażu — w oparciu o realne
+wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z drzwiami przesuwnymi (R1a/R1b).
+
+## Śledzenie
+
+- Repozytorium: https://github.com/adekpp/konfigurator-mebli (prywatne)
+- GitHub Project: _uzupełniane przy bootstrapie_
+- Kamienie milowe: M0–M9 (opis rezultatu w każdym milestonie; szczegóły w `docs/plan-wdrozenia.md`)
+- Aktywny milestone: **M0 Fundament**
+
+## Konwencje
+
+| Pole | Wartości | Gdzie |
+|---|---|---|
+| Status | Backlog → Ready → In Progress → Review → Done | pole „Status” w Projekcie (źródło prawdy) |
+| Priorytet | P0 (blokuje) · P1 (ważne teraz) · P2 (normalne) · P3 (kiedyś) | pole „Priority” w Projekcie |
+| Typ | `type:epic`, `type:feature`, `type:bug`, `type:chore`, `type:spike` | etykiety |
+| Obszar | `area:core`, `area:catalog`, `area:ui`, `area:3d`, `area:drawings`, `area:export`, `area:assembly`, `area:infra`, `area:docs` | etykiety |
+| Blokady | `blocked` + opis w issue (co jest potrzebne, kto odblokuje, jak wznowić) | etykieta + treść issue |
+| Weryfikacja danych | `needs-verification` — wartość katalogu bez potwierdzenia producenta | etykieta |
+
+- Hierarchia: milestone → epik (issue `type:epic`) → zadania (natywne sub-issues) → PR.
+- Gałęzie: `issue/<nr>-<krótki-opis>`; PR z `Closes #<nr>`; squash merge przez agenta po zielonym CI.
+
+## Gdzie szukać bieżącej pracy
+
+- Otwarte zadania aktywnego milestone'u i ich status w Projekcie.
+- Przekazania pracy: komentarze „Agent handoff” w issue lub PR (najnowszy obowiązuje, jeśli nowsze commity/komentarze
+  go nie podważają).
+- Decyzje długoterminowe: `docs/adr/`. Research i źródła: `docs/research/`.
