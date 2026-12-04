@@ -1,0 +1,59 @@
+[
+  {
+    "id": "plyta-wiorowa-18-biala",
+    "name": "Płyta wiórowa laminowana 18 mm, biała (uni)",
+    "maker": "dowolny producent (płyta P2 wg EN 312)",
+    "verified": true,
+    "kind": "chipboard",
+    "decor": "biały (uni)",
+    "tNom": 18,
+    "tAct": 18,
+    "sheet": { "l": 2800, "w": 2070 },
+    "grain": false,
+    "kgM2": 11.7,
+    "E": 1600,
+    "remarks": "Grubość rzeczywista mieści się w tolerancji ±0,3 mm i zależy od dekoru (dekory strukturalne ok. +0,6 mm) — zmierz płytę wybranego dekoru i popraw tAct.",
+    "sources": [
+      {
+        "url": "https://www.swisskrono.com/pl-en/products/interiors/particle-boards/technical-data/",
+        "note": "Swiss Krono, dane techniczne płyt wiórowych: format 2800×2070, gęstość 650 kg/m³ dla 18–19 mm, E = 1600 N/mm² (research 02, [SKP2]); masa 0,018 m × 650 kg/m³ = 11,7 kg/m²"
+      },
+      {
+        "url": "https://www.pfleiderer.com/file_pim/Dokumente/dane-techniczne-decoboard-p2-im0039484.pdf",
+        "note": "Pfleiderer DecoBoard P2: E = 1600 N/mm² dla 13–20 mm, tolerancja grubości ±0,3 mm (research 02, [PFL])"
+      },
+      {
+        "url": "https://downloads.egger.com/static/uk/TD_EGGER_Eurodekor_update_en.pdf",
+        "note": "Egger Eurodekor: tolerancja grubości ±0,3 mm do 20 mm, klasy powierzchni 1–2 (research 02, [EGG])"
+      },
+      {
+        "url": "https://centrumdrewnaioklein.pl/blog/wymiary-plyty-meblowej-standardowe-formaty-grubosci-i-waga/",
+        "note": "Masa płyty 18 mm: 11,7 kg/m² (67,8 kg na arkusz) (research 02, [CDO])"
+      }
+    ]
+  },
+  {
+    "id": "hdf-3-bialy",
+    "name": "Płyta HDF 3 mm, lakierowana na biało (plecy)",
+    "maker": "Kronospan",
+    "verified": false,
+    "kind": "hdf",
+    "decor": "biały lakierowany",
+    "tNom": 3,
+    "tAct": 3,
+    "sheet": { "l": 2800, "w": 2070 },
+    "grain": false,
+    "kgM2": 2.7,
+    "remarks": "Masa powierzchniowa wyliczona z gęstości > 900 kg/m³ podanej w poradniku, nie w karcie producenta.",
+    "sources": [
+      {
+        "url": "https://www.hornbach.ro/conf/placa-hdf-kronospan-2800x2070x3-mm-alb/7615423/",
+        "note": "HDF Kronospan 2800×2070×3 mm, biała (research 02, [HDF1])"
+      },
+      {
+        "url": "https://kb.pl/materialy-budowlane/plyty-budowlane/przeglad-plyt-pilsniowych-rodzaje-ceny-opinie-zastosowanie/",
+        "note": "Gęstość HDF > 900 kg/m³ (poradnik, research 02, [KB2]) → ok. 2,7 kg/m² przy 3 mm"
+      }
+    ]
+  }
+]

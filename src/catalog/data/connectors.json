@@ -1,0 +1,35 @@
+[
+  {
+    "id": "konfirmat-7x50",
+    "name": "Złącze konfirmat 7×50",
+    "maker": "dowolny producent (wkręt Häfele 264.41.80 lub odpowiednik)",
+    "verified": false,
+    "remarks": "Rozstaw (pierwszy łącznik 37 mm od końca, kolejne co ≤ 224 mm) i głębokość otworu w czole 35 mm wynikają z wyliczenia i liczb łączników z poradników, nie z karty producenta.",
+    "kind": "confirmat",
+    "screwItemId": "wkret-konfirmat-7x50",
+    "capItemId": "zaslepka-konfirmatu-biala",
+    "endOffset": 37,
+    "maxPitch": 224,
+    "minPerJoint": 2,
+    "faceHole": { "dia": 7, "countersinkDia": 10 },
+    "edgeHole": { "dia": 5, "depth": 35 },
+    "sources": [
+      {
+        "url": "https://shop.hettich.com/de_NL/Further-products/Assembly-machinery/Drills-and-bits-for-hand-and-pillar-drills/Wood-drill-bit-with-cylindrical-shaft/Stepped-drill%2C-5-mm/p/19446",
+        "note": "Hettich: wiertło stopniowe Ø5/7 do konfirmatów (research 02, [HETS])"
+      },
+      {
+        "url": "https://wurthlac.com/product/170538/5mm-x-7mm-x-10mm-High-Speed-Steel-Confirmat-Step-Drill-Bit",
+        "note": "Würth: wiertło stopniowe 5×7×10 do konfirmatów (research 02, [WUR])"
+      },
+      {
+        "url": "https://woodweb.com/knowledge_base/How_many_confirmats.html",
+        "note": "Co najmniej 37 mm od końców; typowo 2–3 łączniki na styk 300 mm, 3 na 380–510 mm, 4 na 600 mm (research 02, [WW2] [WW3]) — zgodne z pierwszym łącznikiem 37 mm od końca i odstępem ≤ 224 mm"
+      },
+      {
+        "url": "https://woodweb.com/knowledge_base/Confirmat_screw_spacing.html",
+        "note": "Jedno ze źródeł podaje odstęp „nie więcej niż 128 mm” — sprzeczne z liczbami powyżej (research 02, [WW2] [WW3])"
+      }
+    ]
+  }
+]

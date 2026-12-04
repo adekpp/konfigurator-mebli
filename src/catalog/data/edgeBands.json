@@ -1,0 +1,50 @@
+[
+  {
+    "id": "abs-22x0.8-bialy",
+    "name": "Obrzeże ABS 22×0,8 mm, białe",
+    "maker": "dowolny producent",
+    "verified": true,
+    "material": "abs",
+    "decor": "biały (uni)",
+    "w": 22,
+    "t": 0.8,
+    "sources": [
+      {
+        "url": "https://interior.rehau.com/downloads/1751942/prospekt-obrzeza-raukantex.pdf",
+        "note": "Szerokości obrzeży do płyt 16–19 mm: 22×0,4 / 22×0,8 / 22×2 (research 02, [REH] [HRX] [CAS2])"
+      },
+      {
+        "url": "https://www.hranipex.com/en/product/hd-275014-abs-edge-birch-ojcow-pore-1033",
+        "note": "Hranipex: obrzeże ABS 22 mm (research 02, [HRX])"
+      },
+      {
+        "url": "https://web.ostermann.eu/mamdata/PDF_Daten/Technische_Merkblaetter/Kanten/ABS-Kanten/ABS_Kanten_TM-PL_08_2021_ipdf_dase.pdf",
+        "note": "Ostermann, karta techniczna obrzeży ABS: szerokość ±0,5 mm, grubość ±0,15 mm dla obrzeży do 1 mm (research 02, [OST2])"
+      }
+    ]
+  },
+  {
+    "id": "abs-22x2-bialy",
+    "name": "Obrzeże ABS 22×2 mm, białe",
+    "maker": "dowolny producent",
+    "verified": true,
+    "material": "abs",
+    "decor": "biały (uni)",
+    "w": 22,
+    "t": 2,
+    "sources": [
+      {
+        "url": "https://interior.rehau.com/downloads/1751942/prospekt-obrzeza-raukantex.pdf",
+        "note": "Szerokości obrzeży do płyt 16–19 mm: 22×0,4 / 22×0,8 / 22×2 (research 02, [REH] [HRX] [CAS2])"
+      },
+      {
+        "url": "https://www.castorama.pl/obrzeze-blatowe-fola-pcv-22-x-2-mm-bialy/3663602218234_CAPL.prd",
+        "note": "Obrzeże 22×2 mm, białe, w sprzedaży detalicznej (PCV; research 02, [CAS2])"
+      },
+      {
+        "url": "https://web.ostermann.eu/mamdata/PDF_Daten/Technische_Merkblaetter/Kanten/ABS-Kanten/ABS_Kanten_TM-PL_08_2021_ipdf_dase.pdf",
+        "note": "Ostermann, karta techniczna obrzeży ABS: grubość +0,10/−0,20 mm dla obrzeży 1,1–2 mm (research 02, [OST2])"
+      }
+    ]
+  }
+]

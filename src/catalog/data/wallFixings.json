@@ -1,0 +1,22 @@
+[
+  {
+    "id": "mocowanie-scienne-2-katowniki",
+    "name": "Mocowanie do ściany: 2 kątowniki u góry",
+    "maker": "dowolny producent",
+    "verified": false,
+    "remarks": "Kołki dobiera się do rodzaju ściany (nie ma ich w zestawie). Model kątownika i wkręty do korpusu do ustalenia.",
+    "bracketItemId": "katownik-meblowy",
+    "perUnit": 2,
+    "plugsIncluded": false,
+    "sources": [
+      {
+        "url": "https://www.ikea.com/ie/en/files/pdf/ce/60/ce603a6a/pax-wardrobe-ceiling-height-clearance-a5.pdf",
+        "note": "IKEA PAX: szafę trzeba przymocować do ściany, mocowania sprzedawane osobno (research 02, [IKEA1] [IKEA3])"
+      },
+      {
+        "url": "https://cenauslug.pl/poradniki/najczestsze-bledy-przy-samodzielnym-montazu-mebli-modulowych-i-jak-ich-uniknac",
+        "note": "Wysokie meble „MUSZĄ być przymocowane” do ściany; 2 kątowniki u góry i kołki dobrane do ściany (research 02, [CEN3] [IKEA1], tabela decyzji)"
+      }
+    ]
+  }
+]
