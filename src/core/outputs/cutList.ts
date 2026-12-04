@@ -31,6 +31,7 @@ const ROLE_ORDER: Readonly<Record<Panel['role'], number>> = {
   drawerLeft: 8,
   drawerRight: 8,
   drawerFront: 9,
+  drawerFacade: 9,
   drawerBack: 9,
   drawerBottom: 10,
   drawerSpacer: 11,

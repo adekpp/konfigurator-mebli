@@ -24,22 +24,27 @@ export default function DrawerForm({ cellId, insert, drawers, diagnostics, catal
   if (!insert) {
     if (!standard) return null;
     return (
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() =>
-          set({
-            kind: 'drawers',
-            placement: 'internal',
-            systemId: standard.id,
-            nl: 'auto',
-            spacer: 'auto',
-            items: [{ height: initialHeight }],
-          })
-        }
-      >
-        Dodaj szuflady wewnętrzne
-      </Button>
+      <div className="grid gap-2">
+        {(['internal', 'external'] as const).map((placement) => (
+          <Button
+            key={placement}
+            type="button"
+            variant="outline"
+            onClick={() =>
+              set({
+                kind: 'drawers',
+                placement,
+                systemId: standard.id,
+                nl: 'auto',
+                spacer: 'auto',
+                items: [{ height: placement === 'external' ? { flex: 1 } : initialHeight }],
+              })
+            }
+          >
+            {placement === 'internal' ? 'Dodaj szuflady wewnętrzne' : 'Dodaj szufladę z frontem zewnętrznym'}
+          </Button>
+        ))}
+      </div>
     );
   }
   const { id: _id, items, ...rest } = insert;
@@ -53,7 +58,20 @@ export default function DrawerForm({ cellId, insert, drawers, diagnostics, catal
 
   return (
     <fieldset className="grid gap-3 border-t pt-3">
-      <legend className="font-semibold text-sm">Szuflady wewnętrzne</legend>
+      <legend className="font-semibold text-sm">
+        {insert.placement === 'external' ? 'Szuflady z frontem zewnętrznym' : 'Szuflady wewnętrzne'}
+      </legend>
+      <label className="grid gap-1 text-sm">
+        Położenie frontu szuflady
+        <select
+          className={fieldClass}
+          value={insert.placement}
+          onChange={(e) => update({ placement: e.currentTarget.value === 'external' ? 'external' : 'internal' })}
+        >
+          <option value="internal">Wewnątrz komory</option>
+          <option value="external">Na zewnątrz korpusu</option>
+        </select>
+      </label>
       <label className="grid gap-1 text-sm">
         System szuflad
         <select
@@ -75,17 +93,14 @@ export default function DrawerForm({ cellId, insert, drawers, diagnostics, catal
       </label>
       {system?.metal && (
         <p className="text-muted-foreground text-xs">
-          Stalowe boki {system.metal.heightClass}, aluminiowy front wewnętrzny i uchwyt. Dno oraz tył z płyty 16 mm.
-          Minimalna wysokość miejsca {formatMm(system.metal.minSlot)}.
+          Stalowe boki {system.metal.heightClass},{' '}
+          {insert.placement === 'internal' ? 'aluminiowy front wewnętrzny i uchwyt' : 'front meblowy z uchwytem'}. Dno
+          oraz tył z płyty 16 mm. Minimalna wysokość miejsca {formatMm(system.metal.minSlot)}.
         </p>
       )}
-      {standard && (!system || insert.placement !== 'internal') && (
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => update({ systemId: standard.id, placement: 'internal' })}
-        >
-          Zastosuj {standard.name} wewnątrz komory
+      {standard && !system && (
+        <Button type="button" variant="outline" onClick={() => update({ systemId: standard.id, nl: 'auto' })}>
+          Zastosuj {standard.name}
         </Button>
       )}
       <label className="grid gap-1 text-sm">
@@ -109,15 +124,17 @@ export default function DrawerForm({ cellId, insert, drawers, diagnostics, catal
           ))}
         </select>
       </label>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={insert.spacer === 'auto'}
-          onChange={(event) => update({ spacer: event.currentTarget.checked ? 'auto' : 0 })}
-        />
-        Dobierz dystanse do otwarcia drzwi
-      </label>
-      {insert.spacer !== 'auto' && (
+      {insert.placement === 'internal' && (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={insert.spacer === 'auto'}
+            onChange={(event) => update({ spacer: event.currentTarget.checked ? 'auto' : 0 })}
+          />
+          Dobierz dystanse do otwarcia drzwi
+        </label>
+      )}
+      {insert.placement === 'internal' && insert.spacer !== 'auto' && (
         <NumberField
           label="Dystans z każdej strony"
           value={insert.spacer}
@@ -175,10 +192,14 @@ export default function DrawerForm({ cellId, insert, drawers, diagnostics, catal
           </dd>
           <dt>{first.metal ? 'Światło montażowe LW' : 'Szerokość skrzynki'}</dt>
           <dd>{formatMm(first.boxWidth)}</dd>
-          <dt>Dystans lewy / prawy</dt>
-          <dd>
-            {formatMm(first.leftSpacer)} / {formatMm(first.rightSpacer)}
-          </dd>
+          {insert.placement === 'internal' && (
+            <>
+              <dt>Dystans lewy / prawy</dt>
+              <dd>
+                {formatMm(first.leftSpacer)} / {formatMm(first.rightSpacer)}
+              </dd>
+            </>
+          )}
         </dl>
       )}
       {diagnostics.map((issue) => (

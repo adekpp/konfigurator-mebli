@@ -8,6 +8,7 @@ import { EPS } from '@/core/numeric/tolerance';
 import { type PlacedPanel, placed } from '../joints/contact';
 import { MODULE_HEAD_CLEARANCE } from '../joints/moduleContacts';
 import { buildDrawerBox } from '../parts/drawerBox';
+import { buildDrawerFacade } from '../parts/drawerFacade';
 import { buildMetalDrawer } from '../parts/metalDrawer';
 import type {
   Diagnostic,
@@ -85,16 +86,18 @@ export function buildDrawerInserts(input: DrawersInput) {
     };
     let nodeId: string | undefined = cell.id;
     while (nodeId && !hingedAreas.has(nodeId)) nodeId = parentById.get(nodeId);
+    const external = insert.placement === 'external';
     const doorLeaves = input.hinged?.filter((leaf) => leaf.front.covers === nodeId) ?? [];
-    if (unknownSliding || (nodeId && !doorLeaves.length)) {
+    if (unknownSliding || (nodeId && (!doorLeaves.length || external)) || (external && input.front)) {
       report('unsupportedFront');
       continue;
     }
     const system = catalog.drawerSystem(insert.systemId);
-    if (!system || insert.placement !== 'internal') {
+    if (!system) {
       report('unknownSystem');
       continue;
     }
+    const metalMin = system.metal ? (external ? system.metal.externalMinSlot : system.metal.minSlot) : 0;
     const wood = catalog.board(system.metal?.boardId ?? unit.materials.drawerBox ?? unit.materials.carcass);
     const hdf = system.metal ? wood : catalog.board(unit.materials.back);
     const spacerBoard = catalog.board(unit.materials.carcass);
@@ -166,12 +169,17 @@ export function buildDrawerInserts(input: DrawersInput) {
     const flexHeights = weights.length ? largestRemainder(remaining, weights, precision) : [];
     let flexIndex = 0;
     let y = min.y;
+    const facadeBoard = catalog.board(unit.materials.fronts ?? unit.materials.carcass);
+    const boundaries = input.panels.filter((p) => ['bottom', 'top', 'fixedShelf', 'adjShelf'].includes(p.role));
     const boxes: (NonNullable<ReturnType<typeof buildDrawerBox>> | ReturnType<typeof buildMetalDrawer>)[] = [];
     for (const item of insert.items) {
       const slot = 'mm' in item.height ? item.height.mm : (flexHeights[flexIndex++] ?? 0);
       const onStackedFloor = input.stackedFloorY !== undefined && Math.abs(y - input.stackedFloorY) <= EPS;
-      const bottomGap = (system.metal ? 0 : 3) + (onStackedFloor ? MODULE_HEAD_CLEARANCE : 0);
+      const bottomGap =
+        (system.metal ? (external ? (unit.construction.frontGaps?.between ?? 2) / 2 : 0) : 3) +
+        (onStackedFloor ? MODULE_HEAD_CLEARANCE : 0);
       const supply = catalog.deriveDrawerSystem(insert.systemId, {
+        placement: insert.placement,
         openingWidth: max.x - min.x - (layers[0] + layers[1]) * t,
         usableDepth: frontZ - min.z,
         height: slot - bottomGap,
@@ -185,14 +193,14 @@ export function buildDrawerInserts(input: DrawersInput) {
           system.metal && ['depth', 'precision', 'length', 'height'].includes(supply.reason)
             ? `metal${supply.reason[0]?.toUpperCase()}${supply.reason.slice(1)}`
             : supply.reason,
-          { index: boxes.length + 1, ...(system.metal && { minimum: system.metal.minSlot }) },
+          { index: boxes.length + 1, ...(system.metal && { minimum: metalMin }) },
         );
         break;
       }
       const z = frontZ - supply.nl;
       const bottom = y + bottomGap;
       const wall = bottom + (system.metal ? 0 : hdf.tAct);
-      const wallTop = wall + (system.metal ? system.metal.minSlot : supply.sideHeight);
+      const wallTop = wall + (system.metal ? metalMin : supply.sideHeight);
       const lhs = sideSupport(hosts, min.x, true, wall, wallTop, z, frontZ);
       const rhs = sideSupport(hosts, max.x, false, wall, wallTop, z, frontZ);
       if (!lhs || !rhs) {
@@ -213,7 +221,7 @@ export function buildDrawerInserts(input: DrawersInput) {
       };
       const built = system.metal
         ? runnerScrew?.kind === 'fastener' &&
-          buildMetalDrawer({ ...common, system: system.metal, sideHeight: system.profileHeight, runnerScrew })
+          buildMetalDrawer({ ...common, external, system: system.metal, sideHeight: system.profileHeight, runnerScrew })
         : connector?.kind === 'confirmat' &&
           buildDrawerBox({
             ...common,
@@ -224,6 +232,32 @@ export function buildDrawerInserts(input: DrawersInput) {
       if (!built) {
         report('joint', { index: boxes.length + 1 });
         break;
+      }
+      if (external) {
+        const facing =
+          facadeBoard &&
+          buildDrawerFacade({
+            drawer: built.drawer,
+            boxPanels: built.panels,
+            hosts: [lhs, rhs],
+            boundaries,
+            bounds,
+            y,
+            slot,
+            precision,
+            board: facadeBoard,
+            catalog,
+            gaps: unit.construction.frontGaps ?? { outer: 2, between: 2 },
+          });
+        if (!facing) {
+          report('facadeFit', { index: boxes.length + 1 });
+          break;
+        }
+        built.drawer = { ...built.drawer, facade: facing.facade };
+        for (const [i, p] of built.panels.entries())
+          if (p.key === facing.frontKey) built.panels[i] = { ...p, machining: [...p.machining, ...facing.jointHoles] };
+        built.panels.push(facing.panel);
+        built.hardware.push(...facing.hardware);
       }
       boxes.push(built);
       y += slot;

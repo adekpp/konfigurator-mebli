@@ -11,6 +11,7 @@ import connectors from './data/connectors.json';
 import cuttingServices from './data/cuttingServices.json';
 import drawerSystems from './data/drawerSystems.json';
 import edgeBands from './data/edgeBands.json';
+import { furnitureHardware } from './data/furnitureHardware';
 import glass from './data/glass.json';
 import hardware from './data/hardware.json';
 import rails from './data/rails.json';
@@ -25,7 +26,7 @@ import { deriveLagunaRamaGama } from './sliding/lagunaRamaGama';
 import { deriveSevrollGemini18 } from './sliding/sevrollGemini18';
 
 /** Wersja katalogu; zmiana wartości lub pozycji podnosi wersję (projekt zapisuje ją jako `catalogVersion`). */
-export const CATALOG_VERSION = '2026.12.15';
+export const CATALOG_VERSION = '2026.12.16';
 
 /** Preset profilu hurtowni dla nowych projektów. */
 export const DEFAULT_CUTTING_SERVICE_ID = 'hurtownia-ogolna';
@@ -42,7 +43,7 @@ export const CATALOG_DATA: unknown = {
   boards,
   glass,
   edgeBands,
-  hardware: [...hardware, ...blumDrawerHardware, ...accessories, ...hingeHardware],
+  hardware: [...hardware, ...blumDrawerHardware, ...accessories, ...hingeHardware, ...furnitureHardware],
   hingeSystems,
   connectors,
   shelfPins,

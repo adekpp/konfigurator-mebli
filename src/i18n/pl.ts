@@ -287,8 +287,20 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Półka o rozpiętości ${mm('span')} może się uginać. Zalecana rozpiętość dla tej płyty to najwyżej ${mm('limit')}. Użyj grubszej płyty lub dodaj przegrodę.`;
     case 'rail.clearance':
       return `Pod drążkiem jest ${mm('height')} wolnej wysokości. Na krótkie ubrania potrzeba co najmniej ${mm('minimum')}.`;
+    case 'leg.system':
+      return 'Wybierz katalogowy model nóżek w ustawieniach podstawy.';
+    case 'leg.height':
+      return `Ustaw wysokość nóżek od ${mm('min')} do ${mm('max')}.`;
+    case 'leg.space':
+      return 'Brakuje miejsca na płytki mocujące nóżki lub na ich wkręty. Sprawdź wymiary i grubość wieńca dolnego oraz położenie rowka pleców.';
+    case 'leg.load':
+      return `Sprawdź dopuszczalne obciążenie nóżek ${text('name')} dla masy mebla z zawartością.`;
+    case 'drawer.facadeCollision':
+      return 'Sąsiednie fronty szuflad stykają się lub zachodzą na siebie podczas wysuwu. Zwiększ szczelinę pomiędzy frontami lub przy krawędzi modułu.';
+    case 'drawer.facadeFit':
+      return 'Sprawdź wymiary frontu, szczeliny, grubość płyty i mocowanie uchwytu.';
     case 'drawer.unknownSystem':
-      return 'Wybierz szufladę wewnętrzną na obsługiwanej parze prowadnic.';
+      return 'Wybierz obsługiwany system szuflad i długość prowadnic.';
     case 'accessory.sku':
       return `Nie znaleziono pasującego wariantu wyposażenia (${params.id}). Wybierz pozycję z listy.`;
     case 'accessory.width':

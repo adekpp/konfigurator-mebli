@@ -27,7 +27,9 @@ export function FrontDrawing({
   const markup = useMemo(() => {
     const selected =
       showDoors && selectedKey
-        ? input.doors?.flatMap((d) => d.fillings ?? []).find((f) => f.key === selectedKey)
+        ? [...(input.facades ?? []), ...(input.doors?.flatMap((d) => d.fillings ?? []) ?? [])].find(
+            (f) => f.key === selectedKey,
+          )
         : undefined;
     const drawing = buildFrontView(
       input,
@@ -35,7 +37,11 @@ export function FrontDrawing({
       selected ? [...(highlightedAreas ?? []), selected.bounds] : highlightedAreas,
     );
     return drawing
-      ? toSvgString(drawing, undefined, Boolean(showDoors && onPick && input.doors?.some((d) => d.fillings?.length)))
+      ? toSvgString(
+          drawing,
+          undefined,
+          Boolean(showDoors && onPick && (input.facades?.length || input.doors?.some((d) => d.fillings?.length))),
+        )
       : null;
   }, [input, showDoors, highlightedAreas, onPick, selectedKey]);
   useLayoutEffect(() => {
@@ -62,7 +68,7 @@ export function FrontDrawing({
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={pl.drawing.scrollRegion}>
       <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-4">
         <p className="text-muted-foreground text-xs">{pl.drawing.dimensionsMm}</p>
-        {Boolean(input.doors?.length) && (
+        {Boolean(input.doors?.length || input.facades?.length) && (
           <Button
             type="button"
             size="sm"
@@ -70,7 +76,7 @@ export function FrontDrawing({
             aria-pressed={showDoors}
             onClick={() => setShowDoors((value) => !value)}
           >
-            {pl.drawing.showDoors}
+            {input.facades?.length ? 'Pokaż fronty' : pl.drawing.showDoors}
           </Button>
         )}
       </div>

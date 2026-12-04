@@ -25,6 +25,30 @@ function variant(changes: Partial<HingedFront>, cups = false, b?: number) {
   );
 }
 describe('R3 – skrzydła, okucia i obróbka', () => {
+  it.each([
+    [750, 2],
+    [751, 3],
+    [1500, 3],
+    [1501, 4],
+    [2100, 4],
+    [2101, 5],
+    [2500, 5],
+    [2501, 0],
+  ])('wysokość frontu %i i liczba zawiasów zgodna z wykresem producenta', (height, count) => {
+    for (const hingeSystemId of ['blum-clip-top-110', 'gtv-echc-prestige']) {
+      const p = reference();
+      const unit = p.units[0];
+      const tier = unit?.bodies[0]?.tiers[0];
+      const front = unit?.fronts[0];
+      if (!unit || !tier || front?.kind !== 'hinged') throw Error('Brak korpusu wzorca R3');
+      unit.dims = { w: 403, h: height + 103, d: 600 };
+      tier.interior = { kind: 'cell', id: front.covers };
+      unit.fronts = [{ ...front, leaves: 1, hingeSystemId }];
+      const r = build(p, catalog);
+      expect(r.interiors[0]?.hinged?.[0]?.hinges.length ?? 0).toBe(count);
+      expect(r.diagnostics.some((d) => d.key === 'hinge.size')).toBe(count === 0);
+    }
+  });
   it('assumption: szczeliny projektu wynoszą 1,5 mm przy zewnętrznych bokach oraz 3 mm między skrzydłami', () => {
     const [left, right] = variant({}).interiors[0]?.hinged ?? [];
     expect(left?.bounds.min.x).toBe(1.5);

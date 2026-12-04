@@ -1,6 +1,7 @@
 import type { Rule, RuleInput } from './rule';
 import { backSplit } from './rules/backSplit';
 import { catalogUnverified } from './rules/catalogUnverified';
+import { drawerFacadeClearance } from './rules/drawerFacadeClearance';
 import { drawerMounting } from './rules/drawerMounting';
 import { drawerWeight } from './rules/drawerWeight';
 import { hangingDepth } from './rules/hangingDepth';
@@ -21,6 +22,7 @@ const RULES: readonly Rule[] = [
   leafLimits,
   drawerWeight,
   drawerMounting,
+  drawerFacadeClearance,
   partitionUnderOverlap,
   partProduction,
   wallFixing,

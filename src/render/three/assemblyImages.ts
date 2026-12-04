@@ -134,6 +134,20 @@ async function stepFrame(
         }));
       hint = 'Strefy prowadników · rys. 6 i 8';
     }
+  } else if (step.titleKey === 'assembly.furnitureLegs') {
+    const workpiece = new Set(step.parts.map((p) => p.key));
+    boxes = boxes.filter((b) => workpiece.has(b.partKey));
+    axes = { direction: new Vector3(0.3, -1, 0.42).normalize(), up: new Vector3(0, 0, 1) };
+    for (const key of fresh) offsets.set(key, { x: 0, y: -35, z: 0 });
+    marks = contact.filter((f) => f.itemId === 'klimas-kmh-4x16').map((f) => f.position);
+    caption = 'Dolny wieniec spodem do góry';
+    hint = 'Nóżki odsunięto, aby pokazać punkty wkrętów';
+  } else if (step.titleKey === 'assembly.drawerFacade' && sample) {
+    boxes = boxes.filter((b) => b.partKey === sample.key);
+    axes = { direction: new Vector3(0, 0.12, -1).normalize(), up: new Vector3(0, 1, 0) };
+    marks = sample.machining.map((h) => toWorld(sample.placement, h));
+    caption = `${design.partLabels[sample.key]} · wewnętrzne lico frontu`;
+    hint = 'Współrzędne i głębokości na karcie wierceń';
   } else if (step.titleKey === 'assembly.drawerRunners') {
     // Otwory pilotujące wyznacza kupione okucie. Pozycja zestawu w BOM nie jest punktem wiercenia.
     const involved = new Set(step.parts.map((p) => p.key));

@@ -23,7 +23,8 @@ export function buildOutputs(project: Project, catalog: Catalog, parts: OutputPa
   const metalSides =
     parts.interiors?.flatMap((l) => l.drawers.flatMap((d) => (d.metal ? [d.left, d.right] : []))) ?? [];
   const accessories = parts.interiors?.flatMap((layout) => layout.accessories?.map((a) => a.key) ?? []) ?? [];
-  const identities = identifyParts(project, panels, linear, parts.sliding, [...metalSides, ...accessories]);
+  const legs = parts.interiors?.flatMap((l) => l.legs?.map((leg) => leg.key) ?? []) ?? [];
+  const identities = identifyParts(project, panels, linear, parts.sliding, [...metalSides, ...accessories, ...legs]);
   const partLabels = Object.fromEntries([...identities].map(([key, { label }]) => [key, label]));
   return {
     partLabels,
