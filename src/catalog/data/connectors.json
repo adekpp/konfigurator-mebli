@@ -31,5 +31,38 @@
         "note": "Jedno ze źródeł podaje odstęp „nie więcej niż 128 mm” — sprzeczne z liczbami powyżej (research 02, [WW2] [WW3])"
       }
     ]
+  },
+  {
+    "id": "minifix-15-m200",
+    "name": "Häfele Minifix 15 z kołkami 8 × 35",
+    "maker": "Häfele / Marcopol",
+    "verified": false,
+    "remarks": "Liczbę i rozstaw par, zapas na dnie pilota trzpienia i pasowanie kołków sprawdź na próbce wybranej płyty. Projekt przyjmuje co najmniej dwie pary na styk, po dwie na 600 mm. Zob. #111.",
+    "sources": [
+      {
+        "url": "https://files.hafele.co.uk/CatalogFiles/www/23T7-13.pdf",
+        "note": "Häfele, TCH 2023, s. 7.13. Obudowy Minifix 15 bez kołnierza, tabela jasnego odlewu, po 100 sztuk."
+      },
+      {
+        "url": "https://files.hafele.co.uk/CatalogFiles/www/23T7-17.pdf",
+        "note": "Häfele, TCH 2023, s. 7.17. Trzpień M200 B34, gwint 11 mm w otworze Ø5, otwór w czole Ø8."
+      },
+      {
+        "url": "https://marcopol.pl/wp-content/uploads/2021/03/Katalog_produktow-oferta_Simple_dla_branzy_meblarskiej_2019-1.pdf#page=40",
+        "note": "Marcopol, katalog Simple 2019, kołki drewniane bukowe Q6324. Wymiary 8 × 35 mm, opakowanie producenta 1000 szt."
+      },
+      {
+        "url": "https://woodweb.com/knowledge_base/Dowel_drilling_and_use_guidelines.html",
+        "note": "Wskazówki warsztatowe. Głębokości dla kołków i liczba łączników stanowią założenia projektowe oznaczone w #111."
+      }
+    ],
+    "kind": "cam",
+    "housingItemIds": ["hafele-minifix15-15", "hafele-minifix15-16", "hafele-minifix15-18", "hafele-minifix15-19"],
+    "boltItemId": "hafele-m200-b34",
+    "dowelItemId": "marcopol-kolek-8x35",
+    "boltPilotDepth": 12,
+    "dowelFaceDepth": 12.5,
+    "dowelEdgeDepth": 24,
+    "pairSpan": 300
   }
 ]

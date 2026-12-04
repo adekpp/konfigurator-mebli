@@ -20,7 +20,7 @@ export function moduleClearance(
     const code = moduleCode(unit, module.bodyIndex, module.tierIndex);
     const { x: w, z: d } = boxSize(module.bounds);
     const turn = Math.ceil(Math.hypot(w, d));
-    if (ceiling !== undefined && turn > ceiling) {
+    if (unit.construction.connector?.systemId !== 'minifix-15-m200' && ceiling !== undefined && turn > ceiling) {
       return {
         unitId: unit.id,
         reason: 'standUp',

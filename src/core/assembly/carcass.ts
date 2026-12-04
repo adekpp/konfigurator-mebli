@@ -3,6 +3,7 @@ import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { FurnitureUnit } from '@/core/model/schema';
 import { CONTACT_TOL } from '@/core/numeric/tolerance';
 import { PANEL_NAMES } from '@/core/outputs/labels';
+import { planCamFrame } from './cams';
 import { insertBackBefore } from './groovedBack';
 import type { UnitSteps } from './steps';
 
@@ -48,34 +49,40 @@ export function planCarcass(
   const right = panels.find((p) => p.role === 'sideRight');
   if (!left || !right) return false;
   const structure = panels.filter(({ role }) => ['top', 'bottom', 'fixedShelf', 'partition'].includes(role));
-  const located = structure.map((panel) => ({ panel, min: panelWorldBox(panel.placement, panel).min }));
-  located.sort((a, b) => (Math.abs(a.min.x - b.min.x) > CONTACT_TOL ? a.min.x - b.min.x : a.min.y - b.min.y));
-  plan.pose = 'lyingOnLeft';
-  plan.add('P4', {
-    key: 'layLeft',
-    action: 'lay',
-    title: 'Połóż lewy bok licem A do góry',
-    instruction:
-      'Oprzyj lewy bok na stabilnych, wyściełanych podporach. Sprawdź, czy korpus zmieści się nad podporami. Pozostaw od spodu dostęp do otworów na konfirmaty. Skieruj krawędź D1 do przodu szafy i podeprzyj montowane części.',
-    add: [left.key],
-    warnings: ['orientation'],
-  });
-  for (const panel of [...located.map((item) => item.panel), right]) {
-    if (!insertBackBefore(plan, panel) || !attach(plan, panel, 'P4')) return false;
-  }
+  const camFrame = plan.facts('join').some((f) => f.assembly.access);
   const frame = [left.key, right.key, ...structure.map((p) => p.key)];
-  plan.pose = 'frontDown';
-  plan.add('P5', {
-    key: 'frontDown',
-    action: 'flip',
-    title: 'Obróć korpus frontem w dół',
-    instruction: module
-      ? `Na posadzce obrót tego korpusu wymaga co najmniej ${Math.ceil(Math.hypot(module.bounds.max.x - module.bounds.min.x, module.bounds.max.z - module.bounds.min.z))} mm wysokości. Sprawdź również podkłady, osprzęt i całą drogę. Zabezpiecz ramę przed przekoszeniem. Dobierz sprzęt do masy ramy i wykonaj kontrolowany obrót na zabezpieczone przednie krawędzie.`
-      : 'Z pomocą drugiej osoby bezpiecznie opuśćcie skręcony korpus z podpór na zabezpieczoną posadzkę. Przed obrotem sprawdźcie rzeczywisty prześwit z podkładami. W razie braku miejsca lub możliwości utrzymania ciężaru przerwijcie pracę. Obróćcie korpus na zabezpieczone przednie krawędzie.',
-    context: frame,
-    ...(module && { tools: ['handling'] as const }),
-    warnings: ['twoPersons'],
-  });
+  if (camFrame) {
+    plan.pose = 'frontDown';
+    if (!planCamFrame(plan)) return false;
+  } else {
+    const located = structure.map((panel) => ({ panel, min: panelWorldBox(panel.placement, panel).min }));
+    located.sort((a, b) => (Math.abs(a.min.x - b.min.x) > CONTACT_TOL ? a.min.x - b.min.x : a.min.y - b.min.y));
+    plan.pose = 'lyingOnLeft';
+    plan.add('P4', {
+      key: 'layLeft',
+      action: 'lay',
+      title: 'Połóż lewy bok licem A do góry',
+      instruction:
+        'Oprzyj lewy bok na stabilnych, wyściełanych podporach. Sprawdź, czy korpus zmieści się nad podporami. Pozostaw od spodu dostęp do otworów na konfirmaty. Skieruj krawędź D1 do przodu szafy i podeprzyj montowane części.',
+      add: [left.key],
+      warnings: ['orientation'],
+    });
+    for (const panel of [...located.map((item) => item.panel), right]) {
+      if (!insertBackBefore(plan, panel) || !attach(plan, panel, 'P4')) return false;
+    }
+    plan.pose = 'frontDown';
+    plan.add('P5', {
+      key: 'frontDown',
+      action: 'flip',
+      title: 'Obróć korpus frontem w dół',
+      instruction: module
+        ? `Na posadzce obrót tego korpusu wymaga co najmniej ${Math.ceil(Math.hypot(module.bounds.max.x - module.bounds.min.x, module.bounds.max.z - module.bounds.min.z))} mm wysokości. Sprawdź również podkłady, osprzęt i całą drogę. Zabezpiecz ramę przed przekoszeniem. Dobierz sprzęt do masy ramy i wykonaj kontrolowany obrót na zabezpieczone przednie krawędzie.`
+        : 'Z pomocą drugiej osoby bezpiecznie opuśćcie skręcony korpus z podpór na zabezpieczoną posadzkę. Przed obrotem sprawdźcie rzeczywisty prześwit z podkładami. W razie braku miejsca lub możliwości utrzymania ciężaru przerwijcie pracę. Obróćcie korpus na zabezpieczone przednie krawędzie.',
+      context: frame,
+      ...(module && { tools: ['handling'] as const }),
+      warnings: ['twoPersons'],
+    });
+  }
   plan.add('P5', {
     key: 'diagonals',
     action: 'square',
@@ -112,7 +119,7 @@ export function planCarcass(
     });
   }
   for (const plinth of panels.filter((p) => p.role === 'plinthFront' || p.role === 'plinthRear')) {
-    if (!attach(plan, plinth, 'P6')) return false;
+    if (!plan.fitted.has(plinth.key) && !attach(plan, plinth, 'P6')) return false;
   }
   plan.pose = 'standing';
   if (module) {

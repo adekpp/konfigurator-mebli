@@ -38,6 +38,8 @@ laguna-rama-tor-dolny [hardware] Tor dolny GAMA, natura
   Dystrybutor podaje odcinek 3000 mm. Potwierdź dostępność.
 laguna-rama-uchwyt [hardware] Rączka RAMA, natura
   Dystrybutor wskazuje ostatnie odcinki 2750 mm. Potwierdź dostępność oryginalnego profilu przed zamówieniem.
+minifix-15-m200 [connectors] Häfele Minifix 15 z kołkami 8 × 35
+  Liczbę i rozstaw par, zapas na dnie pilota trzpienia i pasowanie kołków sprawdź na próbce wybranej płyty. Projekt przyjmuje co najmniej dwie pary na styk, po dwie na 600 mm. Zob. #111.
 mocowanie-scienne-2-katowniki [wallFixings] Mocowanie do ściany: 2 kątowniki u góry
   Kołki dobiera się do rodzaju ściany (nie ma ich w zestawie). Model kątownika i wkręty do korpusu do ustalenia.
 sevroll-gemini-18 [slidingSystems] Sevroll Gemini 18 z uchwytem Fiona

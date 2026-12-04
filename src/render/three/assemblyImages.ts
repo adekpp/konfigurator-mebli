@@ -102,7 +102,7 @@ async function stepFrame(
     if (box && socket && vector(socket).sub(vector(box.centre)).dot(normal) < 0) normal.negate();
     axes = loosePanelView(sample, normal, false);
     caption = `${design.partLabels[sample.key]} · formatka na płasko`;
-    hint = 'Miejsce gniazda drążka';
+    hint = step.titleKey === 'assembly.camMount' ? 'Punkty pod trzpienie i kołki ustalające' : 'Miejsce gniazda drążka';
   } else if (step.phase === 'P2' && step.titleKey.startsWith('assembly.frame')) {
     axes = { direction: new Vector3(0.1, 0.15, 1).normalize(), up: new Vector3(1, 0, 0) };
     caption = 'Rama na stole · widok od frontu';

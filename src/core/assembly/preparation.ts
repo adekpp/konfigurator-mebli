@@ -1,4 +1,5 @@
 import type { Hole, PartKey } from '@/core/engine/types';
+import { premountCams } from './cams';
 import { prepareBackGrooves } from './groovedBack';
 import type { UnitSteps } from './steps';
 
@@ -51,6 +52,7 @@ export function planDrilling(plan: UnitSteps): void {
 }
 
 export function planPremount(plan: UnitSteps): void {
+  premountCams(plan);
   const byHost = Map.groupBy(
     plan.facts('rail', (fact) => fact.assembly.parts.length === 2),
     (fact) => fact.assembly.parts[1],

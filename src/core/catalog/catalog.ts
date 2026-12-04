@@ -34,6 +34,15 @@ function itemRefs(data: CatalogData): ItemRef[] {
     if (item.kind === 'cap') refs.push({ path: ['hardware', i, 'forItemId'], id: item.forItemId, kind: 'fastener' });
   });
   data.connectors.forEach((c, i) => {
+    if (c.kind === 'cam') {
+      for (const [j, id] of c.housingItemIds.entries())
+        refs.push({ path: ['connectors', i, 'housingItemIds', j], id, kind: 'camHousing' });
+      refs.push(
+        { path: ['connectors', i, 'boltItemId'], id: c.boltItemId, kind: 'camBolt' },
+        { path: ['connectors', i, 'dowelItemId'], id: c.dowelItemId, kind: 'woodDowel' },
+      );
+      return;
+    }
     refs.push({ path: ['connectors', i, 'screwItemId'], id: c.screwItemId, kind: 'fastener', fastener: 'confirmat' });
     refs.push({ path: ['connectors', i, 'capItemId'], id: c.capItemId, kind: 'cap' });
   });
