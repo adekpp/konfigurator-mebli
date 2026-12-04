@@ -1,0 +1,133 @@
+[
+  {
+    "id": "gtv-wg-pobuw80-10",
+    "name": "Półka na buty GTV ELITE 80, biała",
+    "kind": "accessoryKit",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "manufacturerCode": "WG-POBUW80-10",
+    "minWidth": 760,
+    "maxWidth": 818,
+    "spec": {
+      "type": "shoeRack",
+      "depth": 483,
+      "height": 180,
+      "minDepth": 500,
+      "extension": 437,
+      "firstFixing": 55,
+      "fixingPitch": 224
+    },
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/WG-POBUW80-10/",
+        "note": "Wariant handlowy, zakres szerokości i komplet z mocowaniami."
+      },
+      {
+        "url": "https://assets.gtv.com.pl/assets/attachments/instrukcja/WG-POBUW_KT_instrukcja.pdf",
+        "note": "Rysunki planowania i montażu, s. 1–3."
+      }
+    ],
+    "remarks": "Komplet z ramą, prowadnicami, osłonami i wkrętami. Producent nie deklaruje udźwigu w karcie tego zestawu."
+  },
+  {
+    "id": "gtv-wg-wspod80-10",
+    "name": "Spodniarka GTV ELITE 80, biała",
+    "kind": "accessoryKit",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "manufacturerCode": "WG-WSPOD80-10",
+    "minWidth": 760,
+    "maxWidth": 818,
+    "spec": {
+      "type": "trouserRack",
+      "depth": 483,
+      "height": 58,
+      "minDepth": 500,
+      "extension": 437,
+      "firstFixing": 55,
+      "fixingPitch": 224,
+      "rodCount": 8
+    },
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/WG-WSPOD80-10/",
+        "note": "Wariant handlowy, zakres szerokości i komplet z mocowaniami."
+      },
+      {
+        "url": "https://assets.gtv.com.pl/assets/attachments/instrukcja/WG-WSPOD_KT_instrukcja.pdf",
+        "note": "Rysunki planowania i montażu, s. 1–3."
+      }
+    ],
+    "remarks": "Komplet z ramą, prowadnicami, osłonami i wkrętami. Producent nie deklaruje udźwigu w karcie tego zestawu."
+  },
+  {
+    "id": "gtv-pg-st6083-20",
+    "name": "Winda ubraniowa GTV 60/83, hydrauliczna",
+    "kind": "accessoryKit",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "manufacturerCode": "PG-ST6083-20",
+    "minWidth": 645,
+    "maxWidth": 910,
+    "spec": {
+      "type": "lift",
+      "headroom": 30,
+      "housingWidth": 70,
+      "housingDepth": 140,
+      "housingHeight": 260,
+      "raisedHeight": 836,
+      "loweredHeight": 140,
+      "handleLength": 892,
+      "reachFromHousing": 710,
+      "loadKg": 8
+    },
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PG-ST6083-20/",
+        "note": "Wariant handlowy, zakres szerokości i komplet z mocowaniami."
+      },
+      {
+        "url": "https://assets.gtv.com.pl/assets/attachments/karta_techniczna/PG-ST_AL_pantograf_instrukcja.pdf",
+        "note": "Rysunki planowania i montażu, s. 1–3."
+      }
+    ],
+    "remarks": "Komplet z ramionami, drążkiem, pochwytem, odbojnikami, szablonem i wkrętami. Maksymalny udźwig 8 kg."
+  },
+  {
+    "id": "gtv-pg-st8311520",
+    "name": "Winda ubraniowa GTV 83/115, hydrauliczna",
+    "kind": "accessoryKit",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "manufacturerCode": "PG-ST8311520",
+    "minWidth": 875,
+    "maxWidth": 1200,
+    "spec": {
+      "type": "lift",
+      "headroom": 30,
+      "housingWidth": 70,
+      "housingDepth": 140,
+      "housingHeight": 260,
+      "raisedHeight": 836,
+      "loweredHeight": 140,
+      "handleLength": 892,
+      "reachFromHousing": 710,
+      "loadKg": 8
+    },
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PG-ST8311520/",
+        "note": "Wariant handlowy, zakres szerokości i komplet z mocowaniami."
+      },
+      {
+        "url": "https://assets.gtv.com.pl/assets/attachments/karta_techniczna/PG-ST_AL_pantograf_instrukcja.pdf",
+        "note": "Rysunki planowania i montażu, s. 1–3."
+      }
+    ],
+    "remarks": "Komplet z ramionami, drążkiem, pochwytem, odbojnikami, szablonem i wkrętami. Maksymalny udźwig 8 kg."
+  }
+]

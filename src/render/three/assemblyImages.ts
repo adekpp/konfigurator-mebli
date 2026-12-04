@@ -78,6 +78,7 @@ async function stepFrame(
   let caption = POSES[camera.pose];
   if (camera.view === 'rear') caption = 'Korpus pionowo · widok od tyłu';
   let marks: Vec3[] = [];
+  let detailFocus: Vec3[] | undefined;
   let hint = '';
   const offsets = new Map(camera.explode.map((op) => [op.key, scale(dirOf(op.dir), op.dist)]));
   let boxes = source.filter(
@@ -192,7 +193,13 @@ async function stepFrame(
       }
       hint = 'Płyty rozsunięte poglądowo · zgraj osie otworów';
     }
-    marks = contact.map((fact) => fact.position);
+    if (step.titleKey === 'assembly.accessory') {
+      boxes = boxes.filter((box) => camera.focus.includes(box.partKey));
+      detailFocus = boxes.filter((box) => fresh.has(box.partKey)).map((box) => box.centre);
+      axes = { direction: new Vector3(0.25, 0.39, 1).normalize(), up: new Vector3(0, 1, 0) };
+      caption = 'Montaż w komorze';
+      hint = 'Mocowania po obu stronach';
+    } else marks = contact.map((fact) => fact.position);
   }
   if (!boxes.length) throw new RangeError(`Brak części do ilustracji: ${step.title}.`);
   const marked = new Set(fresh);
@@ -244,7 +251,7 @@ async function stepFrame(
     marked,
     step.action === 'inventory',
     yieldToUI,
-    step.action === 'fix' ? marks : undefined,
+    step.action === 'fix' ? marks : detailFocus,
   );
   // Przy gęstych połączeniach sąsiednie oznaczenia dzielą jeden znacznik ekranowy.
   const projected: { x: number; y: number }[] = [];

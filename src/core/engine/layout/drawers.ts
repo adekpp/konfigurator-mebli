@@ -33,7 +33,7 @@ interface DrawersInput {
   stackedFloorY?: number;
 }
 
-function support(
+export function sideSupport(
   hosts: readonly PlacedPanel[],
   x: number,
   left: boolean,
@@ -173,8 +173,8 @@ export function buildDrawerInserts(input: DrawersInput) {
       const bottom = y + bottomGap;
       const wall = bottom + (system.metal ? 0 : hdf.tAct);
       const wallTop = wall + (system.metal ? system.metal.minSlot : supply.sideHeight);
-      const lhs = support(hosts, min.x, true, wall, wallTop, z, max.z);
-      const rhs = support(hosts, max.x, false, wall, wallTop, z, max.z);
+      const lhs = sideSupport(hosts, min.x, true, wall, wallTop, z, max.z);
+      const rhs = sideSupport(hosts, max.x, false, wall, wallTop, z, max.z);
       if (!lhs || !rhs) {
         report('support');
         break;
