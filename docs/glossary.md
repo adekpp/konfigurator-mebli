@@ -99,3 +99,19 @@ w kodzie (typ, rola, pole) albo skrót etykiety formatki.
 | wiercenie puszek (pod zawiasy) | hinge-cup drilling | `services.cups` |
 | zamówienie drzwi na wymiar | made-to-measure door order | ścieżka (a) |
 | lista cięć profili i wypełnień | profile and infill cut list | ścieżka (b) |
+
+## Model projektu i edycja
+
+| Polski | Angielski | Kod |
+|---|---|---|
+| mebel (w projekcie) | furniture unit | `FurnitureUnit`, kod `SZ1` / `RG1` / `KM1` / `RTV1` |
+| poziom bryły (korpus główny, nadstawka) | tier | `Tier` |
+| drzewo podziałów, podział, komórka | layout tree, split, cell | `LayoutNode`, `SplitNode`, `CellNode` |
+| dzielnik (przegroda, półka, wirtualny) | divider | `Divider`, `partition` / `fixedShelf` / `adjShelf` / `virtual` |
+| rozmiar stały / udział | fixed size / flex share | `{ mm }` / `{ flex }` |
+| wyposażenie komórki (wkład) | cell insert | `Insert` |
+| przegroda przypięta do zakładki | overlap anchor | `anchor: { to: 'slidingOverlap', index }` |
+| klucz formatki | part key | `PartKey`, np. `n1/n2.n3/side:L` |
+| nadpisanie formatki | part override | `PartOverride` |
+| komenda edycji, odmowa | edit command, refusal | `EditCommand`, `EditRefusal` |
+| plik projektu (koperta), migracja | project file (envelope), migration | `ProjectFile`, `migrate()` |
