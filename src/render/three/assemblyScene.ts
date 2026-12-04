@@ -13,7 +13,7 @@ function profile(key: string, centre: Vec3, size: Vec3): SceneBox {
 /** Profile mają poglądowy przekrój, a ich długość, tor i położenie pochodzą z silnika. */
 export function assemblyBoxes(design: BuildResult, catalog: SceneCatalog): SceneBox[] {
   const model = buildSceneModel(design, catalog);
-  const boxes = [...model.panels];
+  const boxes = [...model.panels, ...model.profiles.filter((box) => box.id.endsWith('/runner'))];
   const handles = new Map(model.profiles.map((box) => [box.id, box]));
   for (const front of design.sliding) {
     const { opening, partPrefix, trackZone } = front;
@@ -72,6 +72,9 @@ export function visibleParts(step: AssemblyStep, fitted: Set<string>) {
   const fresh = new Set(step.parts.filter((part) => part.state === 'new').map((part) => part.key));
   if (step.action === 'hang') {
     for (const { key } of step.parts) if (/\/SK\d+-/.test(key)) fresh.add(key);
+  }
+  if (step.titleKey === 'assembly.drawerInsert') {
+    for (const { key } of step.parts) fresh.add(key);
   }
   const loose = ['P0', 'P1', 'P2', 'P3'].includes(step.phase);
   const visible = new Set(loose ? [] : fitted);

@@ -10,6 +10,7 @@ import {
   CatalogDataBaseSchema,
   type CatalogMeta,
   type CatalogSection,
+  type DeriveDrawerSystem,
   type HardwareItem,
   type HardwareKind,
   type SlidingDoorSystem,
@@ -78,6 +79,11 @@ function itemRefs(data: CatalogData): ItemRef[] {
       fastener: 'screw',
     });
   });
+  data.drawerSystems.forEach((system, i) => {
+    system.variants.forEach(({ itemId }, j) => {
+      refs.push({ path: ['drawerSystems', i, 'variants', j, 'itemId'], id: itemId, kind: 'drawerRunnerPair' });
+    });
+  });
   data.wallFixings.forEach((w, i) => {
     refs.push({ path: ['wallFixings', i, 'bracketItemId'], id: w.bracketItemId, kind: 'bracket' });
   });
@@ -126,6 +132,20 @@ export const CatalogDataSchema = CatalogDataBaseSchema.superRefine((data, ctx) =
     }
   });
   const items = new Map(data.hardware.map((item) => [item.id, item]));
+  data.drawerSystems.forEach((system, i) => {
+    const lengths = new Set<number>();
+    const itemIds = new Set<string>();
+    system.variants.forEach(({ nl, itemId }, j) => {
+      if (lengths.has(nl) || itemIds.has(itemId))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['drawerSystems', i, 'variants', j],
+          message: 'Powtórzony wariant prowadnic',
+        });
+      lengths.add(nl);
+      itemIds.add(itemId);
+    });
+  });
   for (const ref of itemRefs(data)) {
     const item = items.get(ref.id);
     if (!item) {
@@ -149,6 +169,7 @@ export function parseCatalogData(input: unknown): ParseResult<CatalogData> {
 export function createCatalog(
   data: CatalogData,
   slidingRegistry?: ReadonlyMap<string, SlidingDoorSystem['derive']>,
+  drawerRegistry?: ReadonlyMap<string, DeriveDrawerSystem>,
 ): Catalog {
   const index = new Map<string, { section: CatalogSection; entry: CatalogMeta }>();
   for (const section of CATALOG_SECTIONS) {
@@ -163,6 +184,8 @@ export function createCatalog(
   ).sort();
   const slidingSystem = byId(data.slidingSystems);
   const slidingDeriveById = new Map(slidingRegistry);
+  const drawerSystem = byId(data.drawerSystems);
+  const drawerDeriveById = new Map(drawerRegistry);
   const item = byId(data.hardware);
   const stockLengths = (id: string) => {
     const track = item(id);
@@ -179,6 +202,12 @@ export function createCatalog(
     connector: byId(data.connectors),
     shelfPinSystem: byId(data.shelfPins),
     rail: byId(data.rails),
+    drawerSystem,
+    deriveDrawerSystem(id, input) {
+      const system = drawerSystem(id);
+      const derive = drawerDeriveById.get(id);
+      return system && derive ? derive(input, system) : { ok: false, reason: 'unknownSystem' };
+    },
     slidingSystem,
     deriveSlidingSystem(id, input) {
       const system = slidingSystem(id);

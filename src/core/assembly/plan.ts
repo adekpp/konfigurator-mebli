@@ -3,6 +3,7 @@ import type { BuildGeometry, Diagnostic } from '@/core/engine/types';
 import type { FurnitureUnit, Project } from '@/core/model/schema';
 import { iterateUnitNodes } from '@/core/model/traverse';
 import { planCarcass, planInterior } from './carcass';
+import { assembleDrawers, installDrawers } from './drawers';
 import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
 import { planDrilling, planPremount } from './preparation';
 import { UnitSteps } from './steps';
@@ -70,7 +71,9 @@ function planUnit(
   const unsupported = (message: string) => blocker(unit, 'unsupported', [], message);
   if (
     unit.fronts.some((front) => front.kind !== 'sliding' || front.mount !== 'inCarcass') ||
-    [...iterateUnitNodes(unit)].some((node) => node.kind === 'cell' && node.insert && node.insert.kind !== 'rail')
+    [...iterateUnitNodes(unit)].some(
+      (node) => node.kind === 'cell' && node.insert && node.insert.kind !== 'rail' && node.insert.kind !== 'drawers',
+    )
   ) {
     return unsupported(
       'Instrukcja obejmuje korpus szafy, półki, drążki i drzwi przesuwne w korpusie. Wybrane wyposażenie wymaga odrębnego planu.',
@@ -113,6 +116,8 @@ function planUnit(
   });
   planDrilling(plan);
   planLeaves(plan, fronts);
+  const drawers = result.interiors.filter((layout) => layout.unitId === unit.id).flatMap((layout) => layout.drawers);
+  assembleDrawers(plan, drawers);
   planPremount(plan);
   const rails = result.interiors
     .filter((layout) => layout.unitId === unit.id)
@@ -120,6 +125,7 @@ function planUnit(
   if (!planCarcass(plan, unit, ceilingKnown) || !planInterior(plan, rails)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
+  installDrawers(plan, drawers);
   planFrontInstallation(plan, fronts);
   const caps = plan.facts('finish');
   if (caps.length) {
