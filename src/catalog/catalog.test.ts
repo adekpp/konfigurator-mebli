@@ -116,8 +116,8 @@ describe('złącza i otwory', () => {
 });
 
 describe('drążek (research 03, H4, T1, M1)', () => {
-  it('drążek owalny 30×15 z podporą środkową Hettich', () => {
-    expect(defaultCatalog.item('rura-drazka-owalna-30x15')).toMatchObject({ section: 'oval', w: 30, h: 15 });
+  it('drążek owalny 30×15 (pionowo: 15 szer. × 30 wys.) z podporą środkową Hettich', () => {
+    expect(defaultCatalog.item('rura-drazka-owalna-30x15')).toMatchObject({ section: 'oval', w: 15, h: 30 });
     expect(defaultCatalog.item('podpora-drazka-srodkowa-hettich-41')).toMatchObject({ position: 'centre' });
   });
 

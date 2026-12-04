@@ -99,7 +99,7 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
     ...itemShape,
     kind: z.literal('railProfile'),
     section: z.enum(['oval', 'round']),
-    /** Przekrój (mm): owalny szer. × wys., okrągły Ø × Ø. */
+    /** Przekrój w położeniu montażowym (mm): szerokość × wysokość; owalny stoi pionowo (np. 15 × 30), okrągły Ø × Ø. */
     w: z.number().positive().max(100),
     h: z.number().positive().max(100),
   }),
