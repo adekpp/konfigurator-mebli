@@ -113,7 +113,30 @@ export function solveInterior(input: InteriorInput): InteriorResult {
     diagnostics.push({ ruleId: key, severity, key, params, targets: { nodes: [nodeId] } });
   }
 
-  function visit(node: LayoutNode, bounds: Box3, parentId?: string): void {
+  const insetDepths = new Map(
+    unit.fronts.flatMap((front) => {
+      if (front.kind !== 'hinged' || front.style !== 'inset') return [];
+      const t = Math.max(
+        0,
+        ...Array.from(
+          { length: front.leaves },
+          (_, i) =>
+            catalog.board(
+              unit.overrides?.[`${prefix}/hinged:${front.id}:F${i + 1}`]?.boardId ??
+                front.boardId ??
+                unit.materials.fronts ??
+                unit.materials.carcass,
+            )?.tAct ?? 0,
+        ),
+      );
+      return t ? [[front.covers, t + 2] as const] : [];
+    }),
+  );
+  function visit(node: LayoutNode, initialBounds: Box3, parentId?: string): void {
+    const inset = insetDepths.get(node.id);
+    const bounds = inset
+      ? { ...initialBounds, max: { ...initialBounds.max, z: Math.min(initialBounds.max.z, opening.zFront - inset) } }
+      : initialBounds;
     const nodeInfo = { id: node.id, bounds, ...(parentId === undefined ? {} : { parentId }) };
     if (node.kind === 'cell') {
       nodes.push({ ...nodeInfo, kind: 'cell' });

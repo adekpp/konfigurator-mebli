@@ -10,6 +10,7 @@ import { joinModules } from './joints/moduleConnectors';
 import { placeNicheScrews } from './joints/nicheScrews';
 import { buildAccessories } from './layout/accessories';
 import { buildDrawerInserts } from './layout/drawers';
+import { prepareHinged } from './layout/hingeGeometry';
 import { solveModules } from './layout/modules';
 import { type NicheLayout, solveNiche } from './layout/niche';
 import { attachRailSupports } from './layout/rail';
@@ -17,6 +18,7 @@ import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
 import { buildCarcass } from './parts/carcass';
 import { DEFAULT_BACK_GROOVE, groovedBack, grooveFits } from './parts/groovedBack';
+import { placeHinges } from './parts/hingedLeaf';
 import { applyMaterialOverrides } from './parts/materialOverrides';
 import { buildNicheTrim, nicheCollisions } from './parts/nicheTrim';
 import { buildSlidingFront } from './parts/sliding';
@@ -140,6 +142,16 @@ function buildModule(
     else diagnostics.push(error(target, `back.${back.reason}`));
   }
   panels.push(...interiorPanels, ...(doors?.panels ?? []));
+  const hinged = prepareHinged(
+    unit,
+    interior.nodes,
+    panels,
+    carcass.opening,
+    prefix,
+    catalog,
+    project.cuttingService,
+    Boolean(front),
+  );
   const drawers = buildDrawerInserts({
     prefix,
     unit,
@@ -149,9 +161,24 @@ function buildModule(
     nodes: interior.nodes,
     panels,
     front: doors?.layout ?? sharedFront,
+    hinged: hinged.drafts,
     ...(module.tierIndex > 0 && { stackedFloorY: carcass.opening.y0 }),
   });
   panels.push(...drawers.panels);
+  panels = panels.map((panel) => {
+    const holes = drawers.marks.get(panel.key);
+    return holes ? { ...panel, machining: [...panel.machining, ...holes] } : panel;
+  });
+  const mounted = placeHinges(
+    hinged.drafts,
+    panels,
+    unit,
+    catalog,
+    project.cuttingService.services.cups ? 'service' : 'diy',
+    interior.rails,
+  );
+  diagnostics.push(...hinged.diagnostics, ...mounted.diagnostics);
+  panels.push(...mounted.parts);
   diagnostics.push(...drawers.diagnostics);
   const accessories = buildAccessories({
     prefix,
@@ -169,7 +196,7 @@ function buildModule(
     topOfColumn,
     panels: applyMaterialOverrides(
       panels.map((panel) => {
-        const extra = drawers.marks.get(panel.key);
+        const extra = mounted.hosts.get(panel.key);
         return extra ? { ...panel, machining: [...panel.machining, ...extra] } : panel;
       }),
       unit,
@@ -190,6 +217,7 @@ function buildModule(
       ...interiorHardware,
       ...joinery.hardware,
       ...drawers.hardware,
+      ...mounted.hardware,
       ...accessories.hardware,
     ],
     linear: [...(doors?.linear ?? []), ...interior.linear, ...drawers.linear],
@@ -201,6 +229,7 @@ function buildModule(
         dividers: interior.dividers,
         rails: interior.rails,
         drawers: drawers.drawers,
+        ...(mounted.leaves.length && { hinged: mounted.leaves }),
         ...(accessories.accessories.length && { accessories: accessories.accessories }),
       },
     ],
@@ -230,7 +259,7 @@ function cachedModule(
     precision,
     trim,
     sheet,
-    project.cuttingService.services.groove,
+    project.cuttingService.services,
     sharedFront && [sharedFront.opening, sharedFront.leaves.map((l) => [l.x0, l.x1, l.channel])],
   ]);
   const existing = cache.get(tier);

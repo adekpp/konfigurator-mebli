@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultCatalog } from '@/catalog';
+import { applyCommand } from '@/core/edit/apply';
 import { build } from '@/core/engine/build';
 import { solveNiche } from '@/core/engine/layout/niche';
 import { presets } from '@/state/presets';
@@ -13,6 +14,24 @@ function example() {
 }
 
 describe('zabudowa wnękowa R4', () => {
+  it('zachowuje podział, wykończenie i identyfikatory przy przejściu na front wnękowy', () => {
+    const source = structuredClone(presets.r1a),
+      { niche } = example(),
+      unit = source.units[0];
+    if (!unit) throw Error('Brak szafy');
+    const converted = applyCommand(source, { type: 'setNiche', unitId: unit.id, niche });
+    expect(converted.ok).toBe(true);
+    if (!converted.ok) return;
+    const opened = converted.project.units[0];
+    expect(opened?.bodies).toEqual(unit.bodies);
+    expect(opened?.fronts[0]).toMatchObject({ id: unit.fronts[0]?.id, mount: 'niche' });
+    expect(opened?.fronts[0]).not.toHaveProperty('tierId');
+    const r3 = presets.r3;
+    expect(applyCommand(r3, { type: 'setNiche', unitId: r3.units[0]?.id ?? '', niche })).toMatchObject({
+      ok: false,
+      refusal: { code: 'nicheFronts' },
+    });
+  });
   it('zgadza się z ręcznym wzorcem drzwi, rozkroju i zakupów R4', () => {
     const r = example().run(),
       front = r.sliding[0],

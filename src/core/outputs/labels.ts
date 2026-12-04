@@ -1,5 +1,6 @@
 import type { LinearPart, Panel, PartKey, SlidingFrontLayout } from '@/core/engine/types';
 import type { LayoutNode, Project } from '@/core/model/schema';
+import { iterateNodes } from '@/core/model/traverse';
 
 type PanelRole = Panel['role'];
 
@@ -18,6 +19,8 @@ export const PANEL_NAMES: Readonly<Record<PanelRole, string>> = {
   nicheReturn: 'Listwa wsporcza maskownicy',
   nicheHeader: 'Płyta nośna górnego toru',
   nicheFascia: 'Blenda górna',
+  hingedLeft: 'Front uchylny lewy',
+  hingedRight: 'Front uchylny prawy',
   drawerLeft: 'Bok szuflady',
   drawerRight: 'Bok szuflady',
   drawerFront: 'Czoło szuflady',
@@ -112,7 +115,15 @@ function indexTiers(project: Project): ReadonlyMap<string, TierLabels> {
     for (const [b, body] of unit.bodies.entries()) {
       for (const [t, tier] of body.tiers.entries()) {
         const prefix = moduleCode(unit, b, t);
-        tiers.set(`${unit.id}/${body.id}.${tier.id}`, { unit: unit.code, prefix, layout: labelLayout(tier.interior) });
+        const layout = new Map(labelLayout(tier.interior));
+        let leafNumber = 0;
+        const nodeIds = new Set([...iterateNodes(tier.interior)].map((node) => node.id));
+        for (const front of unit.fronts) {
+          if (front.kind !== 'hinged' || !nodeIds.has(front.covers)) continue;
+          for (let index = 0; index < front.leaves; index++)
+            layout.set(`hinged:${front.id}:F${index + 1}`, `DU${++leafNumber}`);
+        }
+        tiers.set(`${unit.id}/${body.id}.${tier.id}`, { unit: unit.code, prefix, layout });
       }
     }
   }

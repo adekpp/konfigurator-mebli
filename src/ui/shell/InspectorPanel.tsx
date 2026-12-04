@@ -111,6 +111,7 @@ export function InspectorPanel({
               <option value="r1a">{pl.configuration.presets.r1a}</option>
               <option value="r1b">{pl.configuration.presets.r1b}</option>
               <option value="r2">{pl.configuration.presets.r2}</option>
+              <option value="r3">{pl.configuration.presets.r3}</option>
               <option value="r4">R4 · zabudowa wnękowa</option>
               <option value="empty">Pusta szafa</option>
             </select>

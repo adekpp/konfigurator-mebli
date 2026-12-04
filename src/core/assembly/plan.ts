@@ -7,6 +7,7 @@ import { installAccessories } from './accessories';
 import { planCarcass, planInterior } from './carcass';
 import { assembleDrawers, installDrawers } from './drawers';
 import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
+import { hangHinged, prepareHingedLeaves } from './hinged';
 import { moduleClearance, planModules } from './modules';
 import { planNicheTrim } from './niche';
 import { planDrilling, planPremount } from './preparation';
@@ -117,7 +118,7 @@ function planUnit(
     return unsupported(
       'Ustal rodzaj mocowania toru do posadzki i ewentualnie stropu. Wpisz w pomiarach zatwierdzone mocowania do rzeczywistych podłoży. Sprawdź przebieg instalacji.',
     );
-  if (unit.fronts.some((front) => front.kind !== 'sliding' || front.mount !== (niche ? 'niche' : 'inCarcass'))) {
+  if (unit.fronts.some((front) => front.kind === 'sliding' && front.mount !== (niche ? 'niche' : 'inCarcass'))) {
     return unsupported(
       'Instrukcja obejmuje korpus szafy, półki, drążki, szuflady i drzwi przesuwne w korpusie. Wybrane wyposażenie wymaga odrębnego planu.',
     );
@@ -153,7 +154,9 @@ function planUnit(
     ? new Map(modules.map((m) => [m.tierId, moduleCode(unit, m.bodyIndex, m.tierIndex)]))
     : undefined;
   const fronts = collectFronts(plan, layouts, linear, codes);
-  if (!fronts || fronts.length !== unit.fronts.length) return unsupported('Brakuje pełnych danych montażowych frontu.');
+  const hinged = result.interiors.filter((i) => i.unitId === unit.id).flatMap((i) => i.hinged ?? []);
+  if (!fronts || fronts.length + new Set(hinged.map((leaf) => leaf.frontId)).size !== unit.fronts.length)
+    return unsupported('Brakuje pełnych danych montażowych frontu.');
   if (
     plan.facts('rail').some(({ itemId, assembly }) => {
       const item = catalog.item(itemId);
@@ -192,10 +195,12 @@ function planUnit(
     if (!assembled)
       return unsupported('Brakuje dostępnego połączenia lub podparcia potrzebnego do zestawienia korpusów.');
     planLeaves(plan, fronts);
+    prepareHingedLeaves(plan, hinged);
     assembleDrawers(plan, drawers);
   } else {
     planDrilling(plan);
     planLeaves(plan, fronts);
+    prepareHingedLeaves(plan, hinged);
     assembleDrawers(plan, drawers);
     planPremount(plan);
     const assembled = planCarcass(plan, unit, ceiling, upright ? modules[0] : undefined);
@@ -210,6 +215,7 @@ function planUnit(
   }
   installDrawers(plan, drawers);
   installAccessories(plan, accessories);
+  hangHinged(plan, hinged);
   planFrontInstallation(plan, fronts, niche);
   const caps = plan.facts('finish');
   if (caps.length) {

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="-143.846 -2380.513 1180.513 2411.538" font-family="Roboto, Arial, sans-serif">
+  <title>Rzut z przodu bez drzwi</title>
+  <g data-layer="BACK" stroke="none" fill="#f5f2eb" stroke-width="0">
+    <rect x="2" y="-2198" width="996" height="2096"/>
+  </g>
+  <g data-layer="FITTINGS" stroke="#656861" fill="none" stroke-width="5.641">
+    <line x1="19.5" y1="-2141" x2="489.5" y2="-2141"/>
+  </g>
+  <g data-layer="INTERIOR" stroke="#474139" fill="#e3d8c6" stroke-width="2.821">
+    <rect x="491" y="-2182" width="18" height="2064"/>
+    <rect x="509" y="-646" width="473" height="18"/>
+    <rect x="521.5" y="-283" width="18" height="159"/>
+    <rect x="915.5" y="-283" width="18" height="159"/>
+    <rect x="539.5" y="-283" width="376" height="159"/>
+    <rect x="522.5" y="-124" width="410" height="3"/>
+    <rect x="946" y="-283" width="18" height="159"/>
+    <rect x="964" y="-283" width="18" height="159"/>
+    <rect x="521.5" y="-483" width="18" height="159"/>
+    <rect x="915.5" y="-483" width="18" height="159"/>
+    <rect x="539.5" y="-483" width="376" height="159"/>
+    <rect x="522.5" y="-324" width="410" height="3"/>
+    <rect x="946" y="-483" width="18" height="159"/>
+    <rect x="964" y="-483" width="18" height="159"/>
+  </g>
+  <g data-layer="STRUCTURE" stroke="#393630" fill="#e8e1d3" stroke-width="3.385">
+    <rect x="0" y="-2200" width="18" height="2200"/>
+    <rect x="982" y="-2200" width="18" height="2200"/>
+    <rect x="18" y="-2200" width="964" height="18"/>
+    <rect x="18" y="-118" width="964" height="18"/>
+    <rect x="18" y="-100" width="964" height="100"/>
+  </g>
+  <g data-layer="DIMENSIONS" stroke="#57554c" fill="none" stroke-width="2.256">
+    <line x1="0" y1="-2200" x2="0" y2="-2334.369"/><line x1="1000" y1="-2200" x2="1000" y2="-2334.369"/><line x1="0" y1="-2324.103" x2="1000" y2="-2324.103"/><line x1="-7.333" y1="-2316.769" x2="7.333" y2="-2331.436"/><line x1="992.667" y1="-2316.769" x2="1007.333" y2="-2331.436"/><text x="500" y="-2338.769" font-size="56.41" text-anchor="middle" fill="#393630" stroke="none">1000</text>
+    <line x1="0" y1="0" x2="-86.421" y2="0"/><line x1="0" y1="-2200" x2="-86.421" y2="-2200"/><line x1="-76.154" y1="0" x2="-76.154" y2="-2200"/><line x1="-83.487" y1="7.333" x2="-68.821" y2="-7.333"/><line x1="-83.487" y1="-2192.667" x2="-68.821" y2="-2207.333"/><text x="-90.821" y="-1100" font-size="56.41" text-anchor="middle" fill="#393630" stroke="none" transform="rotate(-90 -90.821 -1100)">2200</text>
+    <line x1="18" y1="-2200" x2="18" y2="-2259.908"/><line x1="491" y1="-2200" x2="491" y2="-2259.908"/><line x1="18" y1="-2249.641" x2="491" y2="-2249.641"/><line x1="10.667" y1="-2242.308" x2="25.333" y2="-2256.974"/><line x1="483.667" y1="-2242.308" x2="498.333" y2="-2256.974"/><text x="254.5" y="-2264.308" font-size="56.41" text-anchor="middle" fill="#393630" stroke="none">473</text>
+    <line x1="509" y1="-2200" x2="509" y2="-2259.908"/><line x1="982" y1="-2200" x2="982" y2="-2259.908"/><line x1="509" y1="-2249.641" x2="982" y2="-2249.641"/><line x1="501.667" y1="-2242.308" x2="516.333" y2="-2256.974"/><line x1="974.667" y1="-2242.308" x2="989.333" y2="-2256.974"/><text x="745.5" y="-2264.308" font-size="56.41" text-anchor="middle" fill="#393630" stroke="none">473</text>
+    <line x1="982" y1="-118" x2="932.246" y2="-118"/><line x1="982" y1="-628" x2="932.246" y2="-628"/><line x1="942.513" y1="-118" x2="942.513" y2="-628"/><line x1="935.179" y1="-110.667" x2="949.846" y2="-125.333"/><line x1="935.179" y1="-620.667" x2="949.846" y2="-635.333"/><text x="927.846" y="-373" font-size="56.41" text-anchor="middle" fill="#393630" stroke="none" transform="rotate(-90 927.846 -373)">510</text>
+    <line x1="982" y1="-646" x2="932.246" y2="-646"/><line x1="982" y1="-2182" x2="932.246" y2="-2182"/><line x1="942.513" y1="-646" x2="942.513" y2="-2182"/><line x1="935.179" y1="-638.667" x2="949.846" y2="-653.333"/><line x1="935.179" y1="-2174.667" x2="949.846" y2="-2189.333"/><text x="927.846" y="-1414" font-size="56.41" text-anchor="middle" fill="#393630" stroke="none" transform="rotate(-90 927.846 -1414)">1536</text>
+  </g>
+</svg>

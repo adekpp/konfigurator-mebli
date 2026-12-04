@@ -18,6 +18,7 @@ import {
   DrawerItemSchema,
   DrawersInsertSchema,
   FillingSchema,
+  HingedFrontSchema,
   MaterialsSchema,
   NicheSchema,
   PartKeySchema,
@@ -118,6 +119,11 @@ export const EditCommandSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('syncPartitionsToLeaves'), nodeId: IdSchema, leafCount: z.int().min(2).max(12) }),
   z.strictObject({ type: z.literal('setCellInsert'), nodeId: IdSchema, insert: InsertInputSchema.nullable() }),
+  z.strictObject({
+    type: z.literal('setHingedFront'),
+    nodeId: IdSchema,
+    front: HingedFrontSchema.omit({ id: true, covers: true, kind: true }).nullable(),
+  }),
   z.strictObject({
     type: z.literal('addSlidingFront'),
     unitId: IdSchema,

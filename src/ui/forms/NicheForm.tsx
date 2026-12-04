@@ -74,6 +74,11 @@ export default function NicheForm({
             min={-500}
             max={500}
             onCommit={(v) => patch({ plumb: { ...value.plumb, [key]: v } })}
+            onClear={() => {
+              const plumb = { ...value.plumb };
+              delete plumb[key];
+              patch({ plumb });
+            }}
           />
         ))}
         <NumberField

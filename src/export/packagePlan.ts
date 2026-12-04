@@ -116,7 +116,11 @@ function packageReadme(input: PackageInput, binaries: readonly PackageAsset[], g
       'Przy samodzielnym wykonaniu skorzystaj z b_profile_tory_wypelnienia.xlsx. Wypełnienia płytowe są także na liście formatek, a profile, tory i okucia na liście zakupowej. Każdy element zamów tylko raz.',
       `Oznaczenia wypełnień w tym projekcie: ${fillings.join(', ')}.`,
     );
-  } else lines.push('Projekt nie zawiera drzwi przesuwnych. Zamówienie drzwi jest zbędne.');
+  } else lines.push('Projekt nie zawiera drzwi przesuwnych. Zamówienie drzwi przesuwnych jest zbędne.');
+  if (design.interiors.some((i) => i.hinged?.length))
+    lines.push(
+      'Fronty uchylne zamów z płytami w 01_hurtownia_plyt. Zawiasy, prowadniki i wybrane uchwyty są w 04_okucia. Porównaj stronę zawiasów, odsunięcie puszki i rozstaw otworów z kartą w 05_wiercenie. Puszki zlecone hurtowni są zaznaczone w zestawieniu obróbek.',
+    );
   lines.push(
     '',
     '03_szklarz — szkło i lustra',

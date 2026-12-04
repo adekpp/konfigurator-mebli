@@ -78,6 +78,9 @@ export interface HardwarePlacement {
       | 'drawerBox'
       | 'drawerBottom'
       | 'nicheTrim'
+      | 'hinge'
+      | 'hingePlate'
+      | 'frontPull'
       | 'accessory'
       | 'couple';
     readonly parts: readonly PartKey[];
@@ -141,6 +144,7 @@ export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' |
 }
 
 export interface InteriorLayout {
+  readonly hinged?: readonly HingedLeaf[];
   readonly unitId: string;
   readonly tierId: string;
   readonly nodes: readonly InteriorNode[];
@@ -164,6 +168,27 @@ export interface InteriorAccessory {
   readonly offset: number;
   readonly spec: AccessoryKit['spec'];
   readonly parking: Readonly<Record<string, number>>;
+}
+
+export interface HingedLeaf {
+  readonly key: PartKey;
+  readonly frontId: string;
+  readonly covers: string;
+  readonly systemId: string;
+  readonly style: 'overlay' | 'inset';
+  readonly variant: 'full' | 'half' | 'inset';
+  readonly side: 'L' | 'R';
+  readonly bounds: Box3;
+  readonly support: PartKey;
+  readonly hingeItemId: string;
+  readonly cupB: number;
+  readonly overlay: number;
+  readonly adjustment: number;
+  readonly angle: number;
+  readonly hinges: readonly number[];
+  readonly massKg: number;
+  readonly pullId: string | undefined;
+  readonly pullBounds?: Box3;
 }
 
 export interface InteriorDrawer {

@@ -335,6 +335,31 @@ function InteriorCanvas({
               data-highlighted={highlightedParts?.has(key)}
             />
           ))}
+          {layout.hinged?.map((leaf) => {
+            const { x, y, width, height } = frame(leaf.bounds);
+            const edge = leaf.side === 'L' ? x : x + width;
+            const opposite = leaf.side === 'L' ? x + width : x;
+            return (
+              <g
+                key={leaf.key}
+                aria-label={`Front uchylny ${design.partLabels[leaf.key]}`}
+                pointerEvents="none"
+                fill="none"
+                stroke="currentColor"
+                opacity={0.65}
+              >
+                <rect x={x} y={y} width={width} height={height} strokeWidth={2} />
+                <path
+                  d={`M${opposite} ${y} L${edge} ${y + height / 2} L${opposite} ${y + height}`}
+                  strokeDasharray="12 10"
+                  strokeWidth={2}
+                />
+                {leaf.hinges.map((level) => (
+                  <circle key={level} cx={edge} cy={-level} r={5} fill="currentColor" />
+                ))}
+              </g>
+            );
+          })}
           {layout.dividers.map((divider) => {
             const { id, partKey, axis, bounds } = divider;
             const { x, y, width, height } = frame(bounds);
