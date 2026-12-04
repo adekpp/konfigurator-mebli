@@ -107,7 +107,7 @@ export function buildJoinery(input: JoineryInput): {
     }
   }
 
-  hardware.push(...placeBackNails(placement, catalog));
+  if (unit.construction.back?.kind !== 'groove') hardware.push(...placeBackNails(placement, catalog));
   if ((input.topOfColumn ?? true) && (unit.construction.wallFixing ?? true))
     hardware.push(...placeWallBrackets(placement, catalog));
   return {

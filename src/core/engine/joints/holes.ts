@@ -77,6 +77,15 @@ function collide(panel: Panel, a: Hole, b: Hole): boolean {
 
 export function canDrill(panel: Panel, hole: Hole, existing: readonly Hole[]): boolean {
   const occupied = hole.fastener ? { ...hole, ...hole.fastener } : hole;
+  const end = holeEnd(panel, occupied);
+  const clearance = radius(occupied) + 2;
+  for (const groove of panel.grooves ?? []) {
+    const y = panel.w - groove.inset - groove.width;
+    const z = groove.face === 'A' ? panel.t - groove.depth : 0;
+    const gapY = Math.max(0, y - Math.max(hole.y, end.y), Math.min(hole.y, end.y) - (y + groove.width));
+    const gapZ = Math.max(0, z - Math.max(hole.z, end.z), Math.min(hole.z, end.z) - (z + groove.depth));
+    if (Math.hypot(gapY, gapZ) < clearance - EPS) return false;
+  }
   return (
     holeFits(panel, occupied) &&
     existing.every(

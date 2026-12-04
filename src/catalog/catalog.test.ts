@@ -40,7 +40,7 @@ describe('katalog — zasady ADR 0005', () => {
 
   it('lista niezweryfikowanych pozycji jest stabilna (zmiana musi być widoczna w przeglądzie PR)', () => {
     expect(defaultCatalog.unverified()).toEqual([
-      'blum-antaro-mocowania', // #100 — mocowania dna, drewnianego tyłu i dystansów.
+      'blum-antaro-mocowania', // #109 — mocowania dna, drewnianego tyłu i dystansów.
       'drazek-owalny-30x15', // #44 — rozpiętość bez podpory, naddatek długości, znaczenie odstępu 41 mm
       'egger-h1145-st10-18', // masa powierzchniowa i grubość rzeczywista partii
       'egger-u708-st9-18',
@@ -53,10 +53,18 @@ describe('katalog — zasady ADR 0005', () => {
       'katownik-meblowy', // #57 — model kątownika
       'konfirmat-7x50', // #56 — rozstaw łączników i głębokość otworu w czole
       'kronospan-8685-sm-16',
+      'laguna-rama-gama', // #95 — seria archiwalna, dostępność i kompletacja.
+      'laguna-rama-kliny-16',
+      'laguna-rama-kliny-szklo',
+      'laguna-rama-okucia',
+      'laguna-rama-ramiak',
+      'laguna-rama-tor-dolny',
+      'laguna-rama-uchwyt',
       'mocowanie-scienne-2-katowniki', // #57 — model kątownika, wkręty do korpusu
       'sevroll-gemini-18', // #43 — strefa torów, obrzeże wypełnienia
       'sevroll-gemini-18-oaza', // #43 — strefa torów, mocowanie, dostępność profilu
       'system-32-podporki-d5', // #56 — głębokość otworów 12 mm
+      'szklo-bezbarwne-4',
       'zaslepka-konfirmatu-biala', // #56 — model zaślepki
     ]);
   });

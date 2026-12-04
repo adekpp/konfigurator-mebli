@@ -27,10 +27,14 @@ import { gzipSync } from 'node:zlib';
  * Instrukcja A4 (#40) dodaje pobierane na żądanie projekcje z modelu 3D, nakładki wektorowe i skład stron PDF.
  * Podział mebla na bryły i nadstawki (#91) obejmuje edytor, łączniki, wspólną scenę i planer osadzania.
  * Po integracji z szufladami (#90) zmierzono ok. 832 kB łącznie oraz 75 kB na starcie.
+ * Laguna RAMA/GAMA (#95) dodaje ramy i podziały skrzydeł w 2D i 3D, okucia oraz zamówienie dla szklarza.
+ * Edytor wypełnień i generowanie dokumentów są ładowane na żądanie. Po integracji całość wynosi ok. 844 kB gzip.
+ * TANDEMBOX M/K (#100) dodaje dobór części handlowych, kontrolę mocowań, geometrię i instrukcję.
+ * Z plecami we wpuście (#107) zmierzono 75,92 kB na starcie i 852,51 kB łącznie. Formularz szuflad jest leniwy.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  totalJsGzip: 835_000,
+  totalJsGzip: 855_000,
 };
 
 export interface BundleBudgets {

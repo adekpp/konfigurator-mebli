@@ -9,9 +9,12 @@ export const TOOL_NAMES: Record<AssemblyTool, string> = {
   tape: 'Miarka',
   pencil: 'Ołówek',
   drill: 'Wiertarka i wiertła z karty wierceń',
+  metalBits: 'Wiertarka i wiertła do metalu Ø5 i Ø8 mm',
   depthStop: 'Ogranicznik głębokości',
+  router: 'Frezarka z prowadnicą',
   drillGuide: 'Prowadnik wiertła',
   driver: 'Wkrętak z odpowiednią końcówką',
+  hex4: 'Klucz imbusowy 4 mm',
   hammer: 'Młotek',
   level: 'Poziomnica',
   wallDetector: 'Detektor instalacji w ścianie',
@@ -53,6 +56,7 @@ export interface AssemblyManualData {
   hardware: ManualHardware[];
   steps: readonly AssemblyStep[];
   warnings: string[];
+  frameManuals?: { title: string; url: string }[];
 }
 
 /** Czytelne etykiety, ilości potrzebne w montażu i wymiary gotowe pochodzą z tego samego wyniku co planer. */
@@ -61,6 +65,11 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
   if (blockers.length) throw new RangeError(blockers.map((blocker) => blocker.message).join(' '));
   if (!steps.length) throw new RangeError('Projekt nie ma kroków montażu.');
   const dimension = (...values: number[]) => `${values.map((value) => formatNumber(value, 3)).join(' × ')} mm`;
+  const frameManuals = [...new Set(design.sliding.map((front) => front.systemId))].flatMap((id) => {
+    const system = catalog.slidingSystem(id);
+    const source = system?.frame && system.sources.find((s) => s.url.endsWith('/rama_gama.pdf'));
+    return source ? [{ title: system.name, url: source.url }] : [];
+  });
   return {
     name: project.name,
     furniture: project.units.map(({ id, code, dims }) => ({ id, code, dimensions: dimension(dims.w, dims.h, dims.d) })),
@@ -94,6 +103,20 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
         dimensions: dimension(p.length),
         length: p.length,
       })),
+      ...design.sliding.flatMap((front) =>
+        front.leaves.flatMap((leaf) =>
+          leaf.fillings
+            .filter((f) => f.kind !== 'board')
+            .map((f) => ({
+              key: f.key,
+              label: design.partLabels[f.key] ?? f.key,
+              name: catalog.glass(f.materialId)?.name ?? f.materialId,
+              dimensions: dimension(f.height, f.width, f.thickness),
+              length: f.height,
+              width: f.width,
+            })),
+        ),
+      ),
     ],
     hardware: design.bom.hardware.map(({ itemId, name, qty, unit }) => {
       const item = catalog.item(itemId);
@@ -114,6 +137,7 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
       };
     }),
     steps,
+    ...(frameManuals.length ? { frameManuals } : {}),
     warnings: [
       ...new Set(
         design.diagnostics

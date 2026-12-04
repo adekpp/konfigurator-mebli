@@ -14,7 +14,7 @@ interface DoorExportProps {
   catalog: Catalog;
 }
 
-type Format = 'csv' | 'pdf' | 'xlsx';
+type Format = 'csv' | 'pdf' | 'xlsx' | 'glass';
 
 export default function SlidingDoorExport({ project, design, catalog }: DoorExportProps) {
   const [busy, setBusy] = useState<Format | null>(null);
@@ -22,6 +22,7 @@ export default function SlidingDoorExport({ project, design, catalog }: DoorExpo
   const data = useMemo(() => slidingDoorDocuments(project, design, catalog), [project, design, catalog]);
   const blocked = design.diagnostics.some(({ severity }) => severity === 'error') || !data.complete;
   const noDoors = data.fronts.length === 0 && data.complete;
+  const hasGlass = data.fronts.some((f) => f.leaves.some((l) => l.fillings.some((p) => p.kind !== 'board')));
   const incompleteCuts = data.unplaced.length > 0;
   const unavailable = noDoors || blocked || busy !== null;
 
@@ -30,10 +31,13 @@ export default function SlidingDoorExport({ project, design, catalog }: DoorExpo
     setBusy(format);
     setFailed(false);
     try {
-      const { slidingDoorOrderCsv, slidingDoorOrderPdf, slidingDoorCutWorkbook } = await import(
+      const { slidingDoorOrderCsv, slidingDoorOrderPdf, slidingDoorCutWorkbook, glazingOrder } = await import(
         '@/export/slidingDoorFiles'
       );
       switch (format) {
+        case 'glass':
+          download(new Blob([glazingOrder(data).csv], { type: 'text/csv;charset=utf-8' }), 'lustra.csv');
+          break;
         case 'csv':
           download(
             new Blob([slidingDoorOrderCsv(data)], { type: 'text/csv;charset=utf-8' }),
@@ -86,6 +90,18 @@ export default function SlidingDoorExport({ project, design, catalog }: DoorExpo
         >
           Lista cięć XLSX
         </Button>
+        {hasGlass && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="col-span-2"
+            disabled={unavailable}
+            onClick={() => void exportFile('glass')}
+          >
+            Lista dla szklarza CSV
+          </Button>
+        )}
       </div>
       {noDoors ? (
         <p className="text-muted-foreground">Projekt nie zawiera drzwi przesuwnych.</p>
@@ -112,7 +128,7 @@ export default function SlidingDoorExport({ project, design, catalog }: DoorExpo
       )}
       {busy && (
         <p role="status" className="text-muted-foreground">
-          Przygotowywanie {busy.toUpperCase()}…
+          Przygotowywanie {busy === 'glass' ? 'listy dla szklarza' : busy.toUpperCase()}…
         </p>
       )}
       {failed && (

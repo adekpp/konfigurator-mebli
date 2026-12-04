@@ -6,11 +6,14 @@ import { formatNumber, pl } from '@/i18n/pl';
 import type { Bounds2, Drawing, DrawingEntity, Point2 } from './ir';
 
 export interface FrontDoorBox {
+  readonly modulePrefix?: string;
   readonly x0: number;
   readonly x1: number;
   readonly y0: number;
   readonly y1: number;
   readonly channel: number;
+  readonly fillings?: readonly { key: string; kind: 'board' | 'mirror' | 'glass'; bounds: Bounds2; label: string }[];
+  readonly profiles?: readonly { bounds: Bounds2 }[];
 }
 
 export interface FrontDrawingInput {
@@ -124,13 +127,20 @@ export function buildFrontView(
   const rearLeaves: Rectangle[] = [];
   const frontLeaves: Rectangle[] = [];
   if (doorsVisible) {
-    for (const { x0, x1, y0, y1, channel } of [...doors].sort((a, b) => a.channel - b.channel)) {
+    for (const { x0, x1, y0, y1, channel, fillings, profiles } of [...doors].sort((a, b) => a.channel - b.channel)) {
       const target = channel === 0 ? rearLeaves : frontLeaves;
-      target.push(rectangle({ min: { x: x0, y: y0 }, max: { x: x1, y: y1 } }));
+      if (!fillings?.length) target.push(rectangle({ min: { x: x0, y: y0 }, max: { x: x1, y: y1 } }));
+      for (const f of fillings ?? [])
+        target.push({ ...rectangle(f.bounds), surface: f.kind, part: { key: f.key, label: f.label } });
+      for (const profile of profiles ?? []) target.push({ ...rectangle(profile.bounds), surface: 'profile' });
     }
   }
-  const closed = new Set(modules.filter((m) => m.doors).map((m) => m.partPrefix));
-  const visibleInside = (key: string) => !doorsVisible || (modular && !closed.has(key.slice(0, key.lastIndexOf('/'))));
+  const clearModules = new Set(
+    doors.filter((door) => door.fillings?.some((f) => f.kind === 'glass')).map((door) => door.modulePrefix),
+  );
+  const closed = new Set(modules.filter((m) => m.doors && !clearModules.has(m.partPrefix)).map((m) => m.partPrefix));
+  const visibleInside = (key: string) =>
+    !doorsVisible || (modules.length ? !closed.has(key.split('/').slice(0, 2).join('/')) : clearModules.size > 0);
   for (const panel of panels) {
     if (!visibleInside(panel.key)) continue;
     if (panel.role === 'back') backing.push(rectangle(panelWorldBox(panel.placement, panel)));

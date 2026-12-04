@@ -3,6 +3,7 @@ import { Component, type ReactNode, useId, useMemo, useState } from 'react';
 import type { PartKey } from '@/core/engine/types';
 import { buildSceneModel } from '@/render/scene/buildSceneModel';
 import { Button } from '@/ui/components/ui/button';
+import { fillingLabel } from '@/ui/selection';
 import { type CameraPreset, CameraRig, Furniture, type LeafAction, StudioLight } from './FurnitureCanvas';
 import type { Viewport3DProps } from './Viewport3D';
 
@@ -65,9 +66,25 @@ export default function SceneViewport({
   const [hoveredKey, setHoveredKey] = useState<PartKey | null>(null);
   const [slide, setSlide] = useState<LeafAction | null>(null);
   const selectId = useId();
-  const profile = model.profiles.find((box) => box.partKey === selectedKey);
-  const selectedLeaf = model.leaves.find((leaf) => leaf.partKey === selectedKey || leaf.id === profile?.leafId);
-  const selection = profile || result.panels.some((panel) => panel.key === selectedKey) ? selectedKey : null;
+  const selectedBox =
+    model.panels.find((box) => box.partKey === selectedKey) ??
+    model.profiles.find((box) => box.partKey === selectedKey);
+  const selectedLeaf = selectedBox?.leafId ? model.leaves.find((leaf) => leaf.id === selectedBox.leafId) : undefined;
+  const selection = selectedBox?.partKey ?? null;
+  const glazing = result.sliding.flatMap((front) =>
+    front.leaves.flatMap((leaf, index) =>
+      leaf.fillings.flatMap((f, i) =>
+        f.kind === 'board'
+          ? []
+          : [
+              {
+                key: f.key,
+                label: fillingLabel(f.kind, index, i, result.sliding.length > 1 ? partLabel?.(f.key) : undefined),
+              },
+            ],
+      ),
+    ),
+  );
   const activeFocus = focus?.id !== resetAfterFocus ? focus : undefined;
 
   function activate(leafId: string, pointer: boolean) {
@@ -158,6 +175,11 @@ export default function SceneViewport({
                 </option>
               );
             })}
+            {glazing.map((f) => (
+              <option key={f.key} value={f.key}>
+                {f.label}
+              </option>
+            ))}
             {result.linear.map((part) => (
               <option key={part.key} value={part.key}>
                 {partLabel?.(part.key) ?? part.key}

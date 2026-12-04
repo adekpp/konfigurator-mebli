@@ -1,4 +1,5 @@
-﻿import type { EditCommand } from '@/core/edit/commands';
+import type { EditCommand } from '@/core/edit/commands';
+import { DEFAULT_BACK_GROOVE } from '@/core/engine/parts/groovedBack';
 import { type Construction, DimsSchema, type FurnitureUnit } from '@/core/model/schema';
 import { pl } from '@/i18n/pl';
 import { fieldClass, NumberField } from './NumberField';
@@ -19,6 +20,7 @@ export function DimensionsForm({ unit, ceilingH, dispatch }: DimensionsFormProps
   const base = construction.base;
   const baseKind = base?.kind ?? 'plinth';
   const backKind = construction.back?.kind ?? 'nailed';
+  const groove = construction.back?.groove ?? DEFAULT_BACK_GROOVE;
 
   return (
     <div className="grid gap-6">
@@ -50,15 +52,35 @@ export function DimensionsForm({ unit, ceilingH, dispatch }: DimensionsFormProps
           <select
             className={fieldClass}
             value={backKind}
-            onChange={(event) =>
-              setConstruction({ back: { kind: event.currentTarget.value === 'none' ? 'none' : 'nailed' } })
-            }
+            onChange={(event) => {
+              const kind = event.currentTarget.value;
+              if (kind === 'nailed' || kind === 'none' || kind === 'groove')
+                setConstruction({ back: { kind, ...(kind === 'groove' && { groove }) } });
+            }}
           >
-            {backKind === 'groove' && <option value="groove">{copy.groove}</option>}
+            <option value="groove">{copy.groove}</option>
             <option value="nailed">{copy.nailed}</option>
             <option value="none">{copy.none}</option>
           </select>
         </label>
+        {backKind === 'groove' &&
+          (
+            [
+              ['w', 'Szerokość wpustu', 0.1, 20],
+              ['d', 'Głębokość wpustu', 0.1, 15],
+              ['inset', 'Od tylnej krawędzi do wpustu', 0, 50],
+            ] as const
+          ).map(([field, label, min, max]) => (
+            <NumberField
+              key={field}
+              label={label}
+              min={min}
+              max={max}
+              step="any"
+              value={groove[field]}
+              onCommit={(value) => setConstruction({ back: { kind: 'groove', groove: { ...groove, [field]: value } } })}
+            />
+          ))}
         <label className="grid gap-1 font-medium text-sm">
           {copy.base}
           <select

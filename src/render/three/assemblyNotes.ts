@@ -96,7 +96,7 @@ export function checkAnnotations(
   }
   if (step.action === 'adjust') {
     for (const key of step.camera.focus) {
-      const leaf = boxes.find((box) => box.partKey === key && key.endsWith('-WP'));
+      const leaf = boxes.find((box) => box.partKey === key && /-WP(?::|$)/.test(key));
       if (!leaf) continue;
       const centre = project(leaf.centre);
       const span = 62;

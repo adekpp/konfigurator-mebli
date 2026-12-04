@@ -12,6 +12,7 @@ interface CarcassInput {
   readonly dims: { readonly w: number; readonly h: number; readonly d: number };
   readonly board: Board;
   readonly backThickness: number;
+  readonly rearPlinthInset?: number;
   readonly baseHeight: number;
   readonly baseSetback: number;
   readonly precision: Precision;
@@ -23,6 +24,7 @@ export function buildCarcass(
 ): { readonly panels: readonly Panel[]; readonly opening: Opening } | undefined {
   const { prefix, dims, board, backThickness, baseHeight, baseSetback, precision, origin = ZERO } = input;
   const t = board.tAct;
+  const rearPlinthInset = input.rearPlinthInset ?? 0;
   const clearW = dims.w - 2 * t;
   const clearH = dims.h - baseHeight - 2 * t;
   const depth = q(dims.d - backThickness, precision, 'down');
@@ -33,7 +35,7 @@ export function buildCarcass(
     clearH <= 0 ||
     depth <= 0 ||
     crownL <= 0 ||
-    (baseHeight > 0 && (plinthW <= 0 || depth - baseSetback - 2 * t < -EPS))
+    (baseHeight > 0 && (plinthW <= 0 || depth - rearPlinthInset - baseSetback - 2 * t < -EPS))
   ) {
     return undefined;
   }
@@ -58,7 +60,12 @@ export function buildCarcass(
         role: 'plinthFront',
         min: { x, y, z: dims.d - baseSetback - t },
       }),
-      createPanel({ ...strip, key: `${prefix}/plinth:rear`, role: 'plinthRear', min: { x, y, z } }),
+      createPanel({
+        ...strip,
+        key: `${prefix}/plinth:rear`,
+        role: 'plinthRear',
+        min: { x, y, z: z + rearPlinthInset },
+      }),
     );
   }
   return {

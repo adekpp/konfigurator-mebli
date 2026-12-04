@@ -84,13 +84,29 @@ function dimension(entity: Extract<DrawingEntity, { kind: 'dimension' }>, size: 
   ].join('');
 }
 
-function renderEntity(entity: DrawingEntity, textSize: number): string {
+function renderEntity(entity: DrawingEntity, textSize: number, interactive: boolean): string {
   switch (entity.kind) {
     case 'line':
       return line(entity.from, entity.to);
     case 'rectangle': {
       const { min, max } = entity.bounds;
-      return `<rect x="${n(min.x)}" y="${n(-max.y)}" width="${n(max.x - min.x)}" height="${n(max.y - min.y)}"/>`;
+      const palette = { board: '#dfcbb1', mirror: '#bdcfd5', glass: '#e4f2ef', profile: '#a5abaa' };
+      const fill = entity.surface
+        ? ` fill="${palette[entity.surface]}"${entity.surface === 'glass' ? ' fill-opacity="0.48"' : ''}`
+        : '';
+      const action =
+        interactive && entity.part
+          ? ` data-part-key="${escapeXml(entity.part.key)}" role="button" tabindex="0" aria-label="${escapeXml(entity.part.label)}"`
+          : '';
+      const rect = `<rect${fill}${action} x="${n(min.x)}" y="${n(-max.y)}" width="${n(max.x - min.x)}" height="${n(max.y - min.y)}"/>`;
+      if (entity.surface !== 'mirror' && entity.surface !== 'glass') return rect;
+      const w = max.x - min.x,
+        h = max.y - min.y,
+        length = Math.min(w * 0.18, h * 0.16);
+      const x = min.x + w * 0.66,
+        y = min.y + h * 0.66;
+      const gleam = (offset: number) => line({ x: x + offset, y }, { x: x + length + offset, y: y + length });
+      return `${rect}<g pointer-events="none" stroke="#fff">${gleam(0)}${gleam(length * 0.23)}</g>`;
     }
     case 'circle':
       return `<circle cx="${n(entity.centre.x)}" cy="${n(-entity.centre.y)}" r="${n(entity.radius)}"/>`;
@@ -102,7 +118,7 @@ function renderEntity(entity: DrawingEntity, textSize: number): string {
 }
 
 /** Samodzielny SVG. Znaczniki i styl pochodzą z renderera, a tekst jest kodowany jako XML. */
-export function toSvgString(drawing: Drawing, size?: { width: number; height: number }): string {
+export function toSvgString(drawing: Drawing, size?: { width: number; height: number }, interactive = false): string {
   const { min, max } = drawing.bounds;
   const viewBox = [min.x, -max.y, max.x - min.x, max.y - min.y].map(n).join(' ');
   const dimensions = size ? ` width="${n(size.width)}" height="${n(size.height)}"` : '';
@@ -111,12 +127,12 @@ export function toSvgString(drawing: Drawing, size?: { width: number; height: nu
     const { stroke, fill, weight } = PALETTE[layer.style];
     return [
       `  <g data-layer="${escapeXml(layer.name)}" stroke="${stroke}" fill="${fill}" stroke-width="${n(weight * drawing.textSize)}">`,
-      ...layer.entities.map((entity) => `    ${renderEntity(entity, drawing.textSize)}`),
+      ...layer.entities.map((entity) => `    ${renderEntity(entity, drawing.textSize, interactive)}`),
       '  </g>',
     ];
   });
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" role="img"${dimensions} viewBox="${viewBox}" font-family="Roboto, Arial, sans-serif">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" role="${interactive ? 'group' : 'img'}"${dimensions} viewBox="${viewBox}" font-family="Roboto, Arial, sans-serif">`,
     `  <title>${escapeXml(drawing.title)}</title>`,
     ...layers,
     '</svg>',

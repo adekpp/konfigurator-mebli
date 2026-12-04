@@ -1,0 +1,163 @@
+{
+  "format": "konfigurator-mebli/projekt",
+  "schemaVersion": 3,
+  "catalogVersion": "2026.12.10",
+  "appVersion": "0.0.0",
+  "project": {
+    "schemaVersion": 3,
+    "id": "m5-laguna",
+    "name": "M5 – Laguna RAMA, płyta i lustro",
+    "catalogVersion": "2026.12.10",
+    "cuttingService": {
+      "presetId": "hurtownia-ogolna",
+      "name": "Hurtownia — profil ogólny",
+      "sheet": {
+        "l": 2800,
+        "w": 2070
+      },
+      "kerf": 4.4,
+      "trim": 10,
+      "minPart": {
+        "long": 240,
+        "short": 100
+      },
+      "precision": 1,
+      "tolerance": 1,
+      "bandAllowance": 30,
+      "services": {
+        "cups": false,
+        "groove": false
+      }
+    },
+    "room": {
+      "ceilingH": 2700
+    },
+    "units": [
+      {
+        "id": "n1",
+        "code": "SZ1",
+        "type": "wardrobe",
+        "dims": {
+          "w": 1800,
+          "h": 2400,
+          "d": 650
+        },
+        "construction": {
+          "top": "between",
+          "bottom": "between",
+          "back": {
+            "kind": "nailed"
+          },
+          "base": {
+            "kind": "plinth",
+            "h": 100,
+            "setback": 0
+          },
+          "connector": {
+            "systemId": "konfirmat-7x50",
+            "autoSwitch": false
+          },
+          "wallFixing": true
+        },
+        "materials": {
+          "carcass": "plyta-wiorowa-18-biala",
+          "back": "hdf-3-bialy",
+          "edgeThin": "abs-22x0.8-bialy",
+          "fronts": "plyta-wiorowa-18-biala"
+        },
+        "bodies": [
+          {
+            "id": "n2",
+            "width": {
+              "flex": 1
+            },
+            "tiers": [
+              {
+                "id": "n3",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "id": "komora",
+                  "kind": "split",
+                  "axis": "x",
+                  "sizes": [
+                    {
+                      "flex": 1
+                    },
+                    {
+                      "flex": 1
+                    }
+                  ],
+                  "children": [
+                    {
+                      "id": "komoraL",
+                      "kind": "cell"
+                    },
+                    {
+                      "id": "komoraP",
+                      "kind": "cell"
+                    }
+                  ],
+                  "dividers": [
+                    {
+                      "id": "d1",
+                      "kind": "partition",
+                      "anchor": {
+                        "to": "slidingOverlap",
+                        "index": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "fronts": [
+          {
+            "kind": "sliding",
+            "id": "n21",
+            "systemId": "laguna-rama-gama",
+            "mount": "inCarcass",
+            "tierId": "n3",
+            "leafCount": 2,
+            "softClose": false,
+            "leaves": [
+              {
+                "fillings": [
+                  {
+                    "id": "p1",
+                    "kind": "board",
+                    "height": {
+                      "mm": 900
+                    }
+                  },
+                  {
+                    "id": "l1",
+                    "kind": "mirror",
+                    "height": {
+                      "flex": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "fillings": [
+                  {
+                    "id": "l2",
+                    "kind": "mirror",
+                    "height": {
+                      "flex": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "nextId": 22
+  }
+}

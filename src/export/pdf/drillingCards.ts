@@ -1,6 +1,7 @@
 import type { Column, Content, TableCell } from 'pdfmake/interfaces';
 import { PANEL_EDGES } from '@/core/geometry/panelFrame';
 import { decimalForCutList as mm } from '@/core/outputs/exporters/cutListTables';
+import { describeGroove } from '@/core/outputs/grooves';
 import type { DrillingCard, DrillingDocuments, DrillingFace, DrillingHole } from '@/drawings/drilling';
 import { drillingFaceDiagram } from './drillingCardDiagram';
 import { PDF_FONT_FAMILY, type PdfFontFiles } from './fonts';
@@ -43,7 +44,7 @@ function views(card: DrillingCard): Content[] {
   if (!a || !b) throw new RangeError('Karta wymaga projekcji lica A i B.');
   const width = (WIDTH - 16) / 2;
   const result: Content[] = [];
-  if (b.holes.length) {
+  if (b.holes.length || card.grooves?.some((g) => g.face === 'B')) {
     result.push(
       { columns: [faceView(card, a, width, 134, b.holes), faceView(card, b, width, 134)], columnGap: 16 },
       {
@@ -169,6 +170,14 @@ function cardContent(card: DrillingCard, index: number): Content[] {
       text: edges.length ? `Oklejone krawędzie (gruba linia): ${edges.join('   ·   ')}` : 'Bez obrzeży.',
       margin: [0, 2, 0, 12],
     },
+    ...(card.grooves ?? []).map(
+      (g) =>
+        ({
+          text: `${describeGroove(g, l)}. Wykonanie: ${g.by === 'service' ? 'hurtownia' : 'warsztat'}.`,
+          bold: true,
+          margin: [0, 0, 0, 6],
+        }) satisfies Content,
+    ),
     ...views(card),
     ...(hasHoles
       ? [

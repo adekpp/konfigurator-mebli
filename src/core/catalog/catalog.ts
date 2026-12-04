@@ -25,7 +25,7 @@ interface ItemRef {
   readonly kind: HardwareKind;
   readonly fastener?: 'screw' | 'confirmat' | 'nail';
   readonly position?: string;
-  readonly profileRole?: 'handle' | 'bottomRail' | 'drawerInnerFront';
+  readonly profileRole?: 'handle' | 'bottomRail' | 'horizontalRail' | 'divider' | 'drawerInnerFront';
 }
 
 function itemRefs(data: CatalogData): ItemRef[] {
@@ -72,12 +72,30 @@ function itemRefs(data: CatalogData): ItemRef[] {
         kind: 'profile',
         profileRole: 'bottomRail',
       });
-    refs.push({
-      path: ['slidingSystems', i, 'trackScrews', 'itemId'],
-      id: s.trackScrews.itemId,
-      kind: 'fastener',
-      fastener: 'screw',
-    });
+    if (s.frame) {
+      for (const field of ['boardWedgeItemId', 'glassWedgeItemId'] as const) {
+        refs.push({ path: ['slidingSystems', i, 'frame', field], id: s.frame[field], kind: 'slidingKit' });
+      }
+      refs.push({
+        path: ['slidingSystems', i, 'frame', 'horizontalItemId'],
+        id: s.frame.horizontalItemId,
+        kind: 'profile',
+        profileRole: 'horizontalRail',
+      });
+      refs.push({
+        path: ['slidingSystems', i, 'frame', 'dividerItemId'],
+        id: s.frame.dividerItemId,
+        kind: 'profile',
+        profileRole: 'divider',
+      });
+    }
+    if (s.trackScrews)
+      refs.push({
+        path: ['slidingSystems', i, 'trackScrews', 'itemId'],
+        id: s.trackScrews.itemId,
+        kind: 'fastener',
+        fastener: 'screw',
+      });
   });
   data.drawerSystems.forEach((system, i) => {
     if (system.metal) {
@@ -233,6 +251,7 @@ export function createCatalog(
     data,
     find: (id) => index.get(id),
     board: byId(data.boards),
+    glass: byId(data.glass),
     edgeBand: byId(data.edgeBands),
     item,
     connector: byId(data.connectors),

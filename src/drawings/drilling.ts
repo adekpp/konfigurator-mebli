@@ -1,5 +1,5 @@
 import type { Catalog } from '@/core/catalog/types';
-import type { BuildResult, Panel } from '@/core/engine/types';
+import type { BuildResult, Panel, PanelGroove } from '@/core/engine/types';
 import { type Axis6, negate, type SignedAxis } from '@/core/geometry/axis6';
 import type { PanelEdge, PanelSize } from '@/core/geometry/panelFrame';
 import { PANEL_NAMES } from '@/core/outputs/labels';
@@ -20,6 +20,7 @@ export interface DrillingCard {
   materialId: string;
   materialName: string;
   grain: boolean;
+  grooves?: readonly PanelGroove[];
   reference: string;
   edges: Record<PanelEdge, { id: string; name: string } | null>;
   pattern: DrillingPattern;
@@ -113,6 +114,7 @@ export function drillingDocuments(
       reference: mountedReference(panel.placement.axes),
       grain: panel.grain ?? board?.grain ?? false,
       edges: cardEdges(panel, catalog),
+      ...(panel.grooves && { grooves: panel.grooves }),
       pattern,
     });
   }
