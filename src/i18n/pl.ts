@@ -80,6 +80,14 @@ export const pl = {
     doors: 'Drzwi',
     panel: 'Formatka',
   },
+  drawing: {
+    frontWithDoors: 'Rzut z przodu z drzwiami',
+    frontWithoutDoors: 'Rzut z przodu bez drzwi',
+    showDoors: 'Pokaż drzwi',
+    scrollRegion: 'Rysunek szafy',
+    dimensionsMm: 'Wymiary w mm',
+    unavailable: 'Rysunek pojawi się po poprawnym obliczeniu geometrii korpusu.',
+  },
   shell: {
     stepsHeading: 'Kroki',
     inspectorHeading: 'Inspektor',
