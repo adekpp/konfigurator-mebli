@@ -66,7 +66,9 @@ function describeOperation(hole: Hole): string {
   const { face, x, y, z, dia, depth, cb, purpose } = hole;
   const at = `X ${decimalForCutList(x)}, Y ${decimalForCutList(y)}, Z ${decimalForCutList(z)}`;
   const drill = `Ø${decimalForCutList(dia)}, ${depth === 'through' ? 'na wylot' : `gł. ${decimalForCutList(depth)}`}`;
-  const counterbore = cb ? `, pogłębienie Ø${decimalForCutList(cb.dia)} × ${decimalForCutList(cb.depth)}` : '';
+  const counterbore = cb
+    ? `, pogłębienie Ø${decimalForCutList(cb.dia)}${cb.depth === undefined ? '' : ` × ${decimalForCutList(cb.depth)}`}`
+    : '';
   return `${face}: ${at}, ${drill}${counterbore} (${purpose})`;
 }
 

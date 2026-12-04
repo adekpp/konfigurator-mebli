@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
-test('pobiera rzeczywist? list? formatek i stosuje profil hurtowni', async ({ page }) => {
+test('pobiera rzeczywistą listę formatek i stosuje profil hurtowni', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('banner').getByRole('button', { name: 'Eksport', exact: true }).click();
   const inspector = page.getByRole('complementary', { name: 'Inspektor' });
@@ -22,7 +22,7 @@ test('pobiera rzeczywist? list? formatek i stosuje profil hurtowni', async ({ pa
   expect(xlsx.suggestedFilename()).toMatch(/\.xlsx$/);
   expect((await readFile(await xlsx.path())).subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 3, 4]));
 
-  await inspector.getByLabel('Kr?tszy bok').fill('110');
+  await inspector.getByLabel('Krótszy bok').fill('110');
   await inspector.getByRole('button', { name: 'Zapisz profil' }).click();
   await expect(inspector.getByRole('button', { name: 'Pobierz CSV' })).toBeDisabled();
   await page.getByRole('button', { name: 'Cofnij', exact: true }).click();
