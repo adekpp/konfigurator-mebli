@@ -6,6 +6,7 @@ import { mmToPt } from './units';
 
 const ink = '#176654';
 const paths: Record<AssemblyTool | 'lift' | 'wall' | 'cap' | 'kit' | 'bracket' | 'socket', string> = {
+  router: 'M3 25h26 M7 22h18v3H7z M10 22V10h12v12 M12 10V6h8v4 M6 18H3v-6h5 M24 18h5v-6h-5 M16 20v9',
   hex4: 'M6 4h4v19h17v4H6z',
   metalBits: 'M7 25V8l2-4 2 4v17z M7 11l4 4m-4 0 4 4 M17 25V8l3-5 3 5v17z M17 10l6 5m-6 0 6 5',
   handling: 'M4 27h24 M7 26V9h5v14h15 M15 18V7h10v11z M6 29h3 M23 29h3',

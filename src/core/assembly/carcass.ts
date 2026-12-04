@@ -3,6 +3,7 @@ import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { FurnitureUnit } from '@/core/model/schema';
 import { CONTACT_TOL } from '@/core/numeric/tolerance';
 import { PANEL_NAMES } from '@/core/outputs/labels';
+import { insertBackBefore } from './groovedBack';
 import type { UnitSteps } from './steps';
 
 function jointParts(facts: readonly HardwarePlacement[]): string[] {
@@ -59,8 +60,9 @@ export function planCarcass(
     add: [left.key],
     warnings: ['orientation'],
   });
-  for (const { panel } of located) if (!attach(plan, panel, 'P4')) return false;
-  if (!attach(plan, right, 'P4')) return false;
+  for (const panel of [...located.map((item) => item.panel), right]) {
+    if (!insertBackBefore(plan, panel) || !attach(plan, panel, 'P4')) return false;
+  }
   const frame = [left.key, right.key, ...structure.map((p) => p.key)];
   plan.pose = 'frontDown';
   plan.add('P5', {
@@ -79,13 +81,16 @@ export function planCarcass(
     action: 'square',
     title: 'Wyrównaj przekątne korpusu',
     instruction:
-      'Zmierz obie przekątne z tyłu, między przeciwległymi narożnikami. Skoryguj korpus, aż pomiary będą równe, i zabezpiecz go przed przesunięciem.',
+      'Zmierz obie przekątne z tyłu, między przeciwległymi narożnikami. Skoryguj korpus, aż pomiary będą równe, i zabezpiecz go przed przesunięciem.' +
+      (right.grooves?.length
+        ? ' Sprawdź, czy wszystkie krawędzie HDF pozostały w rowkach. Zapewnij tymczasowe usztywnienie ramy na czas obrotu i przenoszenia.'
+        : ''),
     context: frame,
     tools: ['tape'],
     warnings: ['diagonals'],
     view: 'top',
   });
-  for (const back of panels.filter((p) => p.role === 'back')) {
+  for (const back of panels.filter((p) => p.role === 'back' && !plan.fitted.has(p.key))) {
     const facts = plan.facts('back', (fact) => fact.assembly.parts.includes(back.key));
     if (!facts.length) return false;
     const partition = facts.some(({ assembly }) =>

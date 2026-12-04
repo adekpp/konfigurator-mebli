@@ -1,4 +1,4 @@
-﻿import type { AssemblyPlan } from '@/core/assembly/types';
+import type { AssemblyPlan } from '@/core/assembly/types';
 import type { SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
@@ -24,7 +24,17 @@ export interface Hole {
   readonly by: 'service' | 'diy';
 }
 
+/** Rowek przelotowy równoległy do D2, od S1 do S2; inset od D2 do bliższej ścianki rowka. */
+export interface PanelGroove {
+  readonly face: 'A' | 'B';
+  readonly inset: number;
+  readonly width: number;
+  readonly depth: number;
+  readonly by: 'diy' | 'service';
+}
+
 export interface Panel extends PanelSize {
+  readonly grooves?: readonly PanelGroove[];
   readonly key: PartKey;
   readonly role: PanelRole;
   readonly boardId: string;

@@ -1,6 +1,7 @@
 import type { Board, Catalog } from '@/core/catalog/types';
 import type { Hole } from '@/core/engine/types';
 import type { CuttingServiceProfile } from '@/core/model/cuttingService';
+import { describeGroove } from '../grooves';
 import type { CutListRow } from '../types';
 
 export type CutListCell = string | number | null;
@@ -115,10 +116,10 @@ function createTable(rows: readonly CutListRow[], first: CutListRow, input: CutL
       legend,
       row.cutL,
       row.cutW,
-      row.serviceOps
-        .filter(({ by }) => by === 'service')
-        .map(describeOperation)
-        .join(' | '),
+      [
+        ...row.serviceOps.filter(({ by }) => by === 'service').map(describeOperation),
+        ...(row.serviceGrooves ?? []).map((g) => describeGroove(g, row.l)),
+      ].join(' | '),
       row.notes,
     ];
   });
