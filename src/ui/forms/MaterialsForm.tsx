@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react';
+import { matchesSlidingFillingBoard } from '@/core/catalog/slidingFilling';
 import type { Board, Catalog, EdgeBand } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { Panel } from '@/core/engine/types';
@@ -44,7 +45,7 @@ function matchesRole(board: Board, role: MaterialRole, unit: FurnitureUnit, cata
     unit.fronts.every((front) => {
       if (front.kind !== 'sliding') return true;
       const system = catalog.slidingSystem(front.systemId);
-      return system === undefined || approxEq(board.tNom, system.fillingT);
+      return system === undefined || matchesSlidingFillingBoard(board, system.fillingT);
     })
   );
 }

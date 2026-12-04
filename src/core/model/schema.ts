@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { CuttingServiceProfileSchema } from './cuttingService';
 import { IdSchema, numericIdValue } from './ids';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const DiagnosticFingerprintSchema = z.string().min(1);
 

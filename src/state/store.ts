@@ -26,7 +26,7 @@ interface AppState {
   setSaveStatus: (status: SaveStatus) => void;
 }
 
-export function createAppStore(project: Project, saveStatus: SaveStatus = 'idle') {
+export function createAppStore(project: Project, saveStatus: SaveStatus = 'idle', catalogVersion?: string) {
   return createStore<AppState>()(
     temporal(
       immer((set, get) => ({
@@ -34,10 +34,14 @@ export function createAppStore(project: Project, saveStatus: SaveStatus = 'idle'
         ui: { step: 'dimensions', viewMode: 'view3d', saveStatus, refusal: null },
         dispatch: (command) => get().dispatchMany([command]),
         dispatchMany: (commands) => {
-          const result = applyCommands(get().project, commands);
+          const previous = get().project;
+          const result = applyCommands(previous, commands);
           set((state) => {
             if (result.ok) {
-              state.project = result.project;
+              state.project =
+                catalogVersion && result.project !== previous && result.project.catalogVersion !== catalogVersion
+                  ? { ...result.project, catalogVersion }
+                  : result.project;
               state.ui.refusal = null;
             } else {
               state.ui.refusal = result.refusal;

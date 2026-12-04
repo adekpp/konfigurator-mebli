@@ -19,7 +19,7 @@ import { stepStatuses } from '@/ui/shell/stepStatuses';
 import { TopBar } from '@/ui/shell/TopBar';
 import { Viewport } from '@/ui/shell/Viewport';
 
-const session = restoreSession(loadAutosavedProject);
+const session = restoreSession(loadAutosavedProject, defaultCatalog.version);
 const selectDesign = createDesignSelector(defaultCatalog);
 
 export function App() {
@@ -119,6 +119,7 @@ function Editor({ store }: { store: AppStore }) {
           dispatchMany={dispatchMany}
           onHighlightDiagnostic={(issue) => setHovered(issue && { project, issue })}
           onShowDiagnostic={showDiagnostic}
+          onEditMaterial={() => setStep('materials')}
           panel={panel}
           selection={selection}
           onSelect={select}

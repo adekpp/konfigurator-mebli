@@ -16,6 +16,7 @@ const STEPS_BY_AREA: Readonly<Record<string, StepKey>> = {
   hanging: 'interior',
   partition: 'interior',
   catalog: 'materials',
+  material: 'materials',
   rail: 'hardware',
   joint: 'hardware',
   wallFixing: 'hardware',

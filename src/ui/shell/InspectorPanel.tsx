@@ -5,12 +5,14 @@ import type { Diagnostic, Panel } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { countOf, editRefusalMessage, pl, type StepKey } from '@/i18n/pl';
 import { type PresetKey, presets } from '@/state/presets';
+import { Button } from '@/ui/components/ui/button';
 import { DiagnosticsPanel } from '@/ui/diagnostics/DiagnosticsPanel';
 import { SelectedElement } from '@/ui/diagnostics/SelectedElement';
 import { diagnosticTargets } from '@/ui/diagnosticTargets';
 import { CutListExport } from '@/ui/exports/CutListExport';
 import { CuttingServiceForm } from '@/ui/forms/CuttingServiceForm';
 import { DimensionsForm } from '@/ui/forms/DimensionsForm';
+import { MaterialsForm, PanelMaterialForm } from '@/ui/forms/MaterialsForm';
 import { fieldClass } from '@/ui/forms/NumberField';
 import { SlidingDoorsForm } from '@/ui/forms/SlidingDoorsForm';
 import { InteriorActions } from '@/ui/interior/InteriorActions';
@@ -26,6 +28,7 @@ interface InspectorPanelProps {
   dispatchMany: (commands: readonly EditCommand[]) => void;
   onHighlightDiagnostic: (diagnostic: Diagnostic | null) => void;
   onShowDiagnostic: (diagnostic: Diagnostic) => void;
+  onEditMaterial: () => void;
   panel: Panel | undefined;
   selection: EditorSelection | null;
   onSelect: (selection: EditorSelection | null) => void;
@@ -42,12 +45,15 @@ export function InspectorPanel({
   dispatchMany,
   onHighlightDiagnostic,
   onShowDiagnostic,
+  onEditMaterial,
   panel,
   selection,
   onSelect,
   onSelectPreset,
 }: InspectorPanelProps) {
   const [unit] = project.units;
+  const panelUnit = panel && project.units.find(({ id }) => panel.key.startsWith(`${id}/`));
+  const materialUnit = panelUnit ?? unit;
   const preset = (Object.keys(presets) as PresetKey[]).find((key) => presets[key].id === project.id) ?? '';
   return (
     <aside
@@ -124,10 +130,23 @@ export function InspectorPanel({
           <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
         </div>
       )}
-      {step === 'hardware' || step === 'materials' ? (
-        <p className="text-muted-foreground text-sm">{pl.configuration.stepUnavailable}</p>
-      ) : null}
+      {step === 'materials' &&
+        (materialUnit ? (
+          <MaterialsForm unit={materialUnit} catalog={catalog} dispatch={dispatch} />
+        ) : (
+          <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>
+        ))}
+      {step === 'hardware' ? <p className="text-muted-foreground text-sm">{pl.configuration.stepUnavailable}</p> : null}
       {panel && <SelectedElement panel={panel} design={design} catalog={catalog} />}
+      {panel &&
+        panelUnit &&
+        (step === 'materials' ? (
+          <PanelMaterialForm panel={panel} unit={panelUnit} catalog={catalog} dispatch={dispatch} />
+        ) : (
+          <Button type="button" className="mt-2" size="sm" variant="outline" onClick={onEditMaterial}>
+            Edytuj materiał i słoje
+          </Button>
+        ))}
       {refusal && (
         <p className="mt-4 text-destructive text-sm" role="alert">
           {editRefusalMessage(refusal)}
