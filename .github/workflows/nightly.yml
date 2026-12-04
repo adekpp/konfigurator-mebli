@@ -1,6 +1,8 @@
 name: Nightly
 
 # Pełny zestaw kontroli co noc na Linuksie i na Windows (system lokalnej pracy) — plan, „Weryfikacja”.
+# Z harmonogramu tylko po dniu z nowymi commitami na main (job `changes`), żeby nie zużywać minut Actions
+# (prywatne repo, Windows liczony ×2) w dni bez zmian.
 on:
   schedule:
     # 02:00 UTC = 03:00 (zima) / 04:00 (lato) czasu polskiego.
@@ -19,7 +21,33 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Nowe commity na main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Okno 26 h zamiast 24 h: zapas na opóźnienia harmonogramu GitHub (w najgorszym razie commit sprawdzimy dwa razy).
+      - name: Czy ostatni commit jest młodszy niż 26 h
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          echo "Ostatni commit na ${GITHUB_REF_NAME}: $((age / 3600)) h temu (zdarzenie: ${EVENT})."
+          if [ "$EVENT" != "schedule" ] || [ "$age" -lt 93600 ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Brak nowych commitów od ponad 26 h — pełny zestaw pominięty."
+          fi
+
   full:
+    needs: changes
+    if: ${{ needs.changes.outputs.run == 'true' }}
     name: Pełny zestaw (${{ matrix.os }})
     strategy:
       fail-fast: false
