@@ -1,0 +1,119 @@
+﻿import type { LinearPart, Panel, PartKey } from '@/core/engine/types';
+import type { LayoutNode, Project } from '@/core/model/schema';
+
+type PanelRole = Panel['role'];
+
+export const PANEL_NAMES: Readonly<Record<PanelRole, string>> = {
+  sideLeft: 'Bok',
+  sideRight: 'Bok',
+  top: 'Wieniec',
+  bottom: 'Wieniec',
+  plinthFront: 'Listwa cokołu',
+  plinthRear: 'Listwa cokołu',
+  partition: 'Przegroda',
+  fixedShelf: 'Półka stała',
+  adjShelf: 'Półka ruchoma',
+  slidingFilling: 'Wypełnienie skrzydła',
+  back: 'Plecy',
+};
+
+const CORPUS_CODES: Readonly<Partial<Record<PanelRole, string>>> = {
+  sideLeft: 'BL',
+  sideRight: 'BP',
+  top: 'WG',
+  bottom: 'WD',
+  plinthFront: 'CK',
+  plinthRear: 'CKT',
+};
+
+interface PartIdentity {
+  readonly label: string;
+  readonly unit: string;
+}
+
+interface TierLabels {
+  readonly unit: string;
+  readonly prefix: string;
+  readonly layout: ReadonlyMap<string, string>;
+}
+
+/** Numerujemy na podstawie uporządkowanego drzewa, niezależnie od wymiarów i materiału. */
+function labelLayout(root: LayoutNode): ReadonlyMap<string, string> {
+  const labels = new Map<string, string>();
+  let partition = 0;
+  let rail = 0;
+  const shelves = new Map<string, number>();
+
+  function visit(node: LayoutNode, columns: readonly number[]) {
+    if (node.kind === 'cell') {
+      if (node.insert?.kind === 'rail') labels.set(`rail:${node.insert.id}`, `DR${++rail}`);
+      return;
+    }
+    for (const [index, child] of node.children.entries()) {
+      visit(child, node.axis === 'x' ? [...columns, index + 1] : columns);
+      const divider = node.dividers[index];
+      if (!divider) continue;
+      switch (divider.kind) {
+        case 'partition':
+          labels.set(`div:${divider.id}`, `PZ${++partition}`);
+          break;
+        case 'fixedShelf':
+        case 'adjShelf': {
+          const type = divider.kind === 'fixedShelf' ? 'PS' : 'PR';
+          const group = `K${columns.length ? columns.join('.') : '1'}-${type}`;
+          const number = (shelves.get(group) ?? 0) + 1;
+          shelves.set(group, number);
+          labels.set(`div:${divider.id}`, `${group}${number}`);
+          break;
+        }
+        case 'virtual':
+          break;
+      }
+    }
+  }
+
+  visit(root, []);
+  return labels;
+}
+
+function indexTiers(project: Project): ReadonlyMap<string, TierLabels> {
+  const tiers = new Map<string, TierLabels>();
+  for (const unit of project.units) {
+    for (const [b, body] of unit.bodies.entries()) {
+      const bodyCode = unit.bodies.length === 1 ? unit.code : `${unit.code}-B${b + 1}`;
+      for (const [t, tier] of body.tiers.entries()) {
+        const prefix = t === 0 ? bodyCode : `${bodyCode}-K${t + 1}`;
+        tiers.set(`${unit.id}/${body.id}.${tier.id}`, { unit: unit.code, prefix, layout: labelLayout(tier.interior) });
+      }
+    }
+  }
+  return tiers;
+}
+
+function panelCode(panel: Panel, suffix: string): string {
+  const { role } = panel;
+  if (role === 'back') return suffix.startsWith('back:') ? `PL${suffix.slice(5)}` : 'PL';
+  return CORPUS_CODES[role] ?? suffix;
+}
+
+export function identifyParts(
+  project: Project,
+  panels: readonly Panel[],
+  linear: readonly LinearPart[],
+): ReadonlyMap<PartKey, PartIdentity> {
+  const tiers = indexTiers(project);
+  const items = new Map<PartKey, PartIdentity>();
+  function assign(key: PartKey, panel?: Panel) {
+    const [unitId, bodyTier] = key.split('/');
+    const tier = tiers.get(`${unitId}/${bodyTier}`);
+    const suffix = key.slice(key.lastIndexOf('/') + 1);
+    const code = tier?.layout.get(suffix) ?? (panel ? panelCode(panel, suffix) : suffix);
+    items.set(key, {
+      label: tier ? `${tier.prefix}-${code}` : key,
+      unit: tier?.unit ?? unitId ?? '',
+    });
+  }
+  for (const panel of panels) assign(panel.key, panel);
+  for (const part of linear) assign(part.key);
+  return items;
+}

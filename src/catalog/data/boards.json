@@ -1,4 +1,4 @@
-[
+﻿[
   {
     "id": "plyta-wiorowa-18-biala",
     "name": "Płyta wiórowa laminowana 18 mm, biała (uni)",
@@ -10,9 +10,10 @@
     "tAct": 18,
     "sheet": { "l": 2800, "w": 2070 },
     "grain": false,
+    "interchangeableFaces": true,
     "kgM2": 11.7,
     "E": 1600,
-    "remarks": "Grubość rzeczywista mieści się w tolerancji ±0,3 mm i zależy od dekoru (dekory strukturalne ok. +0,6 mm) — zmierz płytę wybranego dekoru i popraw tAct.",
+    "remarks": "We wzorcach R1a/R1b przyjęto ten sam biały dekor po obu stronach. Grubość rzeczywista mieści się w tolerancji ±0,3 mm i zależy od dekoru (dekory strukturalne ok. +0,6 mm) — zmierz płytę wybranego dekoru i popraw tAct.",
     "sources": [
       {
         "url": "https://www.swisskrono.com/pl-en/products/interiors/particle-boards/technical-data/",
