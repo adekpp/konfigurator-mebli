@@ -183,8 +183,26 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return 'Sprawdź wymiary szafy oraz wysokość i cofnięcie cokołu.';
     case 'carcass.envelope':
       return 'Bryła lub poziom nie mieści się w wymiarach szafy.';
+    case 'carcass.ceiling':
+      return `Górna krawędź tego korpusu wypada na wysokości ${mm('height')}, a sufit ma ${mm('ceiling')}. Zmień wysokość mebla lub miejsca montażu.`;
+    case 'carcass.widthSplit':
+    case 'carcass.heightSplit': {
+      const subject = key === 'carcass.widthSplit' ? 'szerokości brył' : 'wysokości poziomów';
+      const size = key === 'carcass.widthSplit' ? 'szerokość' : 'wysokość';
+      if (text('reason') === 'segmentUnderconstrained')
+        return `Suma stałych ${subject} to ${mm('fixed')}, a dostępna ${size} to ${mm('extent')}. Zwiększ wymiar lub ustaw udział proporcjonalny.`;
+      if (text('reason') === 'segmentOverconstrained')
+        return `Suma stałych ${subject} wynosi ${mm('fixed')} i przekracza dostępną ${size} ${mm('extent')}.`;
+      return `Przy dostępnej ${key === 'carcass.widthSplit' ? 'szerokości' : 'wysokości'} ${mm('extent')} co najmniej jeden korpus nie ma miejsca. Sprawdź podział ${subject}.`;
+    }
     case 'carcass.unsupported':
       return 'Ten wariant konstrukcji nie jest jeszcze obsługiwany.';
+    case 'module.fit':
+      return 'Brakuje dostępnego miejsca na komplet śrub do połączenia tych korpusów. Sprawdź podział i układ płyt.';
+    case 'module.grip':
+      return `Łączna grubość stykających się płyt (${mm('thick')}) leży poza zakresem dostępnych złączy Hettich VHS. Dobierz odpowiednie płyty lub inne złącze.`;
+    case 'carcass.heightPrecision':
+      return `Bok korpusu o wysokości ${mm('height')} nie mieści się w dokładności cięcia ${mm('precision')}. Dopasuj wysokość poziomu albo wybierz dokładniejszy profil hurtowni.`;
     case 'back.dimensions':
       return 'Wymiary szafy są za małe na przybite plecy.';
     case 'back.sheet':
@@ -301,6 +319,7 @@ const EDIT_REFUSALS: Readonly<Record<EditRefusalCode, (p: Params) => string>> = 
   invalidCommand: (p) => `Niepoprawne dane polecenia: ${str(p, 'details')}`,
   unitNotFound: (p) => `Nie znaleziono mebla „${str(p, 'unitId')}”.`,
   nodeNotFound: (p) => `Nie znaleziono elementu układu „${str(p, 'nodeId')}”.`,
+  bodyNotFound: (p) => `Nie znaleziono bryły „${str(p, 'bodyId')}”.`,
   tierNotFound: (p) => `Nie znaleziono poziomu bryły „${str(p, 'tierId')}”.`,
   frontNotFound: (p) => `Nie znaleziono frontu „${str(p, 'frontId')}”.`,
   notCell: () => 'Ten obszar jest już podzielony — wybierz pojedynczą komórkę.',

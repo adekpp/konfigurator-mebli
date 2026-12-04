@@ -1,5 +1,5 @@
 ﻿import { useId, useState } from 'react';
-import { pl } from '@/i18n/pl';
+import { formatNumber, pl } from '@/i18n/pl';
 import { cn } from '@/ui/lib/utils';
 
 export const fieldClass =
@@ -11,11 +11,21 @@ interface NumberFieldProps {
   min: number;
   max: number;
   step?: 1 | 'any';
+  unitLabel?: string;
   onCommit: (value: number) => void;
   onClear?: () => void;
 }
 
-export function NumberField({ label, value, min, max, step = 1, onCommit, onClear }: NumberFieldProps) {
+export function NumberField({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  unitLabel = pl.configuration.mm,
+  onCommit,
+  onClear,
+}: NumberFieldProps) {
   const id = useId();
   const [edit, setEdit] = useState<{ base: number | null; text: string; invalid: boolean } | null>(null);
   const draft = edit?.base === value ? edit : null;
@@ -64,11 +74,13 @@ export function NumberField({ label, value, min, max, step = 1, onCommit, onClea
             if (event.key === 'Escape') setEdit(null);
           }}
         />
-        <span className="shrink-0 text-muted-foreground text-xs">{pl.configuration.mm}</span>
+        {unitLabel && <span className="shrink-0 text-muted-foreground text-xs">{unitLabel}</span>}
       </div>
       {draft?.invalid && (
         <p id={`${id}-error`} className="text-destructive text-xs" role="alert">
-          {pl.configuration.numberRange(min, max, step === 1)}
+          {unitLabel
+            ? pl.configuration.numberRange(min, max, step === 1)
+            : `Wpisz udział od ${formatNumber(min, 3)} do ${formatNumber(max)}.`}
         </p>
       )}
     </div>

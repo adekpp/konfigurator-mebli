@@ -53,7 +53,7 @@ export async function projectPreviewPng(project: Project, design: BuildResult): 
     const x = margin + (i % cols) * cardWidth;
     const y = heading + Math.floor(i / cols) * cardHeight;
     const inside = cardWidth - 40;
-    const input = frontDrawingInput(design, unit.id);
+    const input = frontDrawingInput(design, unit);
     const views = input.doors?.length ? [false, true] : [false];
     ctx.fillStyle = '#c9d1c9';
     ctx.fillRect(x, y, inside, 2);

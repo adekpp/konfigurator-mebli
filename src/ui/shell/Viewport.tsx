@@ -11,8 +11,10 @@ import { frontDrawingInput } from '@/ui/drawings/frontDrawingInput';
 import { PanelDrawing } from '@/ui/drawings/PanelDrawing';
 import { NestingPreview } from '@/ui/exports/NestingPreview';
 import type { NestingViewState } from '@/ui/exports/useNesting';
+import { fieldClass } from '@/ui/forms/NumberField';
 import { InteriorEditor } from '@/ui/interior/InteriorEditor';
 import { cn } from '@/ui/lib/utils';
+import type { EditorModule } from '@/ui/modules';
 import type { EditorSelection } from '@/ui/selection';
 import { Viewport3D } from '@/ui/viewport3d/Viewport3D';
 
@@ -25,6 +27,9 @@ interface ViewportProps {
   readonly design: BuildResult;
   readonly catalog: Catalog;
   readonly project: Project;
+  readonly activeModule: EditorModule | undefined;
+  readonly modules: readonly EditorModule[];
+  readonly onChooseTier: (tierId: string) => void;
   readonly selection: EditorSelection | null;
   readonly selectedKey: PartKey | null;
   readonly onSelect: (selection: EditorSelection | null) => void;
@@ -44,6 +49,9 @@ export function Viewport({
   design,
   catalog,
   project,
+  activeModule,
+  modules,
+  onChooseTier,
   selection,
   selectedKey,
   onSelect,
@@ -55,7 +63,19 @@ export function Viewport({
   focus,
   onClearFocus,
 }: ViewportProps) {
-  const input = useMemo(() => frontDrawingInput(design), [design]);
+  const unit = activeModule?.unit;
+  const input = useMemo(() => frontDrawingInput(design, unit), [design, unit]);
+  const visibleModel = useMemo(() => {
+    if (project.units.length <= 1 || !unit) return design;
+    const prefix = `${unit.id}/`;
+    return {
+      panels: design.panels.filter(({ key }) => key.startsWith(prefix)),
+      sliding: design.sliding.filter(({ partPrefix }) => partPrefix.startsWith(prefix)),
+      linear: design.linear.filter(({ key }) => key.startsWith(prefix)),
+      interiors: design.interiors.filter(({ unitId }) => unitId === unit.id),
+      hardware: design.hardware.filter(({ assembly }) => assembly.parts.some((key) => key.startsWith(prefix))),
+    };
+  }, [design, unit, project.units.length]);
   function partLabel(key: PartKey) {
     return design.partLabels[key] ?? 'Formatka';
   }
@@ -78,10 +98,27 @@ export function Viewport({
           </button>
         ))}
       </nav>
+      {modules.length > 1 && activeModule && (
+        <label className="flex items-center gap-2 border-b px-4 py-2 text-sm">
+          Edytowany korpus
+          <select
+            className={`${fieldClass} max-w-56`}
+            value={activeModule.tier.id}
+            onChange={(event) => onChooseTier(event.currentTarget.value)}
+          >
+            {modules.map(({ tier, code, body }) => (
+              <option key={tier.id} value={tier.id}>
+                {code} · {tier.id === body.tiers[0]?.id ? 'korpus dolny' : 'nadstawka'}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {mode === 'nesting' && <NestingPreview {...nesting} />}
       {mode === 'front' && <FrontDrawing input={input} highlightedAreas={highlightedAreas} />}
       {mode === 'interior' && (
         <InteriorEditor
+          activeModule={activeModule}
           design={design}
           project={project}
           catalog={catalog}
@@ -103,13 +140,13 @@ export function Viewport({
           partLabel={partLabel}
         />
       )}
-      {mode === 'doors' && !design.sliding.length && (
+      {mode === 'doors' && !visibleModel.sliding.length && (
         <p className="m-auto p-6 text-center text-muted-foreground text-sm">Brak drzwi przesuwnych do wyświetlenia.</p>
       )}
-      {(mode === 'view3d' || (mode === 'doors' && design.sliding.length > 0)) && (
+      {(mode === 'view3d' || (mode === 'doors' && visibleModel.sliding.length > 0)) && (
         <Viewport3D
           key={mode}
-          result={design}
+          result={visibleModel}
           catalog={catalog}
           selectedKey={selectedKey}
           onSelect={onPick}

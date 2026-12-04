@@ -1,6 +1,7 @@
 import type { Catalog, CatalogMeta } from '@/core/catalog/types';
 import type { BuildResult, SlidingFrontLayout } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
+import { moduleCode } from './labels';
 import { planLinearStock } from './linearStock';
 import type { DoorFilling, DoorLinearCut, DoorOrder, DoorStockBar, SlidingDoorDocuments } from './slidingDoorTypes';
 import type { CutListRow } from './types';
@@ -101,6 +102,7 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
   const cuts: DoorLinearCut[] = [];
   const warnings = new Set<string>();
   const layouts = new Map(build.sliding.map((layout) => [layout.frontId, layout]));
+  const modules = new Map(build.modules.map((module) => [module.tierId, module]));
   const panels = new Map(build.cutList.flatMap((row) => row.partKeys.map((key) => [key, row] as const)));
   let complete = true;
   function warnIfUnverified(entry: CatalogMeta | undefined) {
@@ -115,6 +117,8 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
         warnings.add(`${unit.code} — brak obliczeń drzwi ${front.id}.`);
         continue;
       }
+      const module = modules.get(layout.tierId);
+      const code = module ? moduleCode(unit, module.bodyIndex, module.tierIndex) : unit.code;
       const system = catalog.slidingSystem(layout.systemId);
       warnIfUnverified(system);
       if (system) warnIfUnverified(catalog.item(system.kitItemId));
@@ -123,7 +127,7 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
       );
       if (overlap) {
         warnings.add(
-          `${unit.code} — liczba zakładek drzwi bez przegrody pod spodem: ${overlap.params.count}. Sprawdź dostęp do wnętrza szafy.`,
+          `${code} — liczba zakładek drzwi bez przegrody pod spodem: ${overlap.params.count}. Sprawdź dostęp do wnętrza szafy.`,
         );
       }
       const leaves = layout.leaves.map((leaf, index) => {
@@ -131,12 +135,12 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
         if (filling) warnIfUnverified(catalog.board(filling.materialId));
         else {
           complete = false;
-          warnings.add(`${unit.code} — brak formatki wypełnienia skrzydła ${index + 1}.`);
+          warnings.add(`${code} — brak formatki wypełnienia skrzydła ${index + 1}.`);
         }
         return { number: index + 1, channel: leaf.channel, width: layout.leafW, height: layout.leafH, filling };
       });
       fronts.push({
-        unitCode: unit.code,
+        unitCode: code,
         frontId: front.id,
         systemId: layout.systemId,
         systemName: system?.name ?? layout.systemId,
@@ -146,7 +150,7 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
         ...(layout.softCloseName === undefined ? {} : { softCloseName: layout.softCloseName }),
         leaves,
       });
-      cuts.push(...linearCuts(layout, build, catalog, unit.code));
+      cuts.push(...linearCuts(layout, build, catalog, code));
     }
   }
   const orderWarnings = [...warnings];

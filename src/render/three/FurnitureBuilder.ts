@@ -68,7 +68,7 @@ export class FurnitureBuilder {
   update(model: SceneModel): void {
     const remaining = new Set(this.entries.keys());
     this.byLeaf.clear();
-    for (const box of [...model.panels, ...model.profiles]) {
+    for (const box of [...model.panels, ...model.profiles, ...(model.fittings ?? [])]) {
       let entry = this.entries.get(box.id);
       if (entry) {
         this.updateMesh(entry, box);

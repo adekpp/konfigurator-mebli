@@ -27,7 +27,7 @@ describe.each([
   ])('zachowuje geometrię rzutu $file z aktualnego projektu', ({ file, doors }) => {
     const unit = project.units[0];
     if (!unit) throw new Error('Brak szafy we wzorcu.');
-    const view = buildFrontView(frontDrawingInput(result, unit.id), doors);
+    const view = buildFrontView(frontDrawingInput(result, unit), doors);
     if (!view) throw new Error('Brak rzutu wzorcowej szafy.');
     expectGolden(fixture, file, toSvgString(view));
   });

@@ -105,6 +105,13 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...itemShape, kind: z.literal('bracket') }),
   z.strictObject({
     ...itemShape,
+    kind: z.literal('moduleConnector'),
+    holeDia: mm,
+    minGrip: mm,
+    maxGrip: mm,
+  }),
+  z.strictObject({
+    ...itemShape,
     kind: z.literal('shelfPin'),
     d: z.number().positive().max(20),
     /** Nośność jednej podpórki (kg) wg EN 16337. */

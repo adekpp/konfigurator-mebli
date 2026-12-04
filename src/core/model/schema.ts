@@ -35,6 +35,8 @@ export const MAX_MM = 12_000;
 export const MAX_FLEX = 1000;
 export const MAX_UNITS = 50;
 export const MAX_FRONTS = 20;
+export const MAX_BODIES = 10;
+export const MAX_TIERS = 3;
 
 export const SizeSchema = z.union([
   z.strictObject({ mm: z.number().positive().max(MAX_MM) }),
@@ -242,7 +244,7 @@ export type Tier = z.infer<typeof TierSchema>;
 export const BodySchema = z.strictObject({
   id: IdSchema,
   width: SizeSchema,
-  tiers: z.array(TierSchema).min(1).max(3),
+  tiers: z.array(TierSchema).min(1).max(MAX_TIERS),
 });
 export type Body = z.infer<typeof BodySchema>;
 
@@ -323,7 +325,7 @@ export const FurnitureUnitSchema = z.strictObject({
   niche: NicheSchema.exactOptional(),
   construction: ConstructionSchema,
   materials: MaterialsSchema,
-  bodies: z.array(BodySchema).min(1).max(10),
+  bodies: z.array(BodySchema).min(1).max(MAX_BODIES),
   fronts: z.array(FrontSchema).max(MAX_FRONTS),
   overrides: z.record(PartKeySchema, PartOverrideSchema).exactOptional(),
 });

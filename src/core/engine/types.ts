@@ -2,7 +2,7 @@
 import type { SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
-import type { Vec3 } from '@/core/geometry/vec';
+import type { Box3, Vec3 } from '@/core/geometry/vec';
 import type { BuildOutputs } from '@/core/outputs/types';
 import type { InteriorDivider, InteriorNode, InteriorRail } from './layout/solve';
 import type { PanelRole } from './parts/roles';
@@ -41,7 +41,7 @@ export interface HardwarePlacement {
   readonly position: Vec3;
   /** Powiązanie ze złożeniem mebla nadane w miejscu, w którym generator rozmieszcza okucie. */
   readonly assembly: {
-    readonly action: 'join' | 'finish' | 'back' | 'anchor' | 'shelf' | 'rail' | 'leaf' | 'track';
+    readonly action: 'join' | 'finish' | 'back' | 'anchor' | 'shelf' | 'rail' | 'leaf' | 'track' | 'couple';
     readonly parts: readonly PartKey[];
   };
 }
@@ -101,8 +101,20 @@ export interface Diagnostic {
   readonly fixes?: readonly { readonly key: string; readonly commands: readonly EditCommand[] }[];
 }
 
-/** Wspólne dane dla widoków i eksportów, w ramie świata danej bryły. */
+/** Osobny fizyczny korpus, z własnymi bokami, wieńcami i plecami. Indeksy od zera. */
+export interface CarcassModule {
+  readonly unitId: string;
+  readonly bodyId: string;
+  readonly tierId: string;
+  readonly bodyIndex: number;
+  readonly tierIndex: number;
+  readonly partPrefix: string;
+  readonly bounds: Box3;
+}
+
+/** Wspólne dane dla widoków i eksportów w układzie świata danego mebla, od lewego dolnego tylnego narożnika. */
 export interface BuildGeometry {
+  readonly modules: readonly CarcassModule[];
   readonly panels: readonly Panel[];
   readonly hardware: readonly HardwarePlacement[];
   readonly linear: readonly LinearPart[];

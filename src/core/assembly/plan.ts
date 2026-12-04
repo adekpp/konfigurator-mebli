@@ -2,8 +2,10 @@ import type { Catalog } from '@/core/catalog/types';
 import type { BuildGeometry, Diagnostic } from '@/core/engine/types';
 import type { FurnitureUnit, Project } from '@/core/model/schema';
 import { iterateUnitNodes } from '@/core/model/traverse';
+import { moduleCode } from '@/core/outputs/labels';
 import { planCarcass, planInterior } from './carcass';
 import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
+import { moduleClearance, planModules } from './modules';
 import { planDrilling, planPremount } from './preparation';
 import { UnitSteps } from './steps';
 import type { AssemblyBlocker, AssemblyPlan, AssemblyStep } from './types';
@@ -57,9 +59,13 @@ function planUnit(
   if (errors.length)
     return blocker(unit, 'buildError', errors, 'Przed montażem rozwiąż błędy projektu przypisane do tego mebla.');
   const ceilingKnown = ceiling !== undefined;
+  const modules = result.modules.filter((m) => m.unitId === unit.id);
+  const modular = modules.length > 1;
+  const clearance = modular && moduleClearance(unit, modules, ceiling);
+  if (clearance) return clearance;
   // W P5 korpus obraca się wokół osi wysokości, dopiero w P6 wokół osi szerokości (reguła standUp).
   const turnClearance = Math.hypot(unit.dims.w, unit.dims.d);
-  if (ceiling !== undefined && turnClearance > ceiling) {
+  if (!modular && ceiling !== undefined && turnClearance > ceiling) {
     return blocker(
       unit,
       'standUp',
@@ -82,7 +88,10 @@ function planUnit(
   const hardware = result.hardware.filter(({ assembly }) => assembly.parts[0]?.startsWith(prefix));
   const plan = new UnitSteps(unit.id, catalog, panels, linear, hardware, labels);
   const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
-  const fronts = collectFronts(plan, layouts, linear);
+  const codes = modular
+    ? new Map(modules.map((m) => [m.tierId, moduleCode(unit, m.bodyIndex, m.tierIndex)]))
+    : undefined;
+  const fronts = collectFronts(plan, layouts, linear, codes);
   if (!fronts || fronts.length !== unit.fronts.length) return unsupported('Brakuje pełnych danych montażowych frontu.');
   if (
     plan.facts('rail').some(({ itemId, assembly }) => {
@@ -100,6 +109,8 @@ function planUnit(
     title: `Sprawdź części i miejsce montażu ${unit.code}`,
     instruction: [
       'Porównaj etykiety, formatki, odcinki i ilości okuć z listami projektu. Przygotuj zabezpieczone podłoże, stabilne podpory i miejsce na obrót korpusu.',
+      modular &&
+        'Przed złożeniem wyznacz miejsca podparcia, złączy i kotew ściennych. Sprawdź dojazd podnośnika, przestrzeń dla osprzętu i dostęp narzędzi do mocowań po osadzeniu nadstawek. Jeśli dostęp lub stabilizacja są niewystarczające, ustal inną metodę przed montażem.',
       !ceilingKnown &&
         'Zmierz wysokość pomieszczenia i wpisz ją w projekcie, aby sprawdzić prześwit przed rozpoczęciem montażu.',
       unit.construction.wallFixing === false &&
@@ -111,13 +122,21 @@ function planUnit(
     tools: ['tape'],
     warnings,
   });
-  planDrilling(plan);
-  planLeaves(plan, fronts);
-  planPremount(plan);
+  if (modular) {
+    if (!planModules(plan, unit, result, modules, ceiling))
+      return unsupported('Brakuje dostępnego połączenia lub podparcia potrzebnego do zestawienia korpusów.');
+    planLeaves(plan, fronts);
+  } else {
+    planDrilling(plan);
+    planLeaves(plan, fronts);
+    planPremount(plan);
+    if (!planCarcass(plan, unit, ceilingKnown))
+      return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
+  }
   const rails = result.interiors
     .filter((layout) => layout.unitId === unit.id)
     .flatMap(({ rails }) => rails.map((rail) => rail.key));
-  if (!planCarcass(plan, unit, ceilingKnown) || !planInterior(plan, rails)) {
+  if (!planInterior(plan, rails)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
   planFrontInstallation(plan, fronts);

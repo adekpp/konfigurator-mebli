@@ -92,7 +92,7 @@ function renderEntity(entity: DrawingEntity, textSize: number): string {
     case 'circle':
       return `<circle cx="${n(entity.centre.x)}" cy="${n(-entity.centre.y)}" r="${n(entity.radius)}"/>`;
     case 'text':
-      return label(entity.position, entity.value, textSize);
+      return label(entity.position, entity.value, entity.fontSize ?? textSize);
     case 'dimension':
       return dimension(entity, textSize);
   }

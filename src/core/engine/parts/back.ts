@@ -1,4 +1,5 @@
 import type { Board } from '@/core/catalog/types';
+import { type Vec3, ZERO } from '@/core/geometry/vec';
 import type { CuttingServiceProfile } from '@/core/model/cuttingService';
 import { q } from '@/core/numeric/round';
 import { approxEq, EPS } from '@/core/numeric/tolerance';
@@ -6,6 +7,7 @@ import type { Panel } from '../types';
 import { createPanel } from './panel';
 
 export interface BackInput {
+  readonly origin?: Vec3;
   readonly prefix: string;
   readonly board: Board;
   readonly width: number;
@@ -27,7 +29,7 @@ const SEAM_HALF_GAP = 1;
 
 /** Przybite plecy, w razie potrzeby dzielone na przegrodzie najbliższej środka bryły. */
 export function buildBackPanels(input: BackInput): BackResult {
-  const { board, width, height, baseHeight, service, partitionCentres, prefix } = input;
+  const { board, width, height, baseHeight, service, partitionCentres, prefix, origin = ZERO } = input;
   const { precision, trim, sheet } = service;
   const startX = INSET;
   const endX = width - INSET;
@@ -55,7 +57,7 @@ export function buildBackPanels(input: BackInput): BackResult {
       l,
       w: panelW,
       t: board.tAct,
-      min: { x, y: startY, z: 0 },
+      min: { x: origin.x + x, y: origin.y + startY, z: origin.z },
     });
   if (w <= usableW + EPS) return { ok: true, panels: [panel(`${prefix}/back`, w, startX)] };
 

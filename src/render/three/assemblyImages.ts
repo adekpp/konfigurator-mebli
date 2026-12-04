@@ -120,10 +120,11 @@ async function stepFrame(
     if (step.action === 'inventory') {
       boxes = source;
       caption = 'Elementy szafy';
-      const left = boxes.find((box) => box.partKey.endsWith('/side:L'));
-      const right = boxes.find((box) => box.partKey.endsWith('/side:R'));
-      if (left && right) {
-        const shift = (right.centre.x - left.centre.x) * 1.18;
+      const xs = boxes
+        .filter((box) => box.partKey.endsWith('/side:L') || box.partKey.endsWith('/side:R'))
+        .map((box) => box.centre.x);
+      if (xs.length) {
+        const shift = (Math.max(...xs) - Math.min(...xs)) * 1.18;
         for (const box of boxes) if (/\/SK\d+-/.test(box.partKey)) offsets.set(box.partKey, { x: shift, y: 0, z: 0 });
       }
     }
@@ -138,11 +139,25 @@ async function stepFrame(
       axes = viewAxes('standing', 'iso');
     }
     if (step.action === 'fix') axes = { direction: new Vector3(0.52, 0.67, -1).normalize(), up: new Vector3(0, 1, 0) };
+    if (step.titleKey === 'assembly.couple') {
+      boxes = boxes.filter((box) => camera.focus.includes(box.partKey));
+      const second = camera.focus[1];
+      if (second) {
+        const side = second.endsWith('/side:L');
+        axes = {
+          direction: (side ? new Vector3(1, 0.26, 0.65) : new Vector3(0.45, 1, 0.65)).normalize(),
+          up: new Vector3(0, 1, 0),
+        };
+        offsets.set(second, side ? { x: 95, y: 0, z: 0 } : { x: 0, y: 95, z: 0 });
+      }
+      hint = 'Płyty rozsunięte poglądowo · zgraj osie otworów';
+    }
     marks = contact.map((fact) => fact.position);
   }
   if (!boxes.length) throw new RangeError(`Brak części do ilustracji: ${step.title}.`);
   const marked = new Set(fresh);
-  if (!marked.size && ['adjust', 'fix', 'lay'].includes(step.action)) for (const key of camera.focus) marked.add(key);
+  if (!marked.size && ['adjust', 'fix', 'lay', 'seat'].includes(step.action))
+    for (const key of camera.focus) marked.add(key);
   const shifted = boxes.map((box) => {
     const displacement = offsets.get(box.partKey);
     return displacement ? { ...box, centre: add(box.centre, displacement) } : box;

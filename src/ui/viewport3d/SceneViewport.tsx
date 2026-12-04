@@ -65,8 +65,9 @@ export default function SceneViewport({
   const [hoveredKey, setHoveredKey] = useState<PartKey | null>(null);
   const [slide, setSlide] = useState<LeafAction | null>(null);
   const selectId = useId();
-  const selectedLeaf = model.leaves.find((leaf) => leaf.partKey === selectedKey);
-  const selection = result.panels.some((panel) => panel.key === selectedKey) ? selectedKey : null;
+  const profile = model.profiles.find((box) => box.partKey === selectedKey);
+  const selectedLeaf = model.leaves.find((leaf) => leaf.partKey === selectedKey || leaf.id === profile?.leafId);
+  const selection = profile || result.panels.some((panel) => panel.key === selectedKey) ? selectedKey : null;
   const activeFocus = focus?.id !== resetAfterFocus ? focus : undefined;
 
   function activate(leafId: string, pointer: boolean) {
@@ -157,6 +158,11 @@ export default function SceneViewport({
                 </option>
               );
             })}
+            {result.linear.map((part) => (
+              <option key={part.key} value={part.key}>
+                {partLabel?.(part.key) ?? part.key}
+              </option>
+            ))}
           </select>
           {model.leaves.length > 0 && (
             <Button

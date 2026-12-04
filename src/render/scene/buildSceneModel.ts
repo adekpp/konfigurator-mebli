@@ -3,6 +3,7 @@ import type { BuildResult, Panel, PartKey } from '@/core/engine/types';
 import { type Axis6, IDENTITY_AXES } from '@/core/geometry/axis6';
 import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
 import type { Box3, Vec3 } from '@/core/geometry/vec';
+import { moduleConnections } from '@/core/outputs/moduleConnections';
 
 export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal';
 
@@ -34,6 +35,7 @@ export interface SceneLeaf {
 export interface SceneModel {
   readonly panels: readonly SceneBox[];
   readonly profiles: readonly SceneBox[];
+  readonly fittings?: readonly SceneBox[];
   readonly leaves: readonly SceneLeaf[];
   readonly bounds?: Box3;
 }
@@ -41,6 +43,18 @@ export interface SceneModel {
 export type SceneCatalog = Pick<Catalog, 'board'>;
 
 const metalSurfaces = ['metal', 'metal', 'metal', 'metal', 'metal', 'metal'] as const;
+
+function profile(key: string, centre: Vec3, size: Vec3, leafId?: string): SceneBox {
+  return {
+    id: key,
+    partKey: key,
+    centre,
+    size,
+    axes: IDENTITY_AXES,
+    ...(leafId === undefined ? {} : { leafId }),
+    surfaces: metalSurfaces,
+  };
+}
 
 function panelBox(panel: Panel, catalog?: SceneCatalog, leafId?: string): SceneBox {
   const { key, l, w, t, placement, edges, boardId } = panel;
@@ -66,13 +80,17 @@ function panelBox(panel: Panel, catalog?: SceneCatalog, leafId?: string): SceneB
 }
 
 /** Reprezentacja w milimetrach, bez zależności od renderera lub przeglądarki. */
-export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>, catalog?: SceneCatalog): SceneModel {
+export function buildSceneModel(
+  result: Pick<BuildResult, 'panels' | 'sliding'> & Partial<Pick<BuildResult, 'interiors' | 'hardware'>>,
+  catalog?: SceneCatalog,
+): SceneModel {
   const leafByPanel = new Map<PartKey, string>();
   const panelByKey = new Map(result.panels.map((panel) => [panel.key, panel]));
   const leaves: SceneLeaf[] = [];
   const profiles: SceneBox[] = [];
 
   for (const front of result.sliding) {
+    const { opening, partPrefix, trackZone } = front;
     front.leaves.forEach((leaf, index) => {
       const id = `${front.frontId}/${index + 1}`;
       const { fillingKey, channel, x0, x1, zCentre } = leaf;
@@ -87,6 +105,18 @@ export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>,
         start: front.opening.x0,
         end: front.opening.x1,
       });
+      const prefix = `${partPrefix}/SK${index + 1}`;
+      if (front.bottomRail) {
+        const y = front.leafY0 + (front.leafH - front.filling.h) / 4;
+        profiles.push(
+          profile(
+            `${prefix}-KD`,
+            { x: (leaf.x0 + leaf.x1) / 2, y, z: leaf.zCentre },
+            { x: front.bottomRail.length, y: Math.max(4, 2 * (y - front.leafY0)), z: front.leafT + 2 },
+            id,
+          ),
+        );
+      }
       if (fillingKey === undefined) return;
       leafByPanel.set(fillingKey, id);
       const panel = panelByKey.get(fillingKey);
@@ -99,8 +129,8 @@ export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>,
       ] as const) {
         if (to <= from) continue;
         profiles.push({
-          id: `${id}/profile:${side}`,
-          partKey: fillingKey,
+          id: `${prefix}-PRF:${side}`,
+          partKey: `${prefix}-PRF:${side}`,
           leafId: id,
           centre: { x: (from + to) / 2, y: (front.leafY0 + front.leafY1) / 2, z: zCentre },
           size: { x: to - from, y: front.leafY1 - front.leafY0, z: panel.t },
@@ -109,6 +139,35 @@ export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>,
         });
       }
     });
+    for (const track of front.tracks) {
+      const top = track.position === 'top';
+      const h = top ? 16 : 6;
+      profiles.push(
+        profile(
+          `${partPrefix}/${top ? 'TG' : 'TD'}`,
+          {
+            x: opening.x0 + track.length / 2,
+            y: top ? opening.y1 - h / 2 : opening.y0 + h / 2,
+            z: opening.zFront - trackZone / 2,
+          },
+          { x: track.length, y: h, z: trackZone },
+        ),
+      );
+    }
+  }
+  for (const interior of result.interiors ?? []) {
+    for (const rail of interior.rails)
+      profiles.push(
+        profile(
+          rail.key,
+          {
+            x: (rail.from.x + rail.to.x) / 2,
+            y: rail.from.y,
+            z: rail.from.z,
+          },
+          { x: rail.to.x - rail.from.x, y: rail.height, z: rail.width },
+        ),
+      );
   }
 
   let bounds: Box3 | undefined;
@@ -130,5 +189,21 @@ export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>,
       : box;
     return panelBox(panel, catalog, leafByPanel.get(panel.key));
   });
-  return { panels, profiles, leaves, ...(bounds === undefined ? {} : { bounds }) };
+  // Symbol łba na licu płyty. Przekrój symbolu służy wyłącznie czytelności podglądu.
+  const fittings = moduleConnections(result.panels, result.hardware ?? []).flatMap(({ from, to }, i) =>
+    [from, to].map(({ key, at, direction }) => {
+      const size = { x: 9, y: 9, z: 9 };
+      const axis = direction.x === 0 ? 'y' : 'x';
+      size[axis] = 1;
+      const centre = { ...at, [axis]: at[axis] + direction[axis] / 2 };
+      return { ...profile(`${key}/vhs:${i}`, centre, size), partKey: key };
+    }),
+  );
+  return {
+    panels,
+    profiles,
+    leaves,
+    ...(fittings.length && { fittings }),
+    ...(bounds === undefined ? {} : { bounds }),
+  };
 }
