@@ -10,6 +10,7 @@ import connectors from './data/connectors.json';
 import cuttingServices from './data/cuttingServices.json';
 import drawerSystems from './data/drawerSystems.json';
 import edgeBands from './data/edgeBands.json';
+import { furnitureHardware } from './data/furnitureHardware';
 import glass from './data/glass.json';
 import hardware from './data/hardware.json';
 import rails from './data/rails.json';
@@ -40,7 +41,7 @@ export const CATALOG_DATA: unknown = {
   boards,
   glass,
   edgeBands,
-  hardware: [...hardware, ...blumDrawerHardware],
+  hardware: [...hardware, ...blumDrawerHardware, ...furnitureHardware],
   connectors,
   shelfPins,
   rails,

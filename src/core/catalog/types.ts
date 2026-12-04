@@ -111,6 +111,14 @@ export type Fastener = z.infer<typeof FastenerSchema>;
 
 export const HardwareItemSchema = z.discriminatedUnion('kind', [
   FastenerSchema,
+  z.strictObject({
+    ...itemShape, kind: z.literal('furnitureLeg'), section: z.enum(['round','square']),
+    minHeight: mm, maxHeight: mm, shaftSize: mm, plateSize: mm, holePitch: mm, holeDia: mm,
+  }),
+  z.strictObject({
+    ...itemShape, kind: z.literal('drawerHandle'), pitch: mm, length: mm, width: mm, projection: mm,
+    screwLength: mm, threadDepth: mm,
+  }),
   z.strictObject({ ...itemShape, kind: z.literal('cap'), forItemId: CatalogIdSchema }),
   z.strictObject({ ...itemShape, kind: z.literal('bracket') }),
   z.strictObject({
@@ -249,6 +257,7 @@ export const DrawerSystemDataSchema = z.union([
 export type DrawerSystemData = z.infer<typeof DrawerSystemDataSchema>;
 
 export interface DrawerDeriveInput {
+  readonly placement?: 'internal' | 'external';
   /** Światło między płaszczyznami, na których opierają się prowadnice (po dystansach). */
   readonly openingWidth: number;
   /** Głębokość za wszystkimi przeszkodami, od płaszczyzny czoła skrzynki do wewnętrznego lica pleców. */
