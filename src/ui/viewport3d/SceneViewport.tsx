@@ -3,6 +3,7 @@ import { Component, type ReactNode, useId, useMemo, useState } from 'react';
 import type { PartKey } from '@/core/engine/types';
 import { buildSceneModel } from '@/render/scene/buildSceneModel';
 import { Button } from '@/ui/components/ui/button';
+import { fillingLabel } from '@/ui/selection';
 import { type CameraPreset, CameraRig, Furniture, type LeafAction, StudioLight } from './FurnitureCanvas';
 import type { Viewport3DProps } from './Viewport3D';
 
@@ -78,7 +79,7 @@ export default function SceneViewport({
           : [
               {
                 key: f.key,
-                label: `${f.kind === 'mirror' ? 'Lustro' : 'Szkło'} · skrzydło ${index + 1}, wypełnienie ${i + 1}`,
+                label: fillingLabel(f.kind, index, i, result.sliding.length > 1 ? partLabel?.(f.key) : undefined),
               },
             ],
       ),
@@ -179,15 +180,11 @@ export default function SceneViewport({
                 {f.label}
               </option>
             ))}
-            {result.sliding.flatMap((front) =>
-              front.leaves.flatMap((leaf) =>
-                (leaf.profiles ?? []).map((p) => (
-                  <option key={p.key} value={p.key}>
-                    {partLabel?.(p.key) ?? p.key}
-                  </option>
-                )),
-              ),
-            )}
+            {result.linear.map((part) => (
+              <option key={part.key} value={part.key}>
+                {partLabel?.(part.key) ?? part.key}
+              </option>
+            ))}
           </select>
           {model.leaves.length > 0 && (
             <Button

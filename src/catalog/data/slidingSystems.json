@@ -74,10 +74,7 @@
     "verified": false,
     "remarks": "RAMA jest serią archiwalną. Potwierdź dostępność oryginalnych profili, klinów i okuć, sposób zamocowania torów oraz masę całego skrzydła. Instrukcja L1 podaje 50 kg wraz z ramą i okuciami. Rezerwa 15 mm za torami pochodzi z projektu.",
     "fillingT": 18,
-    "boardThicknesses": [
-      16,
-      18
-    ],
+    "boardThicknesses": [16, 18],
     "glassT": 4,
     "maxLeafKg": 50,
     "maxDocumentedLeaves": 8,

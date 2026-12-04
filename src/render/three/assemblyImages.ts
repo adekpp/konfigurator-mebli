@@ -77,7 +77,9 @@ async function stepFrame(
   let marks: Vec3[] = [];
   let hint = '';
   const offsets = new Map(camera.explode.map((op) => [op.key, scale(dirOf(op.dir), op.dist)]));
-  let boxes = source.filter((box) => visible.has(box.partKey));
+  let boxes = source.filter(
+    (box) => visible.has(box.partKey) && !(box.id.endsWith('/runner') && ['P1', 'P2'].includes(step.phase)),
+  );
   const drilling = step.drilling[0];
   const sample = design.panels.find((panel) => panel.key === (drilling?.partKey ?? camera.focus[0]));
   if (drilling && sample) {
@@ -114,7 +116,28 @@ async function stepFrame(
       else if (box.partKey.endsWith('PRF:L')) offsets.set(box.partKey, { x: -90, y: 0, z: 0 });
       else if (step.titleKey !== 'assembly.frameStart') offsets.set(box.partKey, { x: 0, y: 95, z: 0 });
     }
-    if (step.titleKey === 'assembly.frameGuides') hint = 'Prowadniki przy górnym ramiaku';
+    if (step.titleKey === 'assembly.frameGuides') {
+      const upper = boxes.find((box) => box.partKey.endsWith('-RG'));
+      if (upper)
+        marks = [-1, 1].map((side) => ({
+          ...upper.centre,
+          x: upper.centre.x + side * Math.max(0, upper.size.x / 2 - 65),
+        }));
+      hint = 'Strefy prowadników · rys. 6 i 8';
+    }
+  } else if (step.titleKey === 'assembly.drawerRunners') {
+    // Otwory pilotujące wyznacza kupione okucie. Pozycja zestawu w BOM nie jest punktem wiercenia.
+    const involved = new Set(step.parts.map((p) => p.key));
+    boxes = boxes
+      .filter((box) => involved.has(box.partKey) && box.partKey.includes('/drawer:'))
+      .map((box) => (box.id.endsWith('/runner') ? { ...box, partKey: box.id } : box));
+    caption = 'Boki skrzynki i prowadnice';
+    hint = 'Rozstaw otworów przenieś z okucia';
+  } else if (step.titleKey === 'assembly.drawerBox' || step.titleKey === 'assembly.drawerBottom') {
+    const under = step.titleKey === 'assembly.drawerBottom';
+    caption = under ? 'Skrzynka dnem do góry' : 'Skrzynka na stole';
+    marks = contact.map((fact) => fact.position);
+    if (under) axes = { direction: new Vector3(0.65, -0.75, 1.1).normalize(), up: new Vector3(0, -1, 0) };
   } else if (step.phase === 'P2') {
     // W powtarzanych skrzydłach pokazujemy jeden rzeczywisty komplet, przygotowywany osobno na stole.
     const leaf = boxes.find((part) => part.partKey.endsWith('-WP'));
@@ -134,10 +157,11 @@ async function stepFrame(
     if (step.action === 'inventory') {
       boxes = source;
       caption = 'Elementy szafy';
-      const left = boxes.find((box) => box.partKey.endsWith('/side:L'));
-      const right = boxes.find((box) => box.partKey.endsWith('/side:R'));
-      if (left && right) {
-        const shift = (right.centre.x - left.centre.x) * 1.18;
+      const xs = boxes
+        .filter((box) => box.partKey.endsWith('/side:L') || box.partKey.endsWith('/side:R'))
+        .map((box) => box.centre.x);
+      if (xs.length) {
+        const shift = (Math.max(...xs) - Math.min(...xs)) * 1.18;
         for (const box of boxes) if (/\/SK\d+-/.test(box.partKey)) offsets.set(box.partKey, { x: shift, y: 0, z: 0 });
       }
     }
@@ -152,11 +176,27 @@ async function stepFrame(
       axes = viewAxes('standing', 'iso');
     }
     if (step.action === 'fix') axes = { direction: new Vector3(0.52, 0.67, -1).normalize(), up: new Vector3(0, 1, 0) };
+    if (step.titleKey === 'assembly.couple') {
+      boxes = boxes.filter((box) => camera.focus.includes(box.partKey));
+      const second = camera.focus[1];
+      if (second) {
+        const side = second.endsWith('/side:L');
+        axes = {
+          direction: (side ? new Vector3(1, 0.26, 0.65) : new Vector3(0.45, 1, 0.65)).normalize(),
+          up: new Vector3(0, 1, 0),
+        };
+        offsets.set(second, side ? { x: 95, y: 0, z: 0 } : { x: 0, y: 95, z: 0 });
+      }
+      hint = 'Płyty rozsunięte poglądowo · zgraj osie otworów';
+    }
     marks = contact.map((fact) => fact.position);
   }
   if (!boxes.length) throw new RangeError(`Brak części do ilustracji: ${step.title}.`);
   const marked = new Set(fresh);
-  if (!marked.size && ['adjust', 'fix', 'lay'].includes(step.action)) for (const key of camera.focus) marked.add(key);
+  if (step.titleKey === 'assembly.drawerRunners')
+    for (const box of boxes) if (box.id.endsWith('/runner')) marked.add(box.partKey);
+  if (!marked.size && ['adjust', 'fix', 'lay', 'seat'].includes(step.action))
+    for (const key of camera.focus) marked.add(key);
   const shifted = boxes.map((box) => {
     const displacement = offsets.get(box.partKey);
     return displacement ? { ...box, centre: add(box.centre, displacement) } : box;
@@ -207,7 +247,7 @@ async function stepFrame(
   const projected: { x: number; y: number }[] = [];
   for (const point of marks.map(project)) {
     if (projected.some((other) => Math.hypot(other.x - point.x, other.y - point.y) < 15)) continue;
-    target(svg, point, drilling && marks.length > 10 ? 7 : 12);
+    target(svg, point, step.titleKey === 'assembly.frameGuides' ? 34 : drilling && marks.length > 10 ? 7 : 12);
     projected.push(point);
   }
   const hangingPane =

@@ -13,8 +13,12 @@ const CROSS_PANELS = new Set<string>(['top', 'bottom', 'fixedShelf']);
 
 export function cabinetContacts(panels: readonly PlacedPanel[]): Contact[] {
   const contacts: Contact[] = [];
-  for (const host of panels) {
-    for (const guest of panels) {
+  const hosts = panels.filter(
+    ({ panel }) => SIDES.has(panel.role) || CROSS_PANELS.has(panel.role) || panel.role === 'partition',
+  );
+  const guests = panels.filter(({ panel }) => BETWEEN_SIDES.has(panel.role) || panel.role === 'partition');
+  for (const host of hosts) {
+    for (const guest of guests) {
       if (!isButtJoint(host.panel, guest.panel)) continue;
       const contact = buttContact(host, guest);
       if (contact) contacts.push(contact);

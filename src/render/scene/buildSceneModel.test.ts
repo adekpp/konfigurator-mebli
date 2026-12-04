@@ -19,6 +19,37 @@ const r1a = reference('R1a-szafa-przesuwna-2s');
 const r1b = reference('R1b-szafa-przesuwna-3s');
 
 describe('model sceny 3D', () => {
+  it('osobno modeluje tafle i ramę Laguny, przypina wszystkie segmenty do ruchomego skrzydła', () => {
+    const result = reference('M5-laguna-rama-gama');
+    const scene = buildSceneModel(result, defaultCatalog);
+    const front = result.sliding[0];
+    if (!front) throw new Error('Brak frontu Laguny.');
+    for (const [i, leaf] of front.leaves.entries()) {
+      const leafId = scene.leaves[i]?.id;
+      expect(leafId).toBeDefined();
+      for (const part of leaf.fillings) {
+        const box = scene.panels.find((box) => box.partKey === part.key);
+        expect(box?.leafId).toBe(leafId);
+        if (part.kind === 'mirror')
+          expect(box).toMatchObject({
+            size: {
+              x: expect.closeTo(part.width, 6),
+              y: expect.closeTo(part.height, 6),
+              z: expect.closeTo(part.thickness, 6),
+            },
+            surfaces: ['glass', 'glass', 'glass', 'glass', 'mirror', 'mirrorBack'],
+          });
+      }
+      for (const profile of leaf.profiles ?? [])
+        expect(scene.profiles.find((box) => box.partKey === profile.key)).toMatchObject({ leafId });
+    }
+    for (const track of front.tracks) {
+      const top = track.position === 'top';
+      expect(scene.profiles.find((box) => box.partKey.endsWith(top ? '/TG' : '/TD'))).toMatchObject({
+        size: { x: track.length, y: top ? 40 : 15.3, z: top ? 77.2 : 51.7 },
+      });
+    }
+  });
   it.each([r1a, r1b])('odwzorowuje wymiary, ramy i środki wszystkich formatek', (result) => {
     const scene = buildSceneModel(result, defaultCatalog);
     expect(scene.panels).toHaveLength(result.panels.length);
@@ -32,7 +63,7 @@ describe('model sceny 3D', () => {
         axes: panel.placement.axes,
       });
     }
-    expect(scene.profiles).toHaveLength(scene.leaves.length * 2);
+    expect(scene.profiles.map((box) => box.partKey).sort()).toEqual(result.linear.map((part) => part.key).sort());
     expect(scene.profiles.every((profile) => profile.surfaces.every((surface) => surface === 'metal'))).toBe(true);
   });
 
@@ -51,6 +82,24 @@ describe('model sceny 3D', () => {
       profiles: [],
       leaves: [],
     });
+  });
+
+  it('umieszcza profile, drążek i oba końce złączy w przestrzeni czterech korpusów', () => {
+    const design = reference('M5-korpusy-2x2');
+    const scene = buildSceneModel(design, defaultCatalog);
+    expect(scene.profiles.map((p) => p.partKey).sort()).toEqual(design.linear.map((p) => p.key).sort());
+    const rod = design.interiors.flatMap((interior) => interior.rails)[0];
+    if (!rod) throw new Error('Brak drążka we wzorcu.');
+    expect(scene.profiles.find((p) => p.partKey === rod.key)?.centre).toEqual({
+      x: (rod.from.x + rod.to.x) / 2,
+      y: rod.from.y,
+      z: rod.from.z,
+    });
+    expect(scene.profiles.filter((p) => p.leafId !== undefined)).toHaveLength(12);
+    expect(scene.fittings).toHaveLength(40);
+    const lowLeft = scene.fittings?.filter((p) => p.partKey === 'szafa/lewa.ld/side:R');
+    expect(lowLeft).toHaveLength(8);
+    expect(lowLeft?.every((p) => p.centre.x === 781.5 && p.centre.y > 0 && p.centre.y < 1800)).toBe(true);
   });
 });
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { defaultCatalog } from '@/catalog';
 import { build } from '@/core/engine/build';
-import type { Filling } from '@/core/model/schema';
+import { decodeProjectFile } from '@/core/model/file';
+import type { Filling, LayoutNode } from '@/core/model/schema';
 import { assemblyManualData } from '@/export/assemblyManualData';
 import { presets } from '@/state/presets';
+import modular from '../../fixtures/projects/M5-korpusy-2x2.json';
 
 function wardrobe(count: number) {
   const project = structuredClone(presets.empty);
@@ -29,6 +31,80 @@ function wardrobe(count: number) {
 }
 
 describe('montaż ramy Laguna RAMA/GAMA', () => {
+  it('łączy Lagunę na nadstawce ze skrzydłami Gemini i szufladą GTV w dolnych korpusach', () => {
+    const parsed = decodeProjectFile(modular);
+    if (!parsed.ok) throw Error('Błąd wzorca modułowej szafy');
+    const project = parsed.project;
+    const unit = project.units[0];
+    const front = unit?.fronts.find((f) => f.kind === 'sliding' && f.tierId === 'pg');
+    const base = unit?.bodies[1]?.tiers[0];
+    if (front?.kind !== 'sliding' || base?.interior.kind !== 'cell') throw Error('Brak nadstawki lub dolnego korpusu');
+    front.systemId = 'laguna-rama-gama';
+    front.leaves = [
+      {
+        fillings: [
+          { id: 'm95-a', kind: 'board', height: { flex: 1 } },
+          { id: 'm95-b', kind: 'mirror', height: { flex: 1 } },
+        ],
+      },
+      { fillings: [{ id: 'm95-c', kind: 'glass', height: { flex: 1 } }] },
+    ];
+    const drawerCell: LayoutNode = {
+      kind: 'cell',
+      id: 'komora-95',
+      insert: {
+        id: 'szuflady-95',
+        kind: 'drawers',
+        systemId: 'gtv-h45-prestige',
+        nl: 'auto',
+        spacer: 'auto',
+        placement: 'internal',
+        items: [{ id: 'szuflada-95', height: { mm: 200 } }],
+      },
+    };
+    base.interior = {
+      kind: 'split',
+      id: 'podzial-95',
+      axis: 'x',
+      sizes: [{ flex: 1 }, { flex: 1 }],
+      dividers: [{ id: 'przegroda-95', kind: 'partition' }],
+      children: [drawerCell, base.interior],
+    };
+    const design = build(project, defaultCatalog);
+    expect(design.assemblyPlan.blockers).toEqual([]);
+    const { steps } = design.assemblyPlan;
+    const upper = design.modules.find((m) => m.tierId === 'pg');
+    if (!upper) throw Error('Brak górnego korpusu');
+    const upperPrefix = `${upper.partPrefix}/`;
+    const framed = steps.filter((s) => s.titleKey.startsWith('assembly.frame'));
+    expect(framed).toHaveLength(10);
+    expect(
+      framed.every(
+        (s) => s.title.startsWith('SZ1-B2-K2 · Skrzydło') && s.parts.every((p) => p.key.startsWith(upperPrefix)),
+      ),
+    ).toBe(true);
+    const lastSeat = steps.findLastIndex((s) => s.titleKey === 'assembly.seatUpper');
+    expect(lastSeat).toBeGreaterThan(-1);
+    expect(lastSeat).toBeLessThan(steps.findIndex((s) => s.titleKey === 'assembly.frameStart'));
+    const track = steps.find(
+      (s) => s.titleKey === 'assembly.track' && s.parts.some((p) => p.state === 'new' && p.key.startsWith(upperPrefix)),
+    );
+    expect(track?.parts.filter((p) => p.state === 'context')).toEqual([
+      { state: 'context', key: `${upper.partPrefix}/top` },
+    ]);
+    expect(steps.some((s) => s.titleKey === 'assembly.assembleLeaf' && s.title.startsWith('SZ1-B1 · '))).toBe(true);
+    expect(steps.filter((s) => s.titleKey === 'assembly.drawerInsert')).toHaveLength(1);
+    const glazing = design.sliding.flatMap((f) =>
+      f.leaves.flatMap((l) => l.fillings.filter((g) => g.kind !== 'board')),
+    );
+    expect(steps.flatMap((s) => s.parts.filter((p) => p.state === 'new').map((p) => p.key)).toSorted()).toEqual(
+      [...design.panels, ...design.linear, ...glazing].map((p) => p.key).toSorted(),
+    );
+    const hardware = new Map<string, number>();
+    for (const step of steps)
+      for (const item of step.hardware) hardware.set(item.itemId, (hardware.get(item.itemId) ?? 0) + item.qty);
+    expect(hardware).toEqual(new Map(design.bom.hardware.map((row) => [row.itemId, row.qty])));
+  });
   it.each([2, 3, 4])('przypisuje każdą taflę, profil i okucie dla %i skrzydeł', (count) => {
     const project = wardrobe(count);
     const design = build(project, defaultCatalog);

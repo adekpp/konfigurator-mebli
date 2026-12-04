@@ -115,6 +115,13 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...itemShape, kind: z.literal('bracket') }),
   z.strictObject({
     ...itemShape,
+    kind: z.literal('moduleConnector'),
+    holeDia: mm,
+    minGrip: mm,
+    maxGrip: mm,
+  }),
+  z.strictObject({
+    ...itemShape,
     kind: z.literal('shelfPin'),
     d: z.number().positive().max(20),
     /** Nośność jednej podpórki (kg) wg EN 16337. */
@@ -132,6 +139,13 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ ...itemShape, kind: z.literal('railSupport'), position: z.enum(['end', 'centre']) }),
   z.strictObject({ ...itemShape, kind: z.literal('slidingKit') }),
+  z.strictObject({ ...itemShape, kind: z.literal('drawerMountingFixings'), unit: z.literal('kpl') }),
+  z.strictObject({
+    ...itemShape,
+    kind: z.literal('drawerRunnerPair'),
+    unit: z.literal('kpl'),
+    manufacturerCode: z.string().trim().min(1).max(100),
+  }),
   z.strictObject({
     ...itemShape,
     kind: z.literal('track'),
@@ -196,6 +210,52 @@ export const RailSystemSchema = z.strictObject({
 });
 export type RailSystem = z.infer<typeof RailSystemSchema>;
 
+/** Dane z rysunku prowadnicy bocznej. Geometria połączeń drewnianej skrzynki jest decyzją projektu. */
+export const DrawerSystemDataSchema = z.strictObject({
+  ...metaShape,
+  sideClearance: mm,
+  sideTolerance: mm,
+  profileHeight: mm,
+  minRearClearance: mm,
+  maxLoadKg: z.number().positive().max(200),
+  variants: z.array(z.strictObject({ nl: z.int().positive(), itemId: CatalogIdSchema })).min(1),
+});
+export type DrawerSystemData = z.infer<typeof DrawerSystemDataSchema>;
+
+export interface DrawerDeriveInput {
+  /** Światło między płaszczyznami, na których opierają się prowadnice (po dystansach). */
+  readonly openingWidth: number;
+  /** Głębokość za wszystkimi przeszkodami, od płaszczyzny czoła skrzynki do wewnętrznego lica pleców. */
+  readonly usableDepth: number;
+  /** Wysokość przydzielona jednej szufladzie, łącznie z dnem i miejscem do chwytu. */
+  readonly height: number;
+  readonly sideThickness: number;
+  readonly bottomThickness: number;
+  readonly nl: number | 'auto';
+  readonly precision: Precision;
+}
+
+export type DrawerDeriveResult =
+  | {
+      readonly ok: true;
+      readonly nl: number;
+      readonly runnerItemId: string;
+      /** Szerokość rzeczywista po zaokrągleniu elementów do cięcia. */
+      readonly boxWidth: number;
+      readonly sideClearance: number;
+      readonly sideHeight: number;
+      readonly endWidth: number;
+      readonly endLimits: { readonly min: number; readonly max: number };
+      readonly bottomWidth: number;
+      readonly bottomDepth: number;
+    }
+  | {
+      readonly ok: false;
+      readonly reason: 'unknownSystem' | 'dimensions' | 'height' | 'length' | 'depth' | 'width' | 'precision';
+    };
+
+export type DeriveDrawerSystem = (input: DrawerDeriveInput, system: DrawerSystemData) => DrawerDeriveResult;
+
 /** Dane systemu drzwi przesuwnych; wzory (`derive`) są w TypeScript przy systemie (M1). */
 export const SlidingDoorSystemDataSchema = z.strictObject({
   ...metaShape,
@@ -203,8 +263,14 @@ export const SlidingDoorSystemDataSchema = z.strictObject({
   fillingT: mm,
   boardThicknesses: z.array(mm).min(1).exactOptional(),
   glassT: mm.exactOptional(),
-  frame: z.strictObject({ horizontalItemId: CatalogIdSchema, dividerItemId: CatalogIdSchema,
-    boardWedgeItemId: CatalogIdSchema, glassWedgeItemId: CatalogIdSchema }).exactOptional(),
+  frame: z
+    .strictObject({
+      horizontalItemId: CatalogIdSchema,
+      dividerItemId: CatalogIdSchema,
+      boardWedgeItemId: CatalogIdSchema,
+      glassWedgeItemId: CatalogIdSchema,
+    })
+    .exactOptional(),
   maxLeafKg: z.number().positive().max(200),
   /** Ostatni wariant liczby skrzydeł opisany w instrukcji producenta. */
   maxDocumentedLeaves: z.int().min(2).max(12).exactOptional(),
@@ -223,7 +289,9 @@ export const SlidingDoorSystemDataSchema = z.strictObject({
   /** Kątownik przy dolnej krawędzi skrzydła, jeśli przewiduje go system. */
   bottomRail: z.strictObject({ itemId: CatalogIdSchema, widthDeduction: mm }).exactOptional(),
   /** Wkręty torów: pierwszy od końca, potem maks. co `pitchTop` (tor górny) / `pitchBottom` (dolny). */
-  trackScrews: z.strictObject({ itemId: CatalogIdSchema, endOffset: mm, pitchTop: mm.min(1), pitchBottom: mm.min(1) }).exactOptional(),
+  trackScrews: z
+    .strictObject({ itemId: CatalogIdSchema, endOffset: mm, pitchTop: mm.min(1), pitchBottom: mm.min(1) })
+    .exactOptional(),
 });
 export type SlidingDoorSystemData = z.infer<typeof SlidingDoorSystemDataSchema>;
 
@@ -244,6 +312,8 @@ export interface SlidingTrack {
   readonly itemId: string;
   readonly position: 'top' | 'bottom';
   readonly length: number;
+  /** Obwiednia profilu i odsunięcie jego przedniej krawędzi od frontu zabudowy (mm). */
+  readonly section?: { readonly depth: number; readonly height: number; readonly frontOffset: number };
   /** Najkrótszy dostępny odcinek mieszczący cięcie. Brak, gdy żaden nie wystarcza. */
   readonly stockLength: number | undefined;
   readonly screwItemId?: string;
@@ -269,13 +339,22 @@ export interface SlidingDeriveResult {
   readonly n: number;
   readonly leafW: number;
   readonly leafH: number;
+  /** Odległość od górnej krawędzi światła do góry ramiaka. */
+  readonly topInset?: number;
+  /** Odległość między płaszczyznami skrzydeł w sąsiednich kanałach. */
+  readonly channelPitch?: number;
   /** Nominalna grubość płyty skrzydła; geometria formatki używa grubości rzeczywistej. */
   readonly leafT: number;
   /** Wariant domykacza, dla którego wyliczono wysokość skrzydła (jeśli włączony). */
   readonly softCloseName?: string;
   readonly channels: readonly number[];
   /** Zakres X każdego skrzydła w świetle otworu i tor (0 = tylny). */
-  readonly leaves: readonly { readonly x0: number; readonly x1: number; readonly channel: number; readonly frame?: FramedLeaf }[];
+  readonly leaves: readonly {
+    readonly x0: number;
+    readonly x1: number;
+    readonly channel: number;
+    readonly frame?: FramedLeaf;
+  }[];
   /** Środki zakładek (X w świetle otworu), od lewej. */
   readonly overlapCentres: readonly number[];
   /** Wymiary wypełnienia z płyty (gotowe, mm). */
@@ -323,6 +402,7 @@ export const CATALOG_SECTIONS = [
   'connectors',
   'shelfPins',
   'rails',
+  'drawerSystems',
   'slidingSystems',
   'wallFixings',
   'cuttingServices',
@@ -339,6 +419,7 @@ export const CatalogDataBaseSchema = z.strictObject({
   connectors: z.array(ConnectorSystemSchema),
   shelfPins: z.array(ShelfPinSystemSchema),
   rails: z.array(RailSystemSchema),
+  drawerSystems: z.array(DrawerSystemDataSchema),
   slidingSystems: z.array(SlidingDoorSystemDataSchema),
   wallFixings: z.array(WallFixingSchema),
   cuttingServices: z.array(CuttingServicePresetSchema),
@@ -358,6 +439,8 @@ export interface Catalog {
   connector(id: string): ConnectorSystem | undefined;
   shelfPinSystem(id: string): ShelfPinSystem | undefined;
   rail(id: string): RailSystem | undefined;
+  drawerSystem(id: string): DrawerSystemData | undefined;
+  deriveDrawerSystem(id: string, input: DrawerDeriveInput): DrawerDeriveResult;
   slidingSystem(id: string): SlidingDoorSystemData | undefined;
   /** Brak wyniku oznacza nieznany system, brak wzoru w katalogu albo niewykonalne wymiary. */
   deriveSlidingSystem(id: string, input: SlidingDeriveInput): SlidingDeriveResult | undefined;

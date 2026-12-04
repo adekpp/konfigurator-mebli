@@ -10,11 +10,12 @@ import { Button } from '@/ui/components/ui/button';
 import { cn } from '@/ui/lib/utils';
 import { fieldClass } from './NumberField';
 
-type MaterialRole = 'carcass' | 'shelves' | 'fronts' | 'back';
+type MaterialRole = 'carcass' | 'shelves' | 'fronts' | 'back' | 'drawerBox';
 
 const ROLES: Readonly<Record<MaterialRole, string>> = {
   carcass: 'Korpus',
   shelves: 'Półki',
+  drawerBox: 'Skrzynki szuflad',
   fronts: 'Wypełnienia drzwi',
   back: 'Plecy',
 };
@@ -39,7 +40,7 @@ interface PanelMaterialFormProps extends MaterialsFormProps {
 function matchesRole(board: Board, role: MaterialRole, unit: FurnitureUnit, catalog: Catalog): boolean {
   if (role === 'back') return board.kind === 'hdf';
   if (role === 'shelves') return board.kind !== 'hdf' && board.E !== undefined;
-  if (role === 'carcass') return board.kind !== 'hdf';
+  if (role === 'carcass' || role === 'drawerBox') return board.kind !== 'hdf';
   return (
     board.kind === 'chipboard' &&
     unit.fronts.every((front) => {
@@ -309,7 +310,13 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
 function panelRole(role: Panel['role']): MaterialRole {
   switch (role) {
     case 'back':
+    case 'drawerBottom':
       return 'back';
+    case 'drawerLeft':
+    case 'drawerRight':
+    case 'drawerFront':
+    case 'drawerBack':
+      return 'drawerBox';
     case 'fixedShelf':
     case 'adjShelf':
       return 'shelves';
@@ -323,7 +330,7 @@ function panelRole(role: Panel['role']): MaterialRole {
 export function PanelMaterialForm({ unit, panel, catalog, dispatch }: PanelMaterialFormProps) {
   const role = panelRole(panel.role);
   const override = unit.overrides?.[panel.key];
-  const sharedGeometry = role === 'back' || (role === 'carcass' && panel.role !== 'partition');
+  const sharedGeometry = role === 'back' || role === 'drawerBox' || (role === 'carcass' && panel.role !== 'partition');
   const boards = catalog.data.boards.filter(
     (board) => matchesRole(board, role, unit, catalog) && (!sharedGeometry || approxEq(board.tAct, panel.t)),
   );
@@ -368,9 +375,7 @@ export function PanelMaterialForm({ unit, panel, catalog, dispatch }: PanelMater
         </select>
       </label>
       {sharedGeometry && (
-        <p className="text-muted-foreground text-xs">
-          Aby zmienić grubość, wybierz materiał {role === 'back' ? 'dla całych pleców' : 'dla całego korpusu'}.
-        </p>
+        <p className="text-muted-foreground text-xs">Aby zmienić grubość, wybierz materiał dla roli „{ROLES[role]}”.</p>
       )}
       <label className="grid gap-1 text-sm">
         Kierunek słojów przy cięciu

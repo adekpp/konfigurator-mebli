@@ -8,6 +8,7 @@ const ink = '#176654';
 const paths: Record<AssemblyTool | 'lift' | 'wall' | 'cap' | 'kit' | 'bracket' | 'socket', string> = {
   hex4: 'M6 4h4v19h17v4H6z',
   metalBits: 'M7 25V8l2-4 2 4v17z M7 11l4 4m-4 0 4 4 M17 25V8l3-5 3 5v17z M17 10l6 5m-6 0 6 5',
+  handling: 'M4 27h24 M7 26V9h5v14h15 M15 18V7h10v11z M6 29h3 M23 29h3',
   tape: 'M6 24V10q0-5 5-5h7q5 0 5 5v10H13v4z M23 16h6v4h-6 M26 17v2 M10 15a4 4 0 1 1 8 0a4 4 0 1 1-8 0',
   pencil: 'M5 26l2-7L22 4l5 5L12 24z M8 18l6 5 M20 6l5 5',
   drill: 'M4 6h16l4 4-4 4h-7l-3 11H5l3-12H4z M24 10h6 M7 9h6',
@@ -35,6 +36,10 @@ export function assemblyIcon(symbol: keyof typeof paths, size: number): Content 
 }
 
 export function hardwareGauge(item: ManualHardware): Content {
+  if (item.kind === 'drawerRunnerPair')
+    return { text: 'Para prowadnic bocznych. Sprawdź symbol i długość na opakowaniu.', fontSize: 8 };
+  if (item.kind === 'drawerMountingFixings')
+    return { text: 'Dobierz osobno do kupionej pary, podparcia i grubości płyt.', fontSize: 8 };
   if (!item.gauge) {
     const type =
       item.kind === 'slidingKit'

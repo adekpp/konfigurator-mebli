@@ -305,17 +305,24 @@ export function createAssemblyManualPdf(
   }
   const checks: Content[] = [];
   for (const unit of data.furniture) {
-    const stepNumber = (action: string) => data.steps.findIndex((s) => s.unitId === unit.id && s.action === action) + 1;
-    const anchor = stepNumber('fix'),
-      adjust = stepNumber('adjust');
+    const numbers = (key: string) =>
+      data.steps.flatMap((s, i) => (s.unitId === unit.id && s.titleKey === key ? [i + 1] : []));
+    const anchors = numbers('assembly.anchor'),
+      adjust = numbers('assembly.adjustLeaf'),
+      couples = numbers('assembly.couple');
     checks.push(subhead(unit.code), {
       ul: [
         'Sprawdź wypoziomowanie korpusu i stabilność podparcia.',
-        anchor
-          ? `Sprawdź mocowanie do ściany wykonane w kroku ${anchor}.`
+        anchors.length
+          ? `Sprawdź mocowanie do ściany wykonane w ${anchors.length === 1 ? 'kroku' : 'krokach'} ${anchors.join(', ')}.`
           : 'Przed użytkowaniem sprawdź sposób zabezpieczenia szafy przed przewróceniem.',
-        ...(adjust
-          ? [`Po regulacji z kroku ${adjust} sprawdź płynny przesuw każdego skrzydła, pion i równe szczeliny.`]
+        ...(couples.length
+          ? [`Sprawdź wszystkie połączenia korpusów wykonane w krokach ${couples.join(', ')} oraz stabilność zabudowy.`]
+          : []),
+        ...(adjust.length
+          ? [
+              `Po regulacji z ${adjust.length === 1 ? 'kroku' : 'kroków'} ${adjust.join(', ')} sprawdź płynny przesuw każdego skrzydła, pion i równe szczeliny.`,
+            ]
           : []),
       ],
     });

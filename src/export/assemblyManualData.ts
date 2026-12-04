@@ -17,6 +17,7 @@ export const TOOL_NAMES: Record<AssemblyTool, string> = {
   hammer: 'Młotek',
   level: 'Poziomnica',
   wallDetector: 'Detektor instalacji w ścianie',
+  handling: 'Urządzenie do przemieszczania i podnoszenia korpusów z dobranym osprzętem',
 };
 
 export const WARNING_NAMES: Record<AssemblyWarning, string> = {

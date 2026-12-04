@@ -1,4 +1,4 @@
-import type { HardwarePlacement, Panel } from '@/core/engine/types';
+import type { CarcassModule, HardwarePlacement, Panel } from '@/core/engine/types';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { FurnitureUnit } from '@/core/model/schema';
 import { CONTACT_TOL } from '@/core/numeric/tolerance';
@@ -36,7 +36,12 @@ function attach(plan: UnitSteps, panel: Panel, phase: 'P4' | 'P6'): boolean {
 }
 
 /** Położenie wiąże półki z lewym końcem konkretnej kolumny również przy dowolnie zagnieżdżonych podziałach. */
-export function planCarcass(plan: UnitSteps, unit: FurnitureUnit, ceilingKnown: boolean): boolean {
+export function planCarcass(
+  plan: UnitSteps,
+  unit: FurnitureUnit,
+  ceilingKnown: boolean,
+  module?: CarcassModule,
+): boolean {
   const panels = [...plan.panels.values()];
   const left = panels.find((p) => p.role === 'sideLeft');
   const right = panels.find((p) => p.role === 'sideRight');
@@ -62,9 +67,11 @@ export function planCarcass(plan: UnitSteps, unit: FurnitureUnit, ceilingKnown: 
     key: 'frontDown',
     action: 'flip',
     title: 'Obróć korpus frontem w dół',
-    instruction:
-      'Z pomocą drugiej osoby bezpiecznie opuśćcie skręcony korpus z podpór na zabezpieczoną posadzkę. Przed obrotem sprawdźcie rzeczywisty prześwit z podkładami. W razie braku miejsca lub możliwości utrzymania ciężaru przerwijcie pracę. Obróćcie korpus na zabezpieczone przednie krawędzie.',
+    instruction: module
+      ? `Na posadzce obrót tego korpusu wymaga co najmniej ${Math.ceil(Math.hypot(module.bounds.max.x - module.bounds.min.x, module.bounds.max.z - module.bounds.min.z))} mm wysokości. Sprawdź również podkłady, osprzęt i całą drogę. Zabezpiecz ramę przed przekoszeniem. Dobierz sprzęt do masy ramy i wykonaj kontrolowany obrót na zabezpieczone przednie krawędzie.`
+      : 'Z pomocą drugiej osoby bezpiecznie opuśćcie skręcony korpus z podpór na zabezpieczoną posadzkę. Przed obrotem sprawdźcie rzeczywisty prześwit z podkładami. W razie braku miejsca lub możliwości utrzymania ciężaru przerwijcie pracę. Obróćcie korpus na zabezpieczone przednie krawędzie.',
     context: frame,
+    ...(module && { tools: ['handling'] as const }),
     warnings: ['twoPersons'],
   });
   plan.add('P5', {
@@ -103,6 +110,27 @@ export function planCarcass(plan: UnitSteps, unit: FurnitureUnit, ceilingKnown: 
     if (!attach(plan, plinth, 'P6')) return false;
   }
   plan.pose = 'standing';
+  if (module) {
+    const mass = panels
+      .filter((p) => plan.fitted.has(p.key) && p.role !== 'slidingFilling')
+      .map((p) => {
+        const density = plan.catalog.board(p.boardId)?.kgM2;
+        return density === undefined ? undefined : (density * p.l * p.w) / 1e6;
+      });
+    const estimate = mass.every((m): m is number => m !== undefined)
+      ? `Szacowana masa płyt w tym korpusie to ${Math.ceil(mass.reduce((sum, m) => sum + m, 0))} kg, do której dochodzą okucia.`
+      : 'Katalog nie podaje masy wszystkich płyt tego korpusu.';
+    plan.add('P6', {
+      key: 'raise',
+      action: 'raise',
+      title: 'Postaw osobny korpus na posadzce',
+      instruction: `${estimate} Ustal rzeczywistą masę i środek ciężkości. Dobierz sprzęt i osprzęt do obracania, masy oraz wymiarów korpusu. Sprawdź sztywność ramy, stabilność, prześwit i wolną drogę ruchu. Zabezpiecz korpus przed przewróceniem po postawieniu.`,
+      context: frame,
+      tools: ['handling'],
+      warnings: ['twoPersons'],
+    });
+    return true;
+  }
   plan.add('P6', {
     key: 'raise',
     action: 'raise',
@@ -121,6 +149,10 @@ export function planCarcass(plan: UnitSteps, unit: FurnitureUnit, ceilingKnown: 
     context: frame,
     tools: ['level'],
   });
+  return planAnchors(plan, unit);
+}
+
+export function planAnchors(plan: UnitSteps, unit: FurnitureUnit): boolean {
   const anchors = plan.facts('anchor');
   if (unit.construction.wallFixing !== false) {
     if (!anchors.length) return false;

@@ -79,6 +79,16 @@ export const EditCommandSchema = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('removeUnit'), unitId: IdSchema }),
   z.strictObject({ type: z.literal('setUnitDims'), unitId: IdSchema, dims: DimsSchema.partial() }),
+  z.strictObject({ type: z.literal('addBody'), unitId: IdSchema }),
+  z.strictObject({ type: z.literal('addTier'), unitId: IdSchema, bodyId: IdSchema }),
+  z.strictObject({ type: z.literal('setBodyWidth'), unitId: IdSchema, bodyId: IdSchema, width: SizeSchema }),
+  z.strictObject({
+    type: z.literal('setTierHeight'),
+    unitId: IdSchema,
+    bodyId: IdSchema,
+    tierId: IdSchema,
+    height: SizeSchema,
+  }),
   z.strictObject({ type: z.literal('setConstruction'), unitId: IdSchema, construction: ConstructionSchema }),
   z.strictObject({ type: z.literal('setMaterials'), unitId: IdSchema, materials: MaterialsSchema }),
   z.strictObject({
@@ -131,6 +141,7 @@ export type EditCommandType = EditCommand['type'];
 export type EditRefusalCode =
   | 'invalidCommand'
   | 'unitNotFound'
+  | 'bodyNotFound'
   | 'nodeNotFound'
   | 'tierNotFound'
   | 'frontNotFound'

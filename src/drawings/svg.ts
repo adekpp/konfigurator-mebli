@@ -103,12 +103,12 @@ function renderEntity(entity: DrawingEntity, textSize: number, interactive: bool
       const x = min.x + w * 0.66,
         y = min.y + h * 0.66;
       const gleam = (offset: number) => line({ x: x + offset, y }, { x: x + length + offset, y: y + length });
-      return rect + `<g pointer-events="none" stroke="#fff">${gleam(0)}${gleam(length * 0.23)}</g>`;
+      return `${rect}<g pointer-events="none" stroke="#fff">${gleam(0)}${gleam(length * 0.23)}</g>`;
     }
     case 'circle':
       return `<circle cx="${n(entity.centre.x)}" cy="${n(-entity.centre.y)}" r="${n(entity.radius)}"/>`;
     case 'text':
-      return label(entity.position, entity.value, textSize);
+      return label(entity.position, entity.value, entity.fontSize ?? textSize);
     case 'dimension':
       return dimension(entity, textSize);
   }

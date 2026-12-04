@@ -13,15 +13,18 @@ import {
   type FurnitureUnit,
   type Insert,
   type LayoutNode,
+  MAX_BODIES,
   MAX_FLEX,
   MAX_FRONTS,
   MAX_LAYOUT_DEPTH,
   MAX_MM,
+  MAX_TIERS,
   MAX_UNITS,
   type Project,
   type Size,
   type SlidingFront,
   type SplitNode,
+  type Tier,
 } from '@/core/model/schema';
 import { findFront, findNode, findUnitIndex, replaceAt, updateNode, updateUnit } from '@/core/model/traverse';
 import { formatIssues, parseWith } from '@/core/model/validate';
@@ -117,6 +120,41 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
 
     case 'setConstruction':
       return withUnit(project, cmd.unitId, (unit) => ({ ...unit, construction: cmd.construction }));
+
+    case 'addBody':
+    case 'addTier':
+    case 'setBodyWidth':
+    case 'setTierHeight': {
+      const unitIndex = findUnitIndex(project, cmd.unitId);
+      const unit = project.units[unitIndex];
+      if (!unit) return refuse('unitNotFound', { unitId: cmd.unitId });
+      const ids = createIdAllocator(project.nextId);
+      const saveBodies = (bodies: FurnitureUnit['bodies']) =>
+        ok({ ...updateUnit(project, unitIndex, () => ({ ...unit, bodies })), nextId: ids.nextId });
+      const emptyTier = (): Tier => ({
+        id: ids.next(),
+        height: { flex: 1 },
+        interior: { id: ids.next(), kind: 'cell' },
+      });
+      if (cmd.type === 'addBody') {
+        if (unit.bodies.length >= MAX_BODIES) return refuse('limitReached', { limit: MAX_BODIES });
+        return saveBodies([...unit.bodies, { id: ids.next(), width: { flex: 1 }, tiers: [emptyTier()] }]);
+      }
+      const b = unit.bodies.findIndex(({ id }) => id === cmd.bodyId);
+      const body = unit.bodies[b];
+      if (!body) return refuse('bodyNotFound', { bodyId: cmd.bodyId });
+      if (cmd.type === 'setBodyWidth') return saveBodies(replaceAt(unit.bodies, b, { ...body, width: cmd.width }));
+      if (cmd.type === 'addTier') {
+        if (body.tiers.length >= MAX_TIERS) return refuse('limitReached', { limit: MAX_TIERS });
+        return saveBodies(replaceAt(unit.bodies, b, { ...body, tiers: [...body.tiers, emptyTier()] }));
+      }
+      const t = body.tiers.findIndex(({ id }) => id === cmd.tierId);
+      const tier = body.tiers[t];
+      if (!tier) return refuse('tierNotFound', { tierId: cmd.tierId });
+      return saveBodies(
+        replaceAt(unit.bodies, b, { ...body, tiers: replaceAt(body.tiers, t, { ...tier, height: cmd.height }) }),
+      );
+    }
 
     case 'setMaterials':
       return withUnit(project, cmd.unitId, (unit) => ({ ...unit, materials: cmd.materials }));

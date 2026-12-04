@@ -1,5 +1,5 @@
-﻿import { useId, useState } from 'react';
-import { pl } from '@/i18n/pl';
+import { useId, useState } from 'react';
+import { formatNumber, pl } from '@/i18n/pl';
 import { cn } from '@/ui/lib/utils';
 
 export const fieldClass =
@@ -11,7 +11,7 @@ interface NumberFieldProps {
   min: number;
   max: number;
   step?: 1 | 'any';
-  unit?: string;
+  unitLabel?: string;
   onCommit: (value: number) => void;
   onClear?: () => void;
 }
@@ -22,7 +22,7 @@ export function NumberField({
   min,
   max,
   step = 1,
-  unit = pl.configuration.mm,
+  unitLabel = pl.configuration.mm,
   onCommit,
   onClear,
 }: NumberFieldProps) {
@@ -74,11 +74,13 @@ export function NumberField({
             if (event.key === 'Escape') setEdit(null);
           }}
         />
-        {unit && <span className="shrink-0 text-muted-foreground text-xs">{unit}</span>}
+        {unitLabel && <span className="shrink-0 text-muted-foreground text-xs">{unitLabel}</span>}
       </div>
       {draft?.invalid && (
         <p id={`${id}-error`} className="text-destructive text-xs" role="alert">
-          {pl.configuration.numberRange(min, max, step === 1)}
+          {unitLabel
+            ? pl.configuration.numberRange(min, max, step === 1)
+            : `Wpisz udział od ${formatNumber(min, 3)} do ${formatNumber(max)}.`}
         </p>
       )}
     </div>

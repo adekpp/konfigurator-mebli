@@ -1,6 +1,7 @@
 import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { defaultCatalog } from '@/catalog';
+import type { EditCommand } from '@/core/edit/commands';
 import type { Diagnostic } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { activeDiagnostics } from '@/core/validation/acceptance';
@@ -11,6 +12,7 @@ import { restoreSession } from '@/state/session';
 import { type AppStore, createDesignSelector } from '@/state/store';
 import { diagnosticTargets, type ViewFocus } from '@/ui/diagnosticTargets';
 import { useNesting } from '@/ui/exports/useNesting';
+import { editorModules } from '@/ui/modules';
 import { ProjectTransfer } from '@/ui/projects/ProjectTransfer';
 import { type EditorSelection, selectedPart, selectPart } from '@/ui/selection';
 import { InspectorPanel } from '@/ui/shell/InspectorPanel';
@@ -43,13 +45,44 @@ function Editor({ store }: { store: AppStore }) {
   const [hovered, setHovered] = useState<{ project: Project; issue: Diagnostic } | null>(null);
   const [shown, setShown] = useState<{ project: Project; issue: Diagnostic; focus: ViewFocus } | null>(null);
   const focusId = useRef(0);
+  const [pickedTier, setPickedTier] = useState<{ projectId: string; tierId: string } | null>(null);
+  const modules = useMemo(() => editorModules(project), [project]);
+  const activeModule =
+    modules.find(({ tier }) => pickedTier?.projectId === project.id && pickedTier.tierId === tier.id) ?? modules[0];
   const selection = picked?.projectId === project.id ? picked.selection : null;
   const panel = selectedPart(design, selection);
   const focus = shown?.project === project ? shown : null;
   const issue = ui.step === 'summary' && hovered?.project === project ? hovered.issue : (focus?.issue ?? null);
   const highlight = useMemo(() => diagnosticTargets(design, issue), [design, issue]);
   const active = activeDiagnostics(project, design.diagnostics);
-  const select = (selection: EditorSelection | null) => setPicked(selection && { projectId: project.id, selection });
+  function chooseTier(tierId: string) {
+    setPickedTier({ projectId: project.id, tierId });
+    setPicked(null);
+    setShown(null);
+  }
+  function edit(command: EditCommand) {
+    dispatch(command);
+    if (command.type !== 'addBody' && command.type !== 'addTier') return;
+    const updated = store.getState();
+    if (updated.ui.refusal) return;
+    const unit = updated.project.units.find(({ id }) => id === command.unitId);
+    const tier =
+      command.type === 'addBody'
+        ? unit?.bodies.at(-1)?.tiers[0]
+        : unit?.bodies.find(({ id }) => id === command.bodyId)?.tiers.at(-1);
+    if (tier) chooseTier(tier.id);
+  }
+  function select(selection: EditorSelection | null) {
+    setPicked(selection && { projectId: project.id, selection });
+    if (!selection) return;
+    const tierId =
+      selection.kind === 'part'
+        ? design.modules.find(({ partPrefix }) => selection.key.startsWith(`${partPrefix}/`))?.tierId
+        : design.interiors.find(({ nodes, dividers }) =>
+            (selection.kind === 'cell' ? nodes : dividers).some(({ id }) => id === selection.id),
+          )?.tierId;
+    if (tierId) setPickedTier({ projectId: project.id, tierId });
+  }
   const changeMode = (mode: typeof ui.viewMode) => {
     setShown(null);
     setViewMode(mode);
@@ -102,6 +135,9 @@ function Editor({ store }: { store: AppStore }) {
           catalog={defaultCatalog}
           mode={ui.viewMode}
           project={project}
+          activeModule={activeModule}
+          modules={modules}
+          onChooseTier={chooseTier}
           selection={selection}
           selectedKey={selection?.kind === 'part' ? selection.key : (panel?.key ?? null)}
           onModeChange={changeMode}
@@ -116,12 +152,13 @@ function Editor({ store }: { store: AppStore }) {
         />
         <InspectorPanel
           step={ui.step}
+          activeModule={activeModule}
           layouts={nesting.layouts}
           project={project}
           design={design}
           catalog={defaultCatalog}
           refusal={ui.refusal}
-          dispatch={dispatch}
+          dispatch={edit}
           dispatchMany={dispatchMany}
           onHighlightDiagnostic={(issue) => setHovered(issue && { project, issue })}
           onShowDiagnostic={showDiagnostic}

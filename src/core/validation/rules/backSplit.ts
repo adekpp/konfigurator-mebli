@@ -1,8 +1,8 @@
 import { diagnostic, type Rule } from '../rule';
 
-export const backSplit: Rule = ({ result, project }) =>
-  project.units.flatMap((unit) => {
-    const prefix = `${unit.id}/`;
+export const backSplit: Rule = ({ result }) =>
+  result.modules.flatMap((module) => {
+    const prefix = `${module.partPrefix}/`;
     const parts = result.panels
       .filter((panel) => panel.role === 'back' && panel.key.startsWith(prefix))
       .map((panel) => panel.key);

@@ -3,6 +3,7 @@ import type { Catalog, SlidingDoorSystemData } from '@/core/catalog/types';
 import type { EditCommand, FillingInput } from '@/core/edit/commands';
 import type { SlidingFrontLayout } from '@/core/engine/types';
 import { type FurnitureUnit, MAX_FLEX, MAX_MM, type SlidingFront } from '@/core/model/schema';
+import { slidingFillingKey } from '@/core/model/slidingFillingKey';
 import { formatMm, formatNumber } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import { fieldClass, NumberField } from './NumberField';
@@ -51,8 +52,8 @@ export function SlidingFillingsForm({ front, system, catalog, index, layout, dis
         const offered =
           f.kind === 'board' ? boards : catalog.data.glass.filter((m) => m.kind === f.kind && m.t === system.glassT);
         const actual = realized[i];
-        const materialId =
-          (f.kind === 'board' && actual ? unit.overrides?.[actual.key]?.boardId : undefined) ?? f.materialId;
+        const key = layout && slidingFillingKey(`${layout.partPrefix}/SK${index + 1}-WP`, stored, i);
+        const materialId = (f.kind === 'board' && key ? unit.overrides?.[key]?.boardId : undefined) ?? f.materialId;
         return (
           <fieldset key={stored[i]?.id ?? i} className="grid min-w-0 gap-2 rounded-md border p-3">
             <legend className="px-1 text-sm font-medium">Wypełnienie {i + 1}</legend>
@@ -137,7 +138,7 @@ export function SlidingFillingsForm({ front, system, catalog, index, layout, dis
                     max={MAX_FLEX}
                     value={f.height.flex}
                     step="any"
-                    unit=""
+                    unitLabel=""
                     onCommit={(flex) => replace(i, { ...f, height: { flex } })}
                   />
                 )}

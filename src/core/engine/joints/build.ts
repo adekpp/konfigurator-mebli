@@ -14,11 +14,17 @@ const FRONT_BAND_ROLES = new Set<string>([
   'partition',
   'fixedShelf',
   'adjShelf',
+  'drawerLeft',
+  'drawerRight',
+  'drawerFront',
+  'drawerBack',
 ]);
 const DEFAULT_CONNECTOR_ID = 'konfirmat-7x50';
 
 interface JoineryInput {
   readonly unit: FurnitureUnit;
+  /** Wieńce pod nadstawkami są przykryte, kątowniki ścienne montuje się na górnym korpusie kolumny. */
+  readonly topOfColumn?: boolean;
   readonly panels: readonly Panel[];
   readonly catalog: Catalog;
   readonly interiorRear: number;
@@ -102,7 +108,8 @@ export function buildJoinery(input: JoineryInput): {
   }
 
   hardware.push(...placeBackNails(placement, catalog));
-  if (unit.construction.wallFixing ?? true) hardware.push(...placeWallBrackets(placement, catalog));
+  if ((input.topOfColumn ?? true) && (unit.construction.wallFixing ?? true))
+    hardware.push(...placeWallBrackets(placement, catalog));
   return {
     panels: panels.map((panel) => ({ ...panel, edges: edgeBands(unit, panel), machining: holesOf(panel) })),
     hardware,

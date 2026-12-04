@@ -1,5 +1,45 @@
 ﻿[
   {
+    "id": "hettich-vhs-27-32",
+    "name": "Śruba z tuleją do łączenia korpusów Hettich VHS 27/32",
+    "maker": "Hettich",
+    "manufacturerCode": "079659",
+    "kind": "moduleConnector",
+    "unit": "kpl",
+    "pack": 100,
+    "holeDia": 5,
+    "minGrip": 28,
+    "maxGrip": 36,
+    "verified": true,
+    "remarks": "Śruba M4 i tuleja do dwóch płyt o podanej łącznej grubości. Opakowanie fabryczne zawiera 100 kompletów. Sprawdź możliwość zamówienia na sztuki u dostawcy.",
+    "sources": [
+      {
+        "url": "https://catalog.hettich.com/General/TuI/pl_PL/catalogs/TuI_pl_PL/pdf/save/bk_1301.pdf",
+        "note": "Hettich, Technika i Zastosowanie, s. 1295. VHS 27/32, art. 079659, otwór 5 mm, zakres 28–36 mm, śruba M4 × 15 mm, opakowanie 100 sztuk."
+      }
+    ]
+  },
+  {
+    "id": "hettich-vhs-32-35",
+    "name": "Śruba z tuleją do łączenia korpusów Hettich VHS 32/35",
+    "maker": "Hettich",
+    "manufacturerCode": "079660",
+    "kind": "moduleConnector",
+    "unit": "kpl",
+    "pack": 100,
+    "holeDia": 5,
+    "minGrip": 36,
+    "maxGrip": 44,
+    "verified": true,
+    "remarks": "Śruba M4 i tuleja do dwóch płyt o podanej łącznej grubości. Opakowanie fabryczne zawiera 100 kompletów. Sprawdź możliwość zamówienia na sztuki u dostawcy.",
+    "sources": [
+      {
+        "url": "https://catalog.hettich.com/General/TuI/pl_PL/catalogs/TuI_pl_PL/pdf/save/bk_1301.pdf",
+        "note": "Hettich, Technika i Zastosowanie, s. 1295. VHS 32/35, art. 079660, otwór 5 mm, zakres 36–44 mm, śruba M4 × 15 mm, opakowanie 100 sztuk."
+      }
+    ]
+  },
+  {
     "id": "wkret-konfirmat-7x50",
     "name": "Wkręt meblowy konfirmat 7×50",
     "maker": "dowolny producent",
@@ -272,6 +312,149 @@
     ]
   },
   {
+    "id": "gtv-h45-mocowanie",
+    "name": "Wkręty do zamocowania pary prowadnic H45 i jej dystansów",
+    "maker": "dobór do płyty i okucia",
+    "verified": false,
+    "remarks": "Komplet na jedną szufladę, kupowany osobno. Dobierz łby, długości i liczbę wkrętów do zakupionej pary prowadnic i grubości wszystkich warstw. Przenieś punkty z metalu.",
+    "unit": "kpl",
+    "kind": "drawerMountingFixings",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-450/",
+        "note": "Zestaw prowadnic bez wkrętów. Specyfikacja mocowania w płycie do weryfikacji (#94)."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-250",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 250 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-250",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-250/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-300",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 300 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-300",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-300/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-350",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 350 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-350",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-350/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-400",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 400 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-400",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-400/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-450",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 450 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-450",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-450/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-500",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 500 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-500",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-500/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-550",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 550 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-550",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-550/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
+    "id": "gtv-h45-prestige-600",
+    "name": "Prowadnice kulkowe H45 PRESTIGE 600 mm (para)",
+    "maker": "GTV",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "drawerRunnerPair",
+    "manufacturerCode": "PK-0-H45-600",
+    "remarks": "Wkręty do montażu dobierz osobno do rodzaju i grubości płyty.",
+    "sources": [
+      {
+        "url": "https://gtv.com.pl/produkt/PK-0-H45-600/",
+        "note": "Pełny wysuw, para prowadnic bez wkrętów."
+      }
+    ]
+  },
+  {
     "id": "laguna-rama-uchwyt",
     "name": "Rączka RAMA, natura",
     "maker": "Laguna",
@@ -280,9 +463,7 @@
     "unit": "szt",
     "kind": "profile",
     "role": "handle",
-    "stockLengths": [
-      2750
-    ],
+    "stockLengths": [2750],
     "remarks": "Dystrybutor wskazuje ostatnie odcinki 2750 mm. Potwierdź dostępność oryginalnego profilu przed zamówieniem.",
     "sources": [
       {
@@ -304,9 +485,7 @@
     "unit": "szt",
     "kind": "profile",
     "role": "horizontalRail",
-    "stockLengths": [
-      2000
-    ],
+    "stockLengths": [2000],
     "remarks": "Dystrybutor podaje odcinek 2000 mm dla ramiaka 8830. Potwierdź dostępność.",
     "sources": [
       {
@@ -328,9 +507,7 @@
     "unit": "szt",
     "kind": "profile",
     "role": "divider",
-    "stockLengths": [
-      3000
-    ],
+    "stockLengths": [3000],
     "sources": [
       {
         "url": "https://www.laguna.pl/produkty/rama-r-4-16-18/",
@@ -351,10 +528,7 @@
     "unit": "szt",
     "kind": "track",
     "position": "top",
-    "stockLengths": [
-      2000,
-      3000
-    ],
+    "stockLengths": [2000, 3000],
     "sources": [
       {
         "url": "https://www.laguna.pl/produkty/rama-r-4-16-18/",
@@ -375,9 +549,7 @@
     "unit": "szt",
     "kind": "track",
     "position": "bottom",
-    "stockLengths": [
-      3000
-    ],
+    "stockLengths": [3000],
     "remarks": "Dystrybutor podaje odcinek 3000 mm. Potwierdź dostępność.",
     "sources": [
       {
@@ -397,7 +569,7 @@
     "verified": false,
     "unit": "kpl",
     "kind": "slidingKit",
-    "remarks": "Lista kompletacyjna, bez wspólnego kodu handlowego. Na skrzydło dwa wózki dolne i dwa prowadniki górne, mocowania do profili i pozycjonery według wybranego kompletu. Płytę 16 mm i szkło 4 mm mocuje się z odpowiednimi klinami. Dobierz ich ilość i rodzaj oraz mocowanie torów u dostawcy.",
+    "remarks": "Lista kompletacyjna jednego skrzydła obejmuje dwa wózki dolne, dwa prowadniki górne i mocowania profili. Potwierdź pozycjonery i mocowanie torów u dostawcy. Osobne pozycje zestawienia obejmują kliny do segmentów.",
     "sources": [
       {
         "url": "https://instrukcje.laguna.pl/wp-content/uploads/rama_gama.pdf#page=1",
@@ -416,7 +588,7 @@
     "sources": [
       {
         "url": "https://instrukcje.laguna.pl/wp-content/uploads/rama_gama.pdf#page=2",
-        "note": "Rys. 2.2, przekrój mocowania wypełnienia; s. 3, rys. 3–5 monotowanie ramy."
+        "note": "Rys. 2.2, przekrój mocowania wypełnienia. S. 3, rys. 3–5, montaż ramy."
       }
     ]
   },
@@ -431,7 +603,7 @@
     "sources": [
       {
         "url": "https://instrukcje.laguna.pl/wp-content/uploads/rama_gama.pdf#page=2",
-        "note": "Rys. 2.3, przekrój mocowania wypełnienia; s. 3, rys. 3–5 monotowanie ramy."
+        "note": "Rys. 2.3, przekrój mocowania wypełnienia. S. 3, rys. 3–5, montaż ramy."
       }
     ]
   }

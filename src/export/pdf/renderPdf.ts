@@ -1,10 +1,10 @@
 /**
  * Adapter pdfmake — jedyne miejsce, które importuje bibliotekę.
  *
- * Używamy buildu przeglądarkowego (`pdfmake/build/pdfmake.js`, pole `browser` pakietu) również w testach w Node,
+ * Używamy minifikowanego wydania przeglądarkowego PDF także w testach w Node,
  * więc test sprawdza ten sam kod, który działa w workerze. Build nie potrzebuje DOM ani `window` (spike #17).
  */
-import pdfMake from 'pdfmake/build/pdfmake.js';
+import pdfMake from 'pdfmake/build/pdfmake.min.js';
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { PDF_FONT_FAMILY, type PdfFontFiles } from './fonts';
 

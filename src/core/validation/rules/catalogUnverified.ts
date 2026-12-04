@@ -21,8 +21,7 @@ export const catalogUnverified: Rule = ({ catalog, project, result }) => {
   }
   for (const layout of result.sliding) {
     ids.add(layout.systemId);
-    for (const leaf of layout.leaves)
-      for (const part of leaf.fillings) ids.add(part.materialId);
+    for (const leaf of layout.leaves) for (const part of leaf.fillings) ids.add(part.materialId);
   }
   for (const layout of result.interiors) {
     for (const rail of layout.rails) ids.add(rail.systemId);

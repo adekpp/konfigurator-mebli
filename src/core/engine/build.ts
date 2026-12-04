@@ -1,10 +1,14 @@
 ﻿import { buildAssemblyPlan } from '@/core/assembly/plan';
 import type { Catalog } from '@/core/catalog/types';
-import type { Body, FurnitureUnit, Project, Size, Tier } from '@/core/model/schema';
-import { approxEq } from '@/core/numeric/tolerance';
+import { boxSize } from '@/core/geometry/vec';
+import type { FurnitureUnit, Project, Tier } from '@/core/model/schema';
 import { buildOutputs } from '@/core/outputs';
 import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
+import { visibleModuleCaps } from './joints/moduleCaps';
+import { joinModules } from './joints/moduleConnectors';
+import { buildDrawerInserts } from './layout/drawers';
+import { solveModules } from './layout/modules';
 import { attachRailSupports } from './layout/rail';
 import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
@@ -14,6 +18,7 @@ import { buildSlidingFront } from './parts/sliding';
 import type {
   BuildGeometry,
   BuildResult,
+  CarcassModule,
   Diagnostic,
   HardwarePlacement,
   InteriorLayout,
@@ -24,36 +29,44 @@ import type {
 
 export type { BuildResult } from './types';
 
-type BodyResult = BuildGeometry;
+type ModuleResult = Omit<BuildGeometry, 'modules'>;
 
-const EMPTY: BodyResult = { panels: [], hardware: [], linear: [], diagnostics: [], sliding: [], interiors: [] };
+const EMPTY: ModuleResult = { panels: [], hardware: [], linear: [], diagnostics: [], sliding: [], interiors: [] };
 
-type Cache = WeakMap<Body, { readonly signature: string; readonly result: BodyResult }>;
+type Cache = WeakMap<Tier, { readonly signature: string; readonly result: ModuleResult }>;
 const caches = new WeakMap<Catalog, Cache>();
 
-function error(unit: FurnitureUnit, key: string, params: Diagnostic['params'] = {}): Diagnostic {
-  return { ruleId: key, severity: 'error', key, params, targets: { nodes: [unit.id] } };
+function error(nodeId: string, key: string, params: Diagnostic['params'] = {}): Diagnostic {
+  return { ruleId: key, severity: 'error', key, params, targets: { nodes: [nodeId] } };
 }
 
-function fitsEnvelope(size: Size, extent: number): boolean {
-  return 'flex' in size || approxEq(size.mm, extent);
-}
-
-function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project, catalog: Catalog): BodyResult {
-  const { dims, construction, materials } = unit;
+function buildModule(
+  unit: FurnitureUnit,
+  module: CarcassModule,
+  tier: Tier,
+  topOfColumn: boolean,
+  project: Project,
+  catalog: Catalog,
+): ModuleResult {
+  const { construction, materials } = unit;
+  const { x: w, y: h, z: d } = boxSize(module.bounds);
+  const dims = { w, h, d };
+  const { min: origin } = module.bounds;
+  const target = unit.bodies.length === 1 && unit.bodies[0]?.tiers.length === 1 ? unit.id : tier.id;
   const { precision } = project.cuttingService;
   const board = catalog.board(materials.carcass);
   const backKind = construction.back?.kind ?? 'nailed';
   const backBoard = backKind === 'nailed' ? catalog.board(materials.back) : undefined;
   const missing = !board ? materials.carcass : backKind === 'nailed' && !backBoard ? materials.back : undefined;
   if (!board || missing !== undefined) {
-    return { ...EMPTY, diagnostics: [error(unit, 'catalog.missingBoard', { id: missing ?? materials.carcass })] };
+    return { ...EMPTY, diagnostics: [error(target, 'catalog.missingBoard', { id: missing ?? materials.carcass })] };
   }
 
-  const prefix = `${unit.id}/${body.id}.${tier.id}`;
-  const baseHeight = construction.base?.kind === 'none' ? 0 : (construction.base?.h ?? 100);
+  const prefix = module.partPrefix;
+  const baseHeight = module.tierIndex === 0 && construction.base?.kind !== 'none' ? (construction.base?.h ?? 100) : 0;
   const carcass = buildCarcass({
     prefix,
+    origin,
     dims,
     board,
     backThickness: backBoard?.tAct ?? 0,
@@ -61,7 +74,7 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
     baseSetback: construction.base?.setback ?? 0,
     precision,
   });
-  if (!carcass) return { ...EMPTY, diagnostics: [error(unit, 'carcass.dimensions')] };
+  if (!carcass) return { ...EMPTY, diagnostics: [error(target, 'carcass.dimensions')] };
   const front = unit.fronts.find(
     (candidate) => candidate.kind === 'sliding' && candidate.mount === 'inCarcass' && candidate.tierId === tier.id,
   );
@@ -85,18 +98,33 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
     const back = buildBackPanels({
       prefix,
       board: backBoard,
+      origin,
       width: dims.w,
       height: dims.h,
       baseHeight,
       service: project.cuttingService,
-      partitionCentres: interior.partitionCentres,
+      partitionCentres: interior.partitionCentres.map((centre) => centre - origin.x),
     });
     if (back.ok) panels.push(...back.panels);
-    else diagnostics.push(error(unit, `back.${back.reason}`));
+    else diagnostics.push(error(target, `back.${back.reason}`));
   }
   panels.push(...interior.panels, ...(doors?.panels ?? []));
+  const drawers = buildDrawerInserts({
+    prefix,
+    unit,
+    tier,
+    catalog,
+    precision,
+    nodes: interior.nodes,
+    panels,
+    front: doors?.layout,
+    ...(module.tierIndex > 0 && { stackedFloorY: carcass.opening.y0 }),
+  });
+  panels.push(...drawers.panels);
+  diagnostics.push(...drawers.diagnostics);
   const joinery = buildJoinery({
     unit,
+    topOfColumn,
     panels: applyMaterialOverrides(panels, unit, catalog, diagnostics),
     catalog,
     interiorRear: carcass.opening.zRear,
@@ -107,51 +135,48 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
     panels: joinery.panels,
     diagnostics: [...diagnostics, ...joinery.diagnostics],
     sliding: doors?.layout ? [doors.layout] : [],
-    hardware: [...(doors?.hardware ?? []), ...interiorHardware, ...joinery.hardware],
+    hardware: [...(doors?.hardware ?? []), ...interiorHardware, ...joinery.hardware, ...drawers.hardware],
     linear: [...(doors?.linear ?? []), ...interior.linear],
     interiors: [
-      { unitId: unit.id, tierId: tier.id, nodes: interior.nodes, dividers: interior.dividers, rails: interior.rails },
+      {
+        unitId: unit.id,
+        tierId: tier.id,
+        nodes: interior.nodes,
+        dividers: interior.dividers,
+        rails: interior.rails,
+        drawers: drawers.drawers,
+      },
     ],
   };
 }
 
-function buildUnit(unit: FurnitureUnit, project: Project, catalog: Catalog, cache: Cache): BodyResult {
-  const [body] = unit.bodies;
-  const tier = body?.tiers[0];
-  if (
-    unit.type !== 'wardrobe' ||
-    !body ||
-    unit.bodies.length !== 1 ||
-    !tier ||
-    body.tiers.length !== 1 ||
-    unit.construction.top === 'over' ||
-    unit.construction.bottom === 'over' ||
-    unit.construction.back?.kind === 'groove' ||
-    unit.construction.base?.kind === 'legs'
-  ) {
-    return { ...EMPTY, diagnostics: [error(unit, 'carcass.unsupported')] };
-  }
-  if (!fitsEnvelope(body.width, unit.dims.w) || !fitsEnvelope(tier.height, unit.dims.h)) {
-    return { ...EMPTY, diagnostics: [error(unit, 'carcass.envelope')] };
-  }
-
+function cachedModule(
+  unit: FurnitureUnit,
+  module: CarcassModule,
+  tier: Tier,
+  topOfColumn: boolean,
+  project: Project,
+  catalog: Catalog,
+  cache: Cache,
+): ModuleResult {
   const { precision, trim, sheet } = project.cuttingService;
   const signature = JSON.stringify([
-    unit.id,
-    unit.dims,
+    module,
+    topOfColumn,
+    unit.bodies.length === 1 && unit.bodies[0]?.tiers.length === 1,
     unit.construction,
     unit.materials,
-    body,
-    unit.fronts,
-    unit.overrides,
+    tier,
+    unit.fronts.filter((front) => front.kind !== 'sliding' || front.tierId === undefined || front.tierId === tier.id),
+    Object.entries(unit.overrides ?? {}).filter(([key]) => key.startsWith(`${module.partPrefix}/`)),
     precision,
     trim,
     sheet,
   ]);
-  const existing = cache.get(body);
+  const existing = cache.get(tier);
   if (existing?.signature === signature) return existing.result;
-  const result = buildBody(unit, body, tier, project, catalog);
-  cache.set(body, { signature, result });
+  const result = buildModule(unit, module, tier, topOfColumn, project, catalog);
+  cache.set(tier, { signature, result });
   return result;
 }
 
@@ -164,21 +189,59 @@ export function build(project: Project, catalog: Catalog): BuildResult {
   }
 
   const panels: Panel[] = [];
+  const modules: CarcassModule[] = [];
   const diagnostics: Diagnostic[] = [];
   const hardware: HardwarePlacement[] = [];
   const linear: LinearPart[] = [];
   const sliding: SlidingFrontLayout[] = [];
   const interiors: InteriorLayout[] = [];
   for (const unit of project.units) {
-    const result = buildUnit(unit, project, catalog, cache);
-    panels.push(...result.panels);
-    diagnostics.push(...result.diagnostics);
-    hardware.push(...result.hardware);
-    linear.push(...result.linear);
-    sliding.push(...result.sliding);
-    interiors.push(...result.interiors);
+    if (
+      unit.type !== 'wardrobe' ||
+      unit.construction.top === 'over' ||
+      unit.construction.bottom === 'over' ||
+      unit.construction.back?.kind === 'groove' ||
+      unit.construction.base?.kind === 'legs'
+    ) {
+      diagnostics.push(error(unit.id, 'carcass.unsupported'));
+      continue;
+    }
+    const solved = solveModules(unit, project.cuttingService.precision);
+    diagnostics.push(...solved.diagnostics);
+    for (const module of solved.modules) {
+      const body = unit.bodies[module.bodyIndex];
+      const tier = body?.tiers[module.tierIndex];
+      if (!tier || !body) continue;
+      modules.push(module);
+      const result = cachedModule(
+        unit,
+        module,
+        tier,
+        module.tierIndex === body.tiers.length - 1,
+        project,
+        catalog,
+        cache,
+      );
+      panels.push(...result.panels);
+      diagnostics.push(...result.diagnostics);
+      hardware.push(...result.hardware);
+      linear.push(...result.linear);
+      sliding.push(...result.sliding);
+      interiors.push(...result.interiors);
+    }
   }
-  const result = { panels, hardware, linear, sliding, interiors, diagnostics };
+  const exposed = visibleModuleCaps(modules, panels, hardware);
+  const coupled = joinModules(modules, panels, catalog, interiors);
+  diagnostics.push(...coupled.diagnostics);
+  const result = {
+    modules,
+    panels: coupled.panels,
+    hardware: [...exposed, ...coupled.hardware],
+    linear,
+    sliding,
+    interiors,
+    diagnostics,
+  };
   const geometry = { ...result, diagnostics: [...diagnostics, ...validateBuild({ project, catalog, result })] };
   const outputs = buildOutputs(project, catalog, geometry);
   return { ...geometry, ...outputs, assemblyPlan: buildAssemblyPlan(project, catalog, geometry, outputs.partLabels) };

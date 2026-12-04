@@ -15,6 +15,12 @@ export const PANEL_NAMES: Readonly<Record<PanelRole, string>> = {
   fixedShelf: 'Półka stała',
   adjShelf: 'Półka ruchoma',
   slidingFilling: 'Wypełnienie skrzydła',
+  drawerLeft: 'Bok szuflady',
+  drawerRight: 'Bok szuflady',
+  drawerFront: 'Czoło szuflady',
+  drawerBack: 'Tył szuflady',
+  drawerBottom: 'Dno szuflady',
+  drawerSpacer: 'Dystans do prowadnicy',
   back: 'Plecy',
 };
 
@@ -43,11 +49,20 @@ function labelLayout(root: LayoutNode): ReadonlyMap<string, string> {
   const labels = new Map<string, string>();
   let partition = 0;
   let rail = 0;
+  let drawer = 0;
   const shelves = new Map<string, number>();
 
   function visit(node: LayoutNode, columns: readonly number[]) {
     if (node.kind === 'cell') {
       if (node.insert?.kind === 'rail') labels.set(`rail:${node.insert.id}`, `DR${++rail}`);
+      if (node.insert?.kind === 'drawers') {
+        for (const item of node.insert.items) {
+          const code = `SF${++drawer}`;
+          for (const panel of ['BL', 'BP', 'CZ', 'TY', 'DN', 'DL', 'DP']) {
+            labels.set(`drawer:${item.id}:${panel}`, `${code}-${panel}`);
+          }
+        }
+      }
       return;
     }
     for (const [index, child] of node.children.entries()) {
@@ -77,13 +92,17 @@ function labelLayout(root: LayoutNode): ReadonlyMap<string, string> {
   return labels;
 }
 
+export function moduleCode(unit: Project['units'][number], bodyIndex: number, tierIndex: number): string {
+  const bodyCode = unit.bodies.length === 1 ? unit.code : `${unit.code}-B${bodyIndex + 1}`;
+  return tierIndex === 0 ? bodyCode : `${bodyCode}-K${tierIndex + 1}`;
+}
+
 function indexTiers(project: Project): ReadonlyMap<string, TierLabels> {
   const tiers = new Map<string, TierLabels>();
   for (const unit of project.units) {
     for (const [b, body] of unit.bodies.entries()) {
-      const bodyCode = unit.bodies.length === 1 ? unit.code : `${unit.code}-B${b + 1}`;
       for (const [t, tier] of body.tiers.entries()) {
-        const prefix = t === 0 ? bodyCode : `${bodyCode}-K${t + 1}`;
+        const prefix = moduleCode(unit, b, t);
         tiers.set(`${unit.id}/${body.id}.${tier.id}`, { unit: unit.code, prefix, layout: labelLayout(tier.interior) });
       }
     }
@@ -109,7 +128,10 @@ export function identifyParts(
     const [unitId, bodyTier] = key.split('/');
     const tier = tiers.get(`${unitId}/${bodyTier}`);
     const suffix = key.slice(key.lastIndexOf('/') + 1);
-    const code = tier?.layout.get(suffix) ?? (panel ? panelCode(panel, suffix) : suffix);
+    const layer = panel?.role === 'drawerSpacer' ? /^(.*:D[LP])(\.\d+)$/.exec(suffix) : null;
+    const layerCode = layer?.[1] && tier?.layout.get(layer[1]);
+    const code =
+      (layerCode ? layerCode + layer?.[2] : tier?.layout.get(suffix)) ?? (panel ? panelCode(panel, suffix) : suffix);
     items.set(key, {
       label: tier ? `${tier.prefix}-${code}` : key,
       unit: tier?.unit ?? unitId ?? '',

@@ -35,6 +35,8 @@ export interface Panel extends PanelSize {
   readonly machining: readonly Hole[];
   /** Tolerancja wymiaru krytycznego w mm (np. wypełnienie wsuwane w profile drzwi). */
   readonly fitTolerance?: number;
+  /** Zakres gotowej długości między powierzchniami montażowymi dla elementów szuflady. */
+  readonly lengthLimits?: { readonly min: number; readonly max: number };
 }
 
 export interface HardwarePlacement {
@@ -42,7 +44,19 @@ export interface HardwarePlacement {
   readonly position: Vec3;
   /** Powiązanie ze złożeniem mebla nadane w miejscu, w którym generator rozmieszcza okucie. */
   readonly assembly: {
-    readonly action: 'join' | 'finish' | 'back' | 'anchor' | 'shelf' | 'rail' | 'leaf' | 'track';
+    readonly action:
+      | 'join'
+      | 'finish'
+      | 'back'
+      | 'anchor'
+      | 'shelf'
+      | 'rail'
+      | 'leaf'
+      | 'track'
+      | 'drawerRunner'
+      | 'drawerBox'
+      | 'drawerBottom'
+      | 'couple';
     readonly parts: readonly PartKey[];
   };
 }
@@ -95,7 +109,7 @@ export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' |
     readonly fillingKey?: PartKey;
     readonly fillings: readonly SlidingFillingPart[];
     readonly profiles?: readonly SlidingFrameProfile[];
-    /** Masa samej płyty, bez profili i pozostałych okuć. */
+    /** Łączna masa płyt i tafli w skrzydle, bez profili i okuć. */
     readonly fillingMassKg?: number;
   })[];
 }
@@ -106,6 +120,28 @@ export interface InteriorLayout {
   readonly nodes: readonly InteriorNode[];
   readonly dividers: readonly InteriorDivider[];
   readonly rails: readonly InteriorRail[];
+  readonly drawers: readonly InteriorDrawer[];
+}
+
+export interface InteriorDrawer {
+  readonly cellId: string;
+  readonly id: string;
+  readonly nl: number;
+  readonly runnerItemId: string;
+  readonly systemId: string;
+  readonly leftSpacer: number;
+  readonly rightSpacer: number;
+  readonly boxWidth: number;
+  readonly sideClearance: number;
+  readonly runnerHeight: number;
+  readonly runnerY: number;
+  readonly left: PartKey;
+  readonly right: PartKey;
+  readonly front: PartKey;
+  readonly back: PartKey;
+  readonly bottom: PartKey;
+  readonly supports: readonly PartKey[];
+  readonly spacers: readonly PartKey[];
 }
 
 export interface Diagnostic {
@@ -120,8 +156,20 @@ export interface Diagnostic {
   readonly fixes?: readonly { readonly key: string; readonly commands: readonly EditCommand[] }[];
 }
 
-/** Wspólne dane dla widoków i eksportów, w ramie świata danej bryły. */
+/** Osobny fizyczny korpus, z własnymi bokami, wieńcami i plecami. Indeksy od zera. */
+export interface CarcassModule {
+  readonly unitId: string;
+  readonly bodyId: string;
+  readonly tierId: string;
+  readonly bodyIndex: number;
+  readonly tierIndex: number;
+  readonly partPrefix: string;
+  readonly bounds: Box3;
+}
+
+/** Wspólne dane dla widoków i eksportów w układzie świata danego mebla, od lewego dolnego tylnego narożnika. */
 export interface BuildGeometry {
+  readonly modules: readonly CarcassModule[];
   readonly panels: readonly Panel[];
   readonly hardware: readonly HardwarePlacement[];
   readonly linear: readonly LinearPart[];

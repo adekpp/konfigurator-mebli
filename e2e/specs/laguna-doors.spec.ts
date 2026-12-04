@@ -15,7 +15,7 @@ test('dzieli skrzydło Laguna, wybiera tafle osobno w 2D i 3D i wydaje listę dl
   const softClose = page.getByRole('checkbox', { name: /domykacz/i });
   if (await softClose.isChecked()) await softClose.uncheck();
   await page.getByRole('button', { name: 'Dodaj wypełnienie u góry' }).click();
-  const kind = (n: number) => page.getByRole('combobox', { name: 'Rodzaj wypełnienia ' + n, exact: true });
+  const kind = (n: number) => page.getByRole('combobox', { name: `Rodzaj wypełnienia ${n}`, exact: true });
   await kind(2).selectOption('mirror');
   await page.getByRole('checkbox', { name: 'Stała wysokość wypełnienia 2' }).check();
   const height = page.getByRole('spinbutton', { name: 'Wysokość wypełnienia 2 do cięcia' });
@@ -53,10 +53,10 @@ test('dzieli skrzydło Laguna, wybiera tafle osobno w 2D i 3D i wydaje listę dl
   await expect(inspector).toContainText('SAFE+');
   const slide = page.getByRole('button', { name: 'Przesuń skrzydło' });
   await expect(slide).toBeEnabled();
-  await slide.click();
   const canvas = page.locator('canvas').first();
   await expect(canvas).toBeVisible();
   await testInfo.attach('Widok ramy, szkła i lustra', { body: await canvas.screenshot(), contentType: 'image/png' });
+  await slide.click();
   const button = page.getByRole('button', { name: 'Lista dla szklarza CSV' });
   await expect(button).toBeEnabled();
   const [file] = await Promise.all([page.waitForEvent('download'), button.click()]);

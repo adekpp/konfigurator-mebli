@@ -13,22 +13,22 @@ const LEAF_COUNTS = [2, 3, 4, 5, 6, 7, 8] as const;
 
 interface SlidingDoorsFormProps {
   unit: FurnitureUnit;
+  tierId: string;
   catalog: Catalog;
   dispatch: (command: EditCommand) => void;
   layout?: SlidingFrontLayout | undefined;
 }
 
-export function SlidingDoorsForm({ unit, catalog, dispatch, layout }: SlidingDoorsFormProps) {
+export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layout }: SlidingDoorsFormProps) {
   const copy = pl.configuration;
-  const tier = unit.bodies[0]?.tiers[0];
-  const front = unit.fronts.find((front) => front.kind === 'sliding' && front.tierId === tier?.id);
+  const front = unit.fronts.find((front) => front.kind === 'sliding' && front.tierId === tierId);
   const systems = catalog.data.slidingSystems;
   const firstSystem = systems[0];
   const [pickedIndex, pickLeaf] = useState(0);
   const fillingHintId = useId();
 
   if (front?.kind !== 'sliding') {
-    return tier && firstSystem ? (
+    return firstSystem ? (
       <Button
         type="button"
         variant="outline"
@@ -36,7 +36,7 @@ export function SlidingDoorsForm({ unit, catalog, dispatch, layout }: SlidingDoo
           dispatch({
             type: 'addSlidingFront',
             unitId: unit.id,
-            tierId: tier.id,
+            tierId,
             front: { systemId: firstSystem.id, leafCount: 'auto', softClose: false },
           })
         }
@@ -143,6 +143,7 @@ export function SlidingDoorsForm({ unit, catalog, dispatch, layout }: SlidingDoo
           }
         />
         {copy.softClose}
+        {segmented && ' (poza instrukcją RAMA/GAMA)'}
       </label>
       {system && (
         <>
@@ -154,10 +155,10 @@ export function SlidingDoorsForm({ unit, catalog, dispatch, layout }: SlidingDoo
                   key={number}
                   type="button"
                   size="sm"
-                  variant={index === number-1 ? 'secondary' : 'outline'}
+                  variant={index === number - 1 ? 'secondary' : 'outline'}
                   aria-label={`Skrzydło ${number}`}
-                  aria-pressed={index === number-1}
-                  onClick={() => pickLeaf(number-1)}
+                  aria-pressed={index === number - 1}
+                  onClick={() => pickLeaf(number - 1)}
                 >
                   {number}
                 </Button>
@@ -274,6 +275,9 @@ export function SlidingDoorsForm({ unit, catalog, dispatch, layout }: SlidingDoo
           )}
         </>
       )}
+      <Button type="button" variant="outline" onClick={() => dispatch({ type: 'removeFront', frontId: front.id })}>
+        Usuń drzwi z tego korpusu
+      </Button>
     </div>
   );
 }

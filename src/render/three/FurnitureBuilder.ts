@@ -73,7 +73,7 @@ export class FurnitureBuilder {
   update(model: SceneModel): void {
     const remaining = new Set(this.entries.keys());
     this.byLeaf.clear();
-    for (const box of [...model.panels, ...model.profiles]) {
+    for (const box of [...model.panels, ...model.profiles, ...(model.fittings ?? [])]) {
       let entry = this.entries.get(box.id);
       if (entry) {
         this.updateMesh(entry, box);
@@ -131,7 +131,8 @@ export class FurnitureBuilder {
     this.diagnosticLine.dispose();
     for (const material of this.materials.values()) material.dispose();
     this.materials.clear();
-    this.reflection?.dispose();
+    this.reflection?.environment.dispose();
+    this.reflection?.finish.dispose();
   }
 
   private updateMesh(entry: MeshEntry, box: SceneBox): void {
@@ -191,7 +192,11 @@ export class FurnitureBuilder {
         material.opacity = index >= 4 ? 0.23 : 0.7;
         material.depthWrite = false;
       }
-      if (surface === 'mirror') material.envMap = this.reflection ??= mirrorEnvironment();
+      if (surface === 'mirror') {
+        this.reflection ??= mirrorEnvironment();
+        material.envMap = this.reflection.environment;
+        material.map = this.reflection.finish;
+      }
       this.materials.set(key, material);
       return material;
     });

@@ -71,6 +71,7 @@ function minimalData(): CatalogData {
     ],
     shelfPins: [],
     rails: [],
+    drawerSystems: [],
     slidingSystems: [],
     wallFixings: [],
     cuttingServices: [],

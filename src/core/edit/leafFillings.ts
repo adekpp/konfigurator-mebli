@@ -1,5 +1,6 @@
 import type { IdAllocator } from '@/core/model/ids';
-import type { Filling, FurnitureUnit, SlidingFront } from '@/core/model/schema';
+import type { FurnitureUnit, SlidingFront } from '@/core/model/schema';
+import { slidingFillingKey } from '@/core/model/slidingFillingKey';
 import { replaceAt } from '@/core/model/traverse';
 import type { EditCommand } from './commands';
 import { omit } from './internal';
@@ -23,10 +24,9 @@ export function editLeafFillings(
   const body = unit.bodies.find((b) => b.tiers.some((t) => t.id === front.tierId));
   if (!body) return updated;
   const base = `${unit.id}/${body.id}.${front.tierId}/sliding:${front.id}/SK${cmd.leafIndex + 1}-WP`;
-  const key = (parts: readonly Filling[], i: number) => (parts.length > 1 ? `${base}:${parts[i]?.id}` : base);
   const overrides = { ...unit.overrides };
   for (let i = 0; i < Math.max(1, previous.length); i++) {
-    const from = key(previous, i);
+    const from = slidingFillingKey(base, previous, i);
     const prior = unit.overrides[from];
     if (!prior) continue;
     delete overrides[from];
@@ -36,7 +36,7 @@ export function editLeafFillings(
       previous[i]?.materialId !== fillings[i]?.materialId ||
       (previous[i]?.kind ?? 'board') !== (fillings[i]?.kind ?? 'board');
     const keep = materialChanged ? omit(prior, 'boardId') : prior;
-    if (Object.keys(keep).length) overrides[key(fillings, i)] = keep;
+    if (Object.keys(keep).length) overrides[slidingFillingKey(base, fillings, i)] = keep;
   }
   return Object.keys(overrides).length ? { ...updated, overrides } : omit(updated, 'overrides');
 }

@@ -1,6 +1,11 @@
-import type { BuildResult, PartKey } from '@/core/engine/types';
+import type { BuildResult, PartKey, SlidingFillingPart } from '@/core/engine/types';
 
 export type EditorSelection = { kind: 'part'; key: PartKey } | { kind: 'cell' | 'divider'; id: string };
+
+export function fillingLabel(kind: SlidingFillingPart['kind'], leaf: number, section: number, code?: string) {
+  const name = { board: 'Płyta', mirror: 'Lustro', glass: 'Szkło' }[kind];
+  return `${name} · skrzydło ${leaf + 1}, wypełnienie ${section + 1}${code ? ` · ${code}` : ''}`;
+}
 
 export function selectedPart(design: BuildResult, selection: EditorSelection | null) {
   if (selection?.kind === 'part') return design.panels.find(({ key }) => key === selection.key);
