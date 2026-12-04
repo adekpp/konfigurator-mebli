@@ -8,11 +8,18 @@ export type StepStatuses = Partial<Record<StepKey, StepStatus>>;
 const STEPS_BY_AREA: Readonly<Record<string, StepKey>> = {
   carcass: 'dimensions',
   back: 'dimensions',
+  body: 'dimensions',
+  standUp: 'dimensions',
   sliding: 'slidingDoors',
   layout: 'interior',
   shelf: 'interior',
+  hanging: 'interior',
+  partition: 'interior',
   catalog: 'materials',
   rail: 'hardware',
+  joint: 'hardware',
+  wallFixing: 'hardware',
+  part: 'export',
 };
 
 export function stepStatuses(project: Project, diagnostics: readonly Diagnostic[]): StepStatuses {
@@ -26,6 +33,7 @@ export function stepStatuses(project: Project, diagnostics: readonly Diagnostic[
     const step = STEPS_BY_AREA[area] ?? 'summary';
     if (statuses[step] !== 'error') statuses[step] = diagnostic.severity;
     if (statuses.summary !== 'error') statuses.summary = diagnostic.severity;
+    if (diagnostic.severity === 'error') statuses.export = 'error';
   }
   return statuses;
 }
