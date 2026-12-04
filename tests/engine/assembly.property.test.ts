@@ -357,6 +357,8 @@ it('montuje podporę środkową długiego drążka przy osadzaniu, a gniazda ko�
     s.hardware.some((h) => h.itemId === 'podpora-drazka-srodkowa-hettich-41'),
   );
   expect(install?.phase).toBe('P8');
+  expect(install?.instruction).toContain('780,5 mm');
+  expect(install?.instruction).toContain('56 mm pod płytą');
   const top = result.panels.find((panel) => panel.role === 'top');
   expect(install?.parts).toContainEqual({ key: top?.key, state: 'context' });
   const misplaced = applyCommand(edit.project, {

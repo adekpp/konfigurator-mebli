@@ -198,7 +198,7 @@ function planUnit(
     if (!assembled)
       return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
-  const rails = interiors.flatMap(({ rails }) => rails.map((rail) => rail.key));
+  const rails = interiors.flatMap((layout) => layout.rails);
   if (!planInterior(plan, rails)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
