@@ -17,8 +17,11 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 - Epiki: #1 (M0) … #10 (M9); zadania są ich natywnymi sub-issues
 - Ukończone są **M0 Fundament** (epik #1), **M1 Szafa przesuwna — silnik i podgląd** (epik #2) oraz
   **M2 Edytor wnętrza i drzwi** (epik #3).
-- Trwa **M3 Dokumentacja produkcyjna** (epik #4). Po rozkroju i etykietach (#34), liście okuć (#35)
-  oraz dokumentach drzwi przesuwnych (#36) kolejnym zadaniem są [karty wierceń, szablony 1:1 i DXF](https://github.com/adekpp/konfigurator-mebli/issues/37).
+- Trwa **M3 Dokumentacja produkcyjna** (epik #4). Po rozkroju i etykietach (#34), liście okuć (#35),
+  dokumentach drzwi (#36) i dokumentacji wierceń DIY (#37) kolejnym zadaniem programistycznym jest
+  [centrum eksportu i paczka ZIP](https://github.com/adekpp/konfigurator-mebli/issues/38).
+- Karty wierceń i szablony 1:1 mają format PDF. Do odbioru #37 pozostaje pomiar kwadratu 50 × 50 mm
+  i podziałki 100 mm na wydruku A4. Próba DXF zależy od potrzeb pierwszego wykonawcy CNC (#84).
 - Konfigurator podaje ilości potrzebne do zamówienia. Wycena zamówienia należy do wybranej hurtowni,
   ponieważ dostawcy stosują różne stawki i zasady rozliczeń.
 - Weryfikacja danych przed produkcją pozostaje w zgłoszeniach #43, #44, #56, #57, #58 i #76. Aplikacja oznacza użyte

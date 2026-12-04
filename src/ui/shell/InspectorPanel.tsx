@@ -11,6 +11,7 @@ import { DiagnosticsPanel } from '@/ui/diagnostics/DiagnosticsPanel';
 import { SelectedElement } from '@/ui/diagnostics/SelectedElement';
 import { diagnosticTargets } from '@/ui/diagnosticTargets';
 import { CutListExport } from '@/ui/exports/CutListExport';
+import { DrillingExport } from '@/ui/exports/DrillingExport';
 import { HardwareList } from '@/ui/exports/HardwareList';
 import { CuttingServiceForm } from '@/ui/forms/CuttingServiceForm';
 import { DimensionsForm } from '@/ui/forms/DimensionsForm';
@@ -160,6 +161,7 @@ export function InspectorPanel({
               </Suspense>
             </div>
           )}
+          {step === 'export' && <DrillingExport design={design} catalog={catalog} projectName={project.name} />}
           {step === 'export' && (
             <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
           )}

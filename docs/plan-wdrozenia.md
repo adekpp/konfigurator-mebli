@@ -6,7 +6,7 @@
   i do cięcia, obrzeża D1/D2/S1/S2, słoje), lista okuć, obróbki każdej formatki, rozkrój i plan montażu.
 - Każda liczba w katalogu (płyty, złącza, zawiasy, szuflady, systemy drzwi) pochodzi z dokumentacji producenta lub
   praktyki rynkowej, ma źródło i flagę `verified`.
-- Wynik dla użytkownika to paczka ZIP: pliki dla hurtowni, lista okuć, karty wierceń, szablony 1:1, DXF, instrukcja PDF
+- Wynik dla użytkownika to paczka ZIP: pliki dla hurtowni, lista okuć, karty wierceń, szablony 1:1, instrukcja PDF
   w stylu IKEA i projekt JSON.
 - Kolejność prac: najpierw pełny łańcuch dla **szafy wolnostojącej z drzwiami przesuwnymi** (M0–M4), potem szuflady,
   Laguna i nadstawki (M5), drzwi uchylne (M6), szafy wnękowe (M7), komody/RTV/regały (M8).
@@ -172,10 +172,9 @@ spadają poniżej minimum); rozmiary flex metodą największych reszt; otwory 0,
 | Schematy | zod 4.6 | projekt, katalog, profile hurtowni, plik zapisu + migracje |
 | PDF | **pdfmake 0.3** | tabele z powtarzanym nagłówkiem, wektorowe SVG, czcionka Roboto z polskimi znakami, działa w workerze i w Node (testowalne); skala 1:1: mm·72/25,4 pt |
 | XLSX / CSV / ZIP | write-excel-file 4.1 / własny writer CSV (BOM, `;`, CRLF, przecinek dziesiętny, ochrona przed formułami `= + - @`) / fflate 0.8 | SheetJS CE z npm ma znane CVE, exceljs bez wydań od 2023 |
-| DXF | @tarikjabiri/dxf 2.10 | warstwy, okręgi, wymiary, bez zależności |
 | Rozkrój | rdzeń TS z `Nagatani/wood-cutting-optimizer` (MIT) skopiowany do `src/nesting/vendor/` za interfejsem `Nester` + własne testy własności; awaryjnie własna heurystyka gilotynowa | rzaz, okrawanie, blokada słojów, sekwencja cięć, **optymalizacja 1D profili i torów**; repo młode → izolacja |
 | Zapis | idb-keyval (IndexedDB, autosave 1 s), plik JSON z kopertą `{format, schemaVersion, catalogVersion, appVersion}` i migracjami, link `#p=v1.…` (CompressionStream deflate-raw + base64url) | bez serwera, działa na każdym hostingu statycznym |
-| Workery | comlink | rozkrój i eksport (pdfmake, XLSX, DXF, ZIP) poza głównym wątkiem |
+| Workery | comlink | rozkrój i eksport (pdfmake, XLSX, ZIP) poza głównym wątkiem |
 | Testy | Vitest 5.1 (+ tryb przeglądarkowy dla edytora 2D), fast-check 4.11, Playwright 1.65 (E2E + zrzuty), pdfjs-dist (tylko testy) | |
 | Lint/format | **Biome 2.6** | typescript-eslint 8.74 wspiera tylko TS < 6.1 (sprawdzone w npm) |
 
@@ -213,7 +212,7 @@ spadają poniżej minimum); rozmiary flex metodą największych reszt; otwory 0,
   02_drzwi_przesuwne/      a_zamowienie_na_wymiar.pdf+.csv, b_profile_tory_wypelnienia.xlsx (rozkrój 1D)
   03_szklarz/              lustra.csv
   04_okucia/               lista_okuc.xlsx+.csv (kody, ilości, zamienniki, flaga weryfikacji)
-  05_wiercenie/            karty_wiercen.pdf, szablony_1do1.pdf, dxf/<ID>.dxf
+  05_wiercenie/            karty_wiercen.pdf, szablony_1do1.pdf
   06_montaz/               instrukcja_montazu.pdf
   07_projekt/              projekt.json, podglad.png
   ```
@@ -227,7 +226,7 @@ spadają poniżej minimum); rozmiary flex metodą największych reszt; otwory 0,
   suwak rozłożenia, otwory jako instancjonowane znaczniki per średnica, `frameloop="demand"`. Ten sam builder
   renderuje obrazy do instrukcji, więc aplikacja i PDF wyglądają tak samo.
 - **Rysunki 2D (`src/drawings`, czyste):** wspólny format rysunku (linie, okręgi, teksty, wymiary, odnośniki,
-  kreskowanie, warstwy) → SVG (UI i pdfmake) i DXF (warstwy np. `DRILL_V_D5_Z12`, `GROOVE_W4_Z6`). Rzuty, schematy
+  kreskowanie, warstwy) dla widoków SVG i wydruków PDF. Rzuty, schematy
   rozkroju i **karta wierceń dla każdej formatki**: obrys, ID, materiał, wymiar gotowy, strzałka słojów, obrzeża
   pogrubione z oznaczeniem D1–S2, narożnik (0,0) i „widok od strony A”, otwory strony B przerywane („odwróć płytę”),
   widoki krawędzi, wymiary od narożnika, zwinięte rzędy System 32 („12× co 32”), tabela otworów
@@ -259,7 +258,7 @@ src/core/           model/ edit/ geometry/ numeric/ formulas/ engine/ validation
 src/catalog/        płyty, obrzeża, okucia (verified + źródła), systemy drzwi, profile hurtowni
 src/nesting/        interfejs Nester, adaptery, vendor/wood-cutting-optimizer/
 src/i18n/           pl.ts (komunikaty, liczba mnoga Intl.PluralRules, formatowanie długości)
-src/drawings/       ir/ svg/ dxf/ dims/ sheets/ templates/ symbols/ metrics/
+src/drawings/       ir/ svg/ dims/ sheets/ templates/ symbols/ metrics/
 src/render/         scene/ (czyste) · three/ (builder, cache, otwory, StepRenderer)
 src/export/         csv/ xlsx/ pdf/ zip/ readme/ package.ts
 src/workers/        export.worker.ts  nesting.worker.ts
@@ -309,13 +308,13 @@ lustra) dochodzi w M5 — to tylko nowy wpis katalogu za tym samym interfejsem.
 | **M0 Fundament** | bootstrap GitHub (niżej); scaffold Vite/React/TS 7/Tailwind/shadcn; Biome + referencje TS (granice); Vitest, fast-check, Playwright, CI, kontrola licencji; dokumenty (CLAUDE.md, PROJECT_STATE, research, ADR, słownik PL–EN); szkielet rdzenia: geometria (`Axis6`, `panelFrame`), `q()`, model v1 (zod, zalążek migracji), komendy edycji + alokator ID, typy katalogu + minimalny katalog (płyta 18 mm z `tAct`, HDF 3 mm, ABS 22×0,8, konfirmat 7×50 + zaślepki, podpórki Ø5, drążek owalny 30×15 ze wspornikami, zestaw i tory Gemini 18, wkręty 3,5×16, gwoździe 1,2×16, kątowniki ścienne, preset profilu hurtowni); harness wyników złotych; spike pdfmake w workerze; R1a/R1b z ręcznym wyliczeniem | `pnpm dev` pokazuje pustą powłokę; CI zielone; wzorce opisane |
 | **M1 Szafa przesuwna — silnik i podgląd** | silnik: korpus (boki do podłogi, wieńce między bokami, cokół CK + listwa tylna CKT, HDF przybity z podziałem), światło S×H, `SevrollGemini18.derive` (N, skrzydła, wypełnienia, tory z długości handlowych, wkręty torów), strefa frontu, drzewo podziałów z przegrodami przypiętymi do zakładek, półki stałe i ruchome, drążki (wyśrodkowane w gł. użytkowej, 40–60 mm pod półką), konfirmat + System 32 (przedni rząd 37 mm za strefą frontu), polityka obrzeży, ID i etykiety, lista formatek, BOM, obróbki, reguły pierwszego przebiegu; aplikacja: powłoka z krokami, store z undo, autosave, widok 3D (formatki, skrzydła, przesuwanie), widok 2D z wymiarami, formularz wymiarów i ustawień drzwi; eksport: uniwersalny CSV/XLSX + edytor profilu hurtowni | R1a i R1b konfigurowalne w UI, widoczne w 3D, poprawny CSV; testy własności przechodzą |
 | **M2 Edytor wnętrza i drzwi** | edytor wnętrza 2D (podział, scalanie, przeciąganie, przyciąganie do System 32, zakładek i wysokości ergonomicznych), inspektor, panel ostrzeżeń z „Napraw”/„Ignoruj”; edytor drzwi przesuwnych (liczba skrzydeł, uchwyt, tory, materiał wypełnienia), materiały i dekory; zapis pliku JSON i link udostępniania | wnętrze i drzwi R1a/R1b składane myszą, ostrzeżenia działają |
-| **M3 Dokumentacja produkcyjna** | rozkrój w workerze + podgląd arkuszy i etykiety; pełna lista okuć; drzwi: (a) zamówienie na wymiar, (b) lista cięć profili, torów i wypełnień z rozkrojem 1D; karty wierceń PDF, szablony 1:1, DXF; centrum eksportu + ZIP z README | paczka R1a kompletna (bez instrukcji) |
+| **M3 Dokumentacja produkcyjna** | rozkrój w workerze + podgląd arkuszy i etykiety; pełna lista okuć; drzwi: (a) zamówienie na wymiar, (b) lista cięć profili, torów i wypełnień z rozkrojem 1D; karty wierceń PDF, szablony 1:1; centrum eksportu + ZIP z README | paczka R1a kompletna (bez instrukcji) |
 | **M4 Instrukcja montażu** | planer (P0–P11; szablon „na leżąco”: lewy bok → wieńce i półki kol. 1 → przegrody → … → prawy bok; plecy po sprawdzeniu przekątnych, także do krawędzi przegród; cokół, postawienie we 2 osoby, poziomowanie; kątowniki; podpórki, półki, drążki; **tory dopiero w P9**, bo w P5 korpus leży frontem w dół; skrzydła: najpierw tylny tor; regulacja wózków, domykacze, szczotki; zaślepki), renderer kroków, PDF instrukcji; zatwierdzenie wyników złotych; pełny E2E | **pierwsza szafa przesuwna gotowa do zamówienia i montażu** — przegląd z użytkownikiem i test rzeczywisty |
 | **M5 Kompletna szafa** | szuflady wewnętrzne GTV H45 (fronty za strefą torów, szerokość ≤ światło skrzydła, automatyczne dystanse), Blum TANDEMBOX; Laguna RAMA/GAMA (podziały, lustra, lista dla szklarza); wiele brył i nadstawki; szablon montażu „na stojąco”; plecy we wpuście; Minifix + kołki; półka na buty, spodniarka, winda; wzorzec R2 (dwie bryły z nadstawkami i szufladami) | szafa przesuwna w pełnej konfiguracji |
 | **M6 Drzwi uchylne** | silnik frontów (szczeliny, nakładanie z sąsiedztwa), `HingeSystem` (Blum CLIP top, GTV): liczba, solver nakładania, omijanie półek i przegród, puszki i prowadniki, opcja puszek wierconych w hurtowni; reguła szuflad za zawiasami; edytor frontów („malowanie” drzwi na komórki); wzorzec R3 | szafa z drzwiami uchylnymi |
 | **M7 Szafy wnękowe** | wnęka → wymiary (pomiary, pion ścian, przeszkody), maskownice z naddatkiem do docięcia, blenda, `mount: 'niche'` (tory sufit/blenda + podłoga, jedna płaszczyzna drzwi przed wieloma bryłami), Minifix przy ścianach, montaż na stojąco; wzorzec R4 | zabudowa wnękowa (M6 i M7 zależą tylko od M5 — można zamienić kolejność) |
 | **M8 Komody, RTV, regały** | szuflady zewnętrzne i fronty szuflad, nóżki, presety regał/komoda/RTV (regał to wariant bez frontów — dostępny wcześniej bez nowego kodu silnika); wzorce R5–R7 | wszystkie typy mebli z v1 |
-| **M9 Rozszerzenia** (opcjonalnie) | eksportery konkretnych hurtowni (cienkie mapowania wierszy), wymienny optymalizator rozkroju, kolejne systemy po weryfikacji (Komandor Kallisto, Hettich TopLine L), podgląd ubrań, zbliżenie otworów (CSG), hosting statyczny/PWA, eksport MPR, szablony do druku 3D | wg potrzeb |
+| **M9 Rozszerzenia** (opcjonalnie) | eksportery konkretnych hurtowni (cienkie mapowania wierszy), wymienny optymalizator rozkroju, kolejne systemy po weryfikacji (Komandor Kallisto, Hettich TopLine L), podgląd ubrań, zbliżenie otworów (CSG), hosting statyczny/PWA, eksport MPR, próba DXF przy pierwszym zamówieniu w wybranej hurtowni CNC (#84), szablony do druku 3D | wg potrzeb |
 
 Korekty względem szkiców agentów: limit rozstawu przegród 800/650 mm pochodzi z systemu GTV Overline, więc jest
 **parametrem systemu drzwi**, a nie regułą globalną; głębokość pod wieszaki: ostrzeżenie < 550 mm, informacja < 580 mm
