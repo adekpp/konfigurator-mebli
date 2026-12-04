@@ -293,7 +293,7 @@ producentów przy ich systemach w `src/catalog/`.
 
 **Wzorce pierwszego przebiegu** (`fixtures/projects/`; ręczne wyliczenia ze wzorami i źródłami w `docs/fixtures/`,
 powstają niezależnie od kodu; oczekiwane diagnostyki są częścią wzorca):
-- **R1a** — 1600×2300×650, cokół 100, wieńce między bokami, HDF przybity, 2 skrzydła Sevroll Gemini 18 (uchwyt Linia),
+- **R1a** — 1600×2300×650, cokół 100, wieńce między bokami, HDF przybity, 2 skrzydła Sevroll Gemini 18 (uchwyt Fiona),
   2 sekcje (drążek + półka górna | półki). Kontrola ręczna (płyta 18,0): S = 1600 − 2·18 = 1564, H = 2300 − 100 − 2·18
   = 2164 → N = 2; skrzydło d = (1564 − 3 + 17)/2 = 789 × h = 2164 − 42 = 2122; wypełnienie 2120 × 782 (bez obrzeża,
   „wymiar krytyczny ±0,5”); tory 1564 z odcinka 1,70 m. Stawianie: √(2300² + 650²) + 25 ≈ 2415 mm → mieści się
@@ -523,8 +523,8 @@ KD = grubość boku, LW = szerokość wewnętrzna, NL = długość nominalna pro
 - Laguna RAMA na torze GAMA (płyta 16/18 lub lustro 4 mm): szer. wypełnienia płyta bP = (S − 12)/2, (S − 2)/3,
   (S + 9)/4, …; lustro bL = (S + 5)/2, (S + 25)/3, …; wys. hP = H − 128 (płyta), hL = H − 119 (lustro);
   uchwyt pionowy LR = H − 47; ramiaki R = bP − 29 (lustro bL − 38); tor podwójny 77,2 mm głębokości.
-- Sevroll Gemini 18 (płyta 18 mm, ≤ 50 kg/skrzydło): szer. skrzydła d = (D − 3 + Z)/N, Z = 17·(N − 1) (uchwyt Linia)
-  lub 31·(N − 1) (Fiona/Oaza); wys. h = H − 42 (H − 44 z domykaczami); płyta hp = h − 2, dp = d − 7;
+- Sevroll Gemini 18 (płyta 18 mm, ≤ 50 kg/skrzydło): szer. skrzydła d = (S − 3 + Z)/N, Z = 17·(N − 1) dla Fiona
+  lub 31·(N − 1) dla Oaza; wys. h = H − 42 (H − 44 dla domykaczy Top SV i Central SV); płyta hp = h − 2, dp = d − 7;
   tory w odcinkach 1,70 / 2,35 / 3,00 / 4,05 / 6,00 m.
 - Komandor Kallisto 29 (bezramowy, 16–19 mm): skrzydło (S + 20)/2, wys. 1800–2750, szer. 400–1400, ≤ 50 kg;
   tor = światło − 1. Hettich TopLine L / Häfele Slido / HAWA — premium do zabudów w korpusie (później).
@@ -532,7 +532,8 @@ KD = grubość boku, LW = szerokość wewnętrzna, NL = długość nominalna pro
   strefa torów ≈ 40 mm na tor (podwójny ≈ 80 mm) + 10–20 mm luzu → **gł. użytkowa = gł. − strefa torów**
   (pod wieszaki potrzeba ≥ 550–600, czyli wnęka 650–700); przegrody pod zakładkami; maskownice 20–50 mm przy ścianach,
   skrzydło zachodzi na nie ≥ 10 mm. Montaż: tory równo z krawędzią, wkręty 3,5×16: pierwszy 50 mm od końca, dalej
-  co ≤ 200 (góra) / ≤ 400 (dół); najpierw skrzydło wewnętrzne; pion ustawia się śrubami wózków; potem domykacze i szczotki.
+  co ≤ 200 (góra) / ≤ 400 (dół), według instrukcji Kallisto (w Gemini do weryfikacji); najpierw skrzydło wewnętrzne;
+  pion ustawia się śrubami wózków; potem domykacze i szczotki.
 - Dla DIY silnik podaje dwie ścieżki: **(a) zamówienie drzwi na wymiar** (światło W×H, liczba skrzydeł, wypełnienia —
   tak zamawia się np. w Superszafy) oraz **(b) listę cięć** profili, wypełnień i torów do samodzielnego złożenia zestawu.
 

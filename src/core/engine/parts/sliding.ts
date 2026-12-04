@@ -1,0 +1,160 @@
+import type { Catalog } from '@/core/catalog/types';
+import type { Precision } from '@/core/model/cuttingService';
+import type { FurnitureUnit, SlidingFront } from '@/core/model/schema';
+import { approxEq } from '@/core/numeric/tolerance';
+import type { Diagnostic, HardwarePlacement, LinearPart, Opening, Panel, SlidingFrontLayout } from '../types';
+import { createPanel } from './panel';
+
+interface SlidingParts {
+  readonly layout?: SlidingFrontLayout;
+  readonly panels: readonly Panel[];
+  readonly hardware: readonly HardwarePlacement[];
+  readonly linear: readonly LinearPart[];
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+interface SlidingInput {
+  readonly prefix: string;
+  readonly unit: FurnitureUnit;
+  readonly front: SlidingFront;
+  readonly tierId: string;
+  readonly opening: Opening;
+  readonly catalog: Catalog;
+  readonly precision: Precision;
+}
+
+function problem(front: SlidingFront, key: string, params: Diagnostic['params'] = {}): Diagnostic {
+  return { ruleId: key, key, severity: 'error', params, targets: { nodes: [front.id] } };
+}
+
+/** Drzwi przed podziałem wnętrza. Błędy zakupu nie usuwają obliczonych zakładek. */
+export function buildSlidingFront({
+  prefix,
+  unit,
+  front,
+  tierId,
+  opening,
+  catalog,
+  precision,
+}: SlidingInput): SlidingParts {
+  const panels: Panel[] = [];
+  const hardware: HardwarePlacement[] = [];
+  const linear: LinearPart[] = [];
+  const diagnostics: Diagnostic[] = [];
+  const parts = { panels, hardware, linear, diagnostics };
+  const system = catalog.slidingSystem(front.systemId);
+  if (!system) {
+    diagnostics.push(problem(front, 'sliding.system', { id: front.systemId }));
+    return parts;
+  }
+  const s = opening.x1 - opening.x0;
+  const h = opening.y1 - opening.y0;
+  const geometry = catalog.deriveSlidingSystem(front.systemId, {
+    s,
+    h,
+    n: front.leafCount,
+    softClose: front.softClose,
+    precision,
+  });
+  if (!geometry) {
+    diagnostics.push(problem(front, 'sliding.geometry', { s, h, id: front.systemId }));
+    return parts;
+  }
+
+  const { trackZone } = system;
+  const depth = opening.zFront - opening.zRear;
+  if (depth <= geometry.frontClearance) {
+    diagnostics.push(problem(front, 'sliding.frontDepth', { depth, required: geometry.frontClearance }));
+  }
+
+  const key = `${prefix}/sliding:${front.id}`;
+  // Położenia podglądu: dwa kanały w strefie torów i płyta pośrodku prostokąta skrzydła.
+  const laneDepth = trackZone / new Set(geometry.channels).size;
+  const leafY0 = opening.y0 + (h - geometry.leafH) / 2;
+  const leaves = geometry.leaves.map((leaf, index) => {
+    const zCentre = opening.zFront - trackZone + (leaf.channel + 0.5) * laneDepth;
+    const worldLeaf = { ...leaf, x0: opening.x0 + leaf.x0, x1: opening.x0 + leaf.x1, zCentre };
+    if (depth < trackZone) return worldLeaf;
+
+    const leafNumber = index + 1;
+    const fillings = front.leaves[index]?.fillings ?? [];
+    const filling = fillings[0];
+    if (
+      fillings.length > system.maxFillingsPerLeaf ||
+      (filling && filling.kind !== 'board') ||
+      system.fillingEdges !== 'none'
+    ) {
+      diagnostics.push(problem(front, 'sliding.filling', { leaf: leafNumber }));
+      return worldLeaf;
+    }
+
+    const boardId = filling?.materialId ?? unit.materials.fronts ?? unit.materials.carcass;
+    const board = catalog.board(boardId);
+    if (board?.kind !== 'chipboard' || !approxEq(board.tNom, geometry.leafT) || board.tAct > laneDepth) {
+      diagnostics.push(
+        problem(front, 'sliding.fillingBoard', { leaf: leafNumber, id: boardId, thickness: geometry.leafT }),
+      );
+      return worldLeaf;
+    }
+
+    const fillingKey = `${key}/SK${leafNumber}-WP`;
+    panels.push({
+      ...createPanel({
+        key: fillingKey,
+        role: 'slidingFilling',
+        boardId,
+        l: geometry.filling.h,
+        w: geometry.filling.w,
+        t: board.tAct,
+        min: {
+          x: worldLeaf.x0 + (geometry.leafW - geometry.filling.w) / 2,
+          y: leafY0 + (geometry.leafH - geometry.filling.h) / 2,
+          z: zCentre - board.tAct / 2,
+        },
+      }),
+      fitTolerance: 0.5,
+    });
+    return { ...worldLeaf, fillingKey };
+  });
+
+  if (depth >= trackZone) {
+    for (const track of geometry.tracks) {
+      if (track.stockLength === undefined) {
+        diagnostics.push(problem(front, 'sliding.trackStock', { id: track.itemId, length: track.length }));
+        continue;
+      }
+      const top = track.position === 'top';
+      linear.push({
+        key: `${key}/${top ? 'TG' : 'TD'}`,
+        itemId: track.itemId,
+        length: track.length,
+        stockLength: track.stockLength,
+      });
+      if (track.screws.length === 0) {
+        diagnostics.push(problem(front, 'sliding.trackScrews', { id: track.itemId, length: track.length }));
+      }
+      for (const x of track.screws) {
+        hardware.push({
+          itemId: track.screwItemId,
+          position: { x: opening.x0 + x, y: top ? opening.y1 : opening.y0, z: opening.zFront - trackZone / 2 },
+        });
+      }
+    }
+  }
+
+  return {
+    ...parts,
+    layout: {
+      ...geometry,
+      frontId: front.id,
+      tierId,
+      systemId: system.id,
+      opening,
+      trackZone,
+      leafY0,
+      leafY1: leafY0 + geometry.leafH,
+      leaves,
+      overlapCentres: geometry.overlapCentres.map((centre) => opening.x0 + centre),
+    },
+  };
+}

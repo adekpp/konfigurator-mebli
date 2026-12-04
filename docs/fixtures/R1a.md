@@ -12,7 +12,7 @@ Projekt: `fixtures/projects/R1a-szafa-przesuwna-2s.json`. Konwencje, oznaczenia 
 | Plecy | `hdf-3-bialy`, 3 mm, przybite |
 | Obrzeże | `abs-22x0.8-bialy`, 0,8 mm |
 | Konstrukcja | wieńce między bokami, cokół 100 (cofnięcie 0), konfirmat 7 × 50, mocowanie do ściany |
-| Drzwi | `sevroll-gemini-18` w korpusie, liczba skrzydeł auto, bez domykaczy |
+| Drzwi | `sevroll-gemini-18` z uchwytem Fiona w korpusie, liczba skrzydeł auto, bez domykaczy |
 | Wnętrze | kolumna 1: drążek + półka stała (komórka górna 360); kolumna 2: 5 komórek `flex`, 4 półki ruchome |
 | Przegroda | `PZ1` przypięta do zakładki 0 |
 | Sufit | 2500 |
@@ -45,7 +45,7 @@ Projekt: `fixtures/projects/R1a-szafa-przesuwna-2s.json`. Konwencje, oznaczenia 
 - Masa skrzydła (tylko płyta): 2,120 · 0,782 · 11,7 = 19,4 kg ≤ 50 kg.
 - Tory TG i TD: po 1564, odcinek handlowy 1700.
 - Wkręty torów: TG ⌈(1564 − 100) / 200⌉ + 1 = ⌈7,32⌉ + 1 = 9; TD ⌈1464 / 400⌉ + 1 = ⌈3,66⌉ + 1 = 5; razem 14.
-- Profil uchwytu Linia: 2 na skrzydło × 2122 → 4 odcinki [?].
+- Profil uchwytu Fiona: 2 na skrzydło × 2122 → 4 odcinki [?].
 
 ## 4. Wnętrze
 

@@ -153,7 +153,7 @@
   },
   {
     "id": "gemini-18-uchwyt-linia",
-    "name": "Sevroll Gemini 18 — profil uchwytu Linia",
+    "name": "Sevroll Gemini 18 — profil uchwytu Fiona",
     "maker": "Sevroll",
     "verified": true,
     "unit": "szt",
@@ -162,7 +162,7 @@
     "sources": [
       {
         "url": "https://demos-trade.sk/product-file/download/55390",
-        "note": "Uchwyt Linia: długość profilu = wysokość skrzydła h; zakładka Z = 17·(N − 1) (research 03, S1)"
+        "note": "Linia Fiona i Oaza, s. 2, wariant Fiona: długość profilu = wysokość skrzydła h; zakładka Z = 17·(N − 1)"
       }
     ]
   },
@@ -178,12 +178,8 @@
     "l": 16,
     "sources": [
       {
-        "url": "https://demos-trade.sk/product-file/download/55390",
-        "note": "Montaż torów wkrętami 3,5×16 (research 03, rozdz. 5, S1)"
-      },
-      {
         "url": "https://hurtownia.komandor.pl/podkarpackie/wp-content/uploads/2018/05/Kallisto-instrukcja.pdf",
-        "note": "Montaż torów wkrętami 3,5×16 (research 03, rozdz. 5, K1)"
+        "note": "Montaż torów wkrętami 3,5×16: instrukcja Kallisto, s. 11. Zastosowanie tych wkrętów w Gemini jest założeniem projektu."
       }
     ]
   },

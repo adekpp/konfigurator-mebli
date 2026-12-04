@@ -39,7 +39,7 @@ Projekt: `fixtures/projects/R1b-szafa-przesuwna-3s.json`. Konwencje, oznaczenia 
 - Masa skrzydła (tylko płyta): 2,120 · 0,791 · 11,7 = 19,6 kg ≤ 50 kg.
 - Tory TG i TD: po 2364, odcinek handlowy 3000 (2350 < 2364).
 - Wkręty torów: TG ⌈(2364 − 100) / 200⌉ + 1 = ⌈11,32⌉ + 1 = 13; TD ⌈2264 / 400⌉ + 1 = ⌈5,66⌉ + 1 = 7; razem 20.
-- Profil uchwytu Linia: 2 na skrzydło × 2122 → 6 odcinków [?].
+- Profil uchwytu Fiona: 2 na skrzydło × 2122 → 6 odcinków [?].
 
 ## 4. Wnętrze
 

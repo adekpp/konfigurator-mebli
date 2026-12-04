@@ -183,7 +183,7 @@ export const SlidingDoorSystemDataSchema = z.strictObject({
   bottomTrackItemId: CatalogIdSchema,
   handleItemId: CatalogIdSchema,
   /** Wkręty torów: pierwszy od końca, potem maks. co `pitchTop` (tor górny) / `pitchBottom` (dolny). */
-  trackScrews: z.strictObject({ itemId: CatalogIdSchema, endOffset: mm, pitchTop: mm, pitchBottom: mm }),
+  trackScrews: z.strictObject({ itemId: CatalogIdSchema, endOffset: mm, pitchTop: mm.min(1), pitchBottom: mm.min(1) }),
 });
 export type SlidingDoorSystemData = z.infer<typeof SlidingDoorSystemDataSchema>;
 
@@ -193,28 +193,52 @@ export interface SlidingDeriveInput {
   readonly s: number;
   readonly h: number;
   /** Liczba skrzydeł. */
-  readonly n: number;
+  readonly n: number | 'auto';
   readonly softClose: boolean;
   /** Dokładność profilu hurtowni. Domyślnie 1 mm. */
   readonly precision?: Precision;
 }
 
+export interface SlidingTrack {
+  readonly itemId: string;
+  readonly position: 'top' | 'bottom';
+  readonly length: number;
+  /** Najkrótszy dostępny odcinek mieszczący cięcie. Brak, gdy żaden nie wystarcza. */
+  readonly stockLength: number | undefined;
+  readonly screwItemId: string;
+  /** Położenia wkrętów wzdłuż toru od lewego końca. Tor wierci się na miejscu. */
+  readonly screws: readonly number[];
+}
+
 /** Wynik wzorów systemu przesuwnego. */
 export interface SlidingDeriveResult {
+  readonly n: number;
   readonly leafW: number;
   readonly leafH: number;
+  /** Nominalna grubość płyty skrzydła; geometria formatki używa grubości rzeczywistej. */
+  readonly leafT: number;
+  readonly channels: readonly number[];
   /** Zakres X każdego skrzydła w świetle otworu i tor (0 = tylny). */
   readonly leaves: readonly { readonly x0: number; readonly x1: number; readonly channel: number }[];
   /** Środki zakładek (X w świetle otworu), od lewej. */
   readonly overlapCentres: readonly number[];
   /** Wymiary wypełnienia z płyty (gotowe, mm). */
   readonly filling: { readonly h: number; readonly w: number };
+  /** Głębokość wyłączona z wnętrza: strefa torów i odstęp od wyposażenia. */
+  readonly frontClearance: number;
+  readonly aboveCarcass: number;
+  readonly tracks: readonly SlidingTrack[];
+}
+
+export interface SlidingDeriveContext {
+  readonly system: SlidingDoorSystemData;
+  readonly trackStock: Readonly<Record<SlidingTrack['position'], readonly number[]>>;
 }
 
 /** System przesuwny = dane + wzory producenta. */
 export interface SlidingDoorSystem extends SlidingDoorSystemData {
   /** Brak wyniku, gdy w świetle otworu nie mieści się zadany układ skrzydeł. */
-  derive(input: SlidingDeriveInput): SlidingDeriveResult | undefined;
+  derive(input: SlidingDeriveInput, context: SlidingDeriveContext): SlidingDeriveResult | undefined;
 }
 
 /** Mocowanie mebla do ściany. */

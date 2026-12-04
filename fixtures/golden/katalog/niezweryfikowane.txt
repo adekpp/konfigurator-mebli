@@ -16,8 +16,8 @@ konfirmat-7x50 [connectors] Złącze konfirmat 7×50
   Rozstaw (pierwszy łącznik 37 mm od końca, kolejne co ≤ 224 mm) i głębokość otworu w czole 35 mm wynikają z wyliczenia i liczb łączników z poradników, nie z karty producenta.
 mocowanie-scienne-2-katowniki [wallFixings] Mocowanie do ściany: 2 kątowniki u góry
   Kołki dobiera się do rodzaju ściany (nie ma ich w zestawie). Model kątownika i wkręty do korpusu do ustalenia.
-sevroll-gemini-18 [slidingSystems] Sevroll Gemini 18 z uchwytem Linia
-  Głębokość strefy torów (80 mm) przyjęta dla toru podwójnego z praktyki, a wypełnienie bez obrzeża (krawędzie chowają się w profilach) z projektu silnika (research 04) — oba do potwierdzenia w karcie technicznej Sevroll przed zamówieniem drzwi.
+sevroll-gemini-18 [slidingSystems] Sevroll Gemini 18 z uchwytem Fiona
+  Projekt przyjmuje strefę torów 80 mm, wypełnienie bez obrzeża i rozstaw wkrętów wg Kallisto. Przekroje samych torów Gemini mają 76 i 53 mm. Głębokość montażową i zasady mocowania oraz oklejania należy potwierdzić dla Gemini przed zamówieniem.
 system-32-podporki-d5 [shelfPins] Otwory System 32 pod podpórki Ø5
   Głębokość 12 mm przyjęta z opisu standardu (12–14 mm), bez karty producenta podpórek.
 zaslepka-konfirmatu-biala [hardware] Zaślepka łba konfirmatu, biała
