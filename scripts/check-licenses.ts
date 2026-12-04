@@ -40,7 +40,7 @@ export const ALLOWED_LICENSES: readonly string[] = [
 /** Plik wyjątków (wpisy z uzasadnieniem, przeglądane w PR). */
 export const EXCEPTIONS_FILE = fileURLToPath(new URL('./license-exceptions.json', import.meta.url));
 
-/** Rodziny copyleft zabronione w paczce aplikacji (plan: „CI blokuje licencje GPL/AGPL/SSPL i nieznane”). */
+/** Rodziny copyleft zabronione w paczce aplikacji (plan, „Licencje i zasoby”: blokada GPL/AGPL/SSPL i nieznanych). */
 const FORBIDDEN_ID = /^(?:A|L)?GPL|^SSPL/i;
 /** To samo dla tekstów spoza SPDX, np. „GNU General Public License v3”. */
 const FORBIDDEN_TEXT = /\b(?:A|L)?GPL|\bSSPL\b|General Public License|Server Side Public License/i;
@@ -296,7 +296,7 @@ function describePackage(pkg: PackageLicense): string {
   return pkg.versions.length > 0 ? `${pkg.name}@${pkg.versions.join(', ')}` : pkg.name;
 }
 
-/** Raport tekstowy dla konsoli i logu CI. */
+/** Raport tekstowy dla konsoli (także w logu `pnpm verify`). */
 export function formatLicenseReport(report: LicenseReport): string[] {
   const counts = new Map<string, number>();
   for (const { pkg } of report.findings) counts.set(pkg.license, (counts.get(pkg.license) ?? 0) + 1);
@@ -353,11 +353,6 @@ function main(): number {
   const exceptions = parseLicenseExceptions(JSON.parse(readFileSync(EXCEPTIONS_FILE, 'utf8')));
   const report = evaluateLicenses(readProductionLicenses(), ALLOWED_LICENSES, exceptions);
   console.log(formatLicenseReport(report).join('\n'));
-  if (process.env.GITHUB_ACTIONS === 'true') {
-    for (const f of report.errors) {
-      console.log(`::error title=Licencja niedozwolona::${describePackage(f.pkg)}: ${f.pkg.license} — ${f.detail}`);
-    }
-  }
   return report.errors.length > 0 ? 1 : 0;
 }
 

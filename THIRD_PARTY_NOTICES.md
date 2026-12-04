@@ -2,7 +2,8 @@
 
 Ten plik wymienia kod, dane i zasoby pochodzące z zewnętrznych projektów wraz z ich licencjami.
 Zależności instalowane przez pnpm mają licencje w swoich pakietach; licencje zależności produkcyjnych sprawdza
-w CI `pnpm licenses:check` (`scripts/check-licenses.ts`, wyjątki z uzasadnieniem: `scripts/license-exceptions.json`).
+`pnpm licenses:check` (krok `pnpm verify`; `scripts/check-licenses.ts`, wyjątki z uzasadnieniem:
+`scripts/license-exceptions.json`).
 
 ## Wykorzystane
 

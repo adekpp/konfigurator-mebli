@@ -9,7 +9,7 @@
  * - suma JS: wszystkie pliki `.js` w `dist` (w praktyce `dist/assets`), także ładowane leniwie i workery.
  * kB = 1000 B, jak w raporcie `vite build`.
  */
-import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -135,27 +135,6 @@ function percent(value: number, budget: number): string {
   return `${Math.round((value / budget) * 100)}%`;
 }
 
-function writeStepSummary(assets: readonly JsAsset[], report: BundleReport): void {
-  const summaryFile = process.env.GITHUB_STEP_SUMMARY;
-  if (!summaryFile) return;
-  const rows = assets.map(
-    (a) => `| \`${a.file}\` | ${formatKb(a.bytes)} | ${formatKb(a.gzipBytes)} | ${a.initial ? 'tak' : ''} |`,
-  );
-  const markdown = [
-    '### Rozmiar paczki (gzip)',
-    '',
-    '| Plik | Rozmiar | gzip | Start |',
-    '|---|---:|---:|:-:|',
-    ...rows,
-    '',
-    `JS startowy: **${formatKb(report.initialJsGzip)}** z ${formatKb(BUDGETS.initialJsGzip)} ` +
-      `(${percent(report.initialJsGzip, BUDGETS.initialJsGzip)}) · suma JS: **${formatKb(report.totalJsGzip)}** ` +
-      `z ${formatKb(BUDGETS.totalJsGzip)} (${percent(report.totalJsGzip, BUDGETS.totalJsGzip)})`,
-    '',
-  ];
-  appendFileSync(summaryFile, markdown.join('\n'));
-}
-
 function main(): number {
   const dist = fileURLToPath(new URL('../dist/', import.meta.url));
   const indexHtml = join(dist, 'index.html');
@@ -194,17 +173,13 @@ function main(): number {
     `Suma JS:     ${formatKb(report.totalJsGzip)} / budżet ${formatKb(BUDGETS.totalJsGzip)} ` +
       `(${percent(report.totalJsGzip, BUDGETS.totalJsGzip)})`,
   );
-  writeStepSummary(assets, report);
 
   if (violations.length === 0) {
     console.log('OK: paczka mieści się w budżecie.');
     return 0;
   }
   console.error('BŁĄD: budżet rozmiaru paczki:');
-  for (const v of violations) {
-    console.error(`  - ${v}`);
-    if (process.env.GITHUB_ACTIONS === 'true') console.log(`::error title=Budżet rozmiaru paczki::${v}`);
-  }
+  for (const v of violations) console.error(`  - ${v}`);
   console.error(
     'Jeśli wzrost jest zamierzony, podnieś budżet w scripts/check-bundle-size.ts i opisz pomiar w PR; ' +
       'w przeciwnym razie ładuj ciężkie moduły leniwie (import()).',

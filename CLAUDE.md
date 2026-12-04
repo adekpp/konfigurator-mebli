@@ -27,10 +27,11 @@ pnpm build          # vite build
 pnpm size:check     # budżet rozmiaru paczki po buildzie (scripts/check-bundle-size.ts)
 pnpm licenses:check # licencje zależności produkcyjnych (scripts/check-licenses.ts)
 pnpm e2e            # playwright test: build + vite preview + smoke (najpierw: pnpm exec playwright install chromium)
+pnpm verify         # wszystkie kontrole na czystej kopii commita (git worktree); --pr <nr> [--merge] (scripts/verify.ts)
 ```
 
 Przed PR: `pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm size:check && pnpm licenses:check && pnpm e2e`.
-CI (`.github/workflows/ci.yml`) robi to samo na każdym PR; `nightly.yml` co noc także na Windows.
+Repo nie używa GitHub Actions (ADR 0007): bramką scalania jest `pnpm verify --pr <nr> --merge` na maszynie agenta.
 
 Granice modułów czystych pilnują trzy warstwy: `tsconfig.pure.json` (bez typów DOM), reguły Biome
 (`noRestrictedImports`, `noRestrictedGlobals`) i test `tests/architecture/boundaries.test.ts` (kierunek importów
@@ -74,8 +75,10 @@ w tych trzech miejscach. Komponenty shadcn/ui dodawane przez CLI importują paki
 
 - Każde nietrywialne zadanie ma issue (sekcje: Context, Goal, Acceptance criteria, Technical notes, Dependencies,
   Verification) w odpowiednim milestonie i w Projekcie (Status, Priority).
-- Gałąź `issue/<nr>-<krótki-opis>` → PR z `Closes #<nr>` → `gh pr checks --watch` zielone → **squash merge wykonuje
-  agent** (zgoda użytkownika z 2026-12-04). Nie scalać przy czerwonym CI.
+- Gałąź `issue/<nr>-<krótki-opis>` → PR z `Closes #<nr>` → własny przegląd diffu → `pnpm verify --pr <nr> --merge`:
+  czysta kopia HEAD PR-a, raport w komentarzu PR, przy zielonym wyniku **squash merge wykonuje agent** (zgoda
+  użytkownika z 2026-12-04; ADR 0007). Nie scalać bez zielonej weryfikacji aktualnego HEAD PR-a ani innym poleceniem.
+  PR musi zawierać aktualny `main` (inaczej: scal `main` do gałęzi i powtórz).
 - Status w Projekcie: Backlog → Ready → In Progress → Review → Done.
 - Przed końcem sesji lub przy przekazaniu pracy: komentarz „Agent handoff” (szablon skilla `github-project-manager`).
 - Commity: po polsku, w trybie rozkazującym lub opisowym, z odnośnikiem do issue.
@@ -85,6 +88,6 @@ w tych trzech miejscach. Komponenty shadcn/ui dodawane przez CLI importują paki
 - Nie kopiować kodu ani danych z projektów GPL/AGPL/SSPL ani bez licencji (np. OpenCutList, master-robe-builder).
 - Kod MIT (np. `furniture-designer`, `wood-cutting-optimizer`) — tylko z atrybucją w `THIRD_PARTY_NOTICES.md`.
 - Zależności produkcyjne: tylko licencje z listy `ALLOWED_LICENSES` w `scripts/check-licenses.ts`; GPL/LGPL/AGPL/SSPL
-  i licencje nieznane blokuje CI. Odstępstwo dla pakietu — wyłącznie wpis z uzasadnieniem w
-  `scripts/license-exceptions.json`, przeglądany w PR.
+  i licencje nieznane blokuje `pnpm licenses:check` (krok `pnpm verify`). Odstępstwo dla pakietu — wyłącznie wpis
+  z uzasadnieniem w `scripts/license-exceptions.json`, przeglądany w PR.
 - Bez zdjęć dekorów i rysunków okuć producentów: tekstury CC0, własne symbole. Bez zasobów z CDN.
