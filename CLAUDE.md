@@ -19,14 +19,21 @@ dla hurtowni, lista okuć, karty wierceń, szablony 1:1 i instrukcja montażu.
 pnpm install        # zależności (pnpm 10, Node 26)
 pnpm dev            # serwer deweloperski Vite
 pnpm lint           # biome ci (lint + format check)
+pnpm lint:fix       # biome check --write (poprawki, formatowanie, porządek importów)
 pnpm format         # biome format --write
 pnpm typecheck      # tsc -b (TypeScript 7, tylko sprawdzanie typów)
-pnpm test           # vitest run (jednostkowe, własności, wyniki złote)
+pnpm test           # vitest run (jednostkowe, własności, granice architektury, wyniki złote)
 pnpm build          # vite build
-pnpm e2e            # playwright test
+pnpm e2e            # playwright test (od issue #12)
 ```
 
 Przed PR: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`.
+
+Granice modułów czystych pilnują trzy warstwy: `tsconfig.pure.json` (bez typów DOM), reguły Biome
+(`noRestrictedImports`, `noRestrictedGlobals`) i test `tests/architecture/boundaries.test.ts` (kierunek importów
+między strefami, dozwolone pakiety, zakaz `Math.random`/`Date`). Nową strefę lub pakiet dopisuje się świadomie
+w tych trzech miejscach. Komponenty shadcn/ui dodawane przez CLI importują pakiet `cn` — przepinamy je na
+`@/ui/lib/utils` i nie dodajemy pakietu `cn`.
 
 ## Architektura (szczegóły: ADR 0002–0006)
 

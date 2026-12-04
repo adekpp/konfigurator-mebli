@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#1f2937" stroke-width="2" stroke-linejoin="round">
+  <title>Konfigurator mebli</title>
+  <rect x="5" y="3" width="22" height="25" rx="1" fill="#f5f0e6" />
+  <line x1="16" y1="3" x2="16" y2="28" />
+  <line x1="5" y1="25" x2="27" y2="25" />
+  <line x1="13" y1="13" x2="13" y2="17" stroke-linecap="round" />
+  <line x1="19" y1="13" x2="19" y2="17" stroke-linecap="round" />
+</svg>
