@@ -14,7 +14,7 @@ export function visibleParts(step: AssemblyStep, fitted: Set<string>) {
   if (step.action === 'hang') {
     for (const { key } of step.parts) if (/\/SK\d+-/.test(key)) fresh.add(key);
   }
-  if (step.titleKey === 'assembly.drawerInsert') {
+  if (step.titleKey === 'assembly.drawerInsert' || step.titleKey === 'assembly.metalDrawerInsert') {
     for (const { key } of step.parts) fresh.add(key);
   }
   const loose = ['P0', 'P1', 'P2', 'P3'].includes(step.phase);

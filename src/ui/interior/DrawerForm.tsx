@@ -54,7 +54,31 @@ export default function DrawerForm({ cellId, insert, drawers, diagnostics, catal
   return (
     <fieldset className="grid gap-3 border-t pt-3">
       <legend className="font-semibold text-sm">Szuflady wewnętrzne</legend>
-      <p className="text-sm">{system?.name ?? insert.systemId}</p>
+      <label className="grid gap-1 text-sm">
+        System szuflad
+        <select
+          className={fieldClass}
+          value={insert.systemId}
+          onChange={(event) => {
+            const systemId = event.currentTarget.value;
+            const nl = catalog.drawerSystem(systemId)?.variants.some((v) => v.nl === insert.nl) ? insert.nl : 'auto';
+            update({ systemId, nl });
+          }}
+        >
+          {!system && <option value={insert.systemId}>{insert.systemId}</option>}
+          {catalog.data.drawerSystems.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {system?.metal && (
+        <p className="text-muted-foreground text-xs">
+          Stalowe boki {system.metal.heightClass}, aluminiowy front wewnętrzny i uchwyt. Dno oraz tył z płyty 16 mm.
+          Minimalna wysokość miejsca {formatMm(system.metal.minSlot)}.
+        </p>
+      )}
       {standard && (!system || insert.placement !== 'internal') && (
         <Button
           type="button"
@@ -149,7 +173,7 @@ export default function DrawerForm({ cellId, insert, drawers, diagnostics, catal
             {formatMm(first.nl)}
             {runner?.manufacturerCode && ` · ${runner.manufacturerCode}`}
           </dd>
-          <dt>Szerokość skrzynki</dt>
+          <dt>{first.metal ? 'Światło montażowe LW' : 'Szerokość skrzynki'}</dt>
           <dd>{formatMm(first.boxWidth)}</dd>
           <dt>Dystans lewy / prawy</dt>
           <dd>
