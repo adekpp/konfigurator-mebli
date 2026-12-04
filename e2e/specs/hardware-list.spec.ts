@@ -40,6 +40,7 @@ test('pobiera listę bieżącej szafy z kroków Okucia i Eksport', async ({ page
   expect(strFromU8(sheet)).toContain('<v>2.337</v>');
   expect(spreadsheetWorkers).toHaveLength(1);
 
+  await page.getByText('Ustawienia hurtowni', { exact: true }).click();
   await page.getByLabel('Krótszy bok').fill('110');
   await page.getByRole('button', { name: 'Zapisz profil' }).click();
   await expect(xlsxButton).toBeDisabled();

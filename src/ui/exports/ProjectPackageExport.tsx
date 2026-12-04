@@ -4,6 +4,7 @@ import type { BuildResult } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { activeDiagnostics } from '@/core/validation/acceptance';
 import { assemblyLimitations } from '@/export/assemblyAvailability';
+import { GEMINI_MACHINING_NOTICE, usesGemini } from '@/export/boardOrder';
 import type { AssemblyManualRequest } from '@/export/exportWorkerApi';
 import { formatBuildDiagnostic } from '@/i18n/pl';
 import type { MaterialLayout } from '@/nesting/materials';
@@ -34,6 +35,7 @@ export default function ProjectPackageExport(props: PackageProps) {
   const empty = !design.panels.length;
   const blocked = errors.length > 0 || empty || unplaced.length > 0;
   const limitations = assemblyLimitations(project, design.assemblyPlan);
+  const sliding = design.sliding.length > 0;
 
   async function prepareManual(): Promise<AssemblyManualRequest> {
     const [{ assemblyManualData }, { renderAssemblyImages }] = await Promise.all([
@@ -84,9 +86,25 @@ export default function ProjectPackageExport(props: PackageProps) {
   return (
     <section aria-label="Paczka projektu" aria-busy={Boolean(busy)} className="grid gap-3 border-b pb-5 text-sm">
       <h3 className="font-semibold">Paczka projektu</h3>
-      <p className="text-muted-foreground">
-        Pliki dla wykonawców, lista zakupów, karty wierceń, instrukcja montażu i kopia projektu z podglądem.
-      </p>
+      <ul className="grid gap-1 text-muted-foreground">
+        <li>
+          <strong className="text-foreground">Do hurtowni płyt.</strong> Formatki korpusu i wnętrza oraz osobne arkusze
+          w projektach z frontami.
+        </li>
+        {sliding && (
+          <li>
+            <strong className="text-foreground">Do wykonawcy drzwi.</strong> Zamówienie skrzydeł na wymiar. Jeśli
+            wykonawca dostarcza wypełnienia, pomiń je przy zamawianiu płyt.
+          </li>
+        )}
+        <li>
+          <strong className="text-foreground">Do zakupów i montażu.</strong> Lista okuć, karty wierceń i instrukcja
+          montażu.
+        </li>
+      </ul>
+      {usesGemini(design.sliding) && (
+        <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">{GEMINI_MACHINING_NOTICE}</p>
+      )}
       <Button type="button" disabled={Boolean(busy) || blocked} onClick={() => void save('zip')}>
         Pobierz paczkę ZIP
       </Button>
@@ -110,7 +128,7 @@ export default function ProjectPackageExport(props: PackageProps) {
         </div>
       )}
       {errors.length > 0 && (
-        <details className="text-destructive">
+        <details open className="text-destructive">
           <summary className="cursor-pointer">Popraw błędy projektu ({errors.length})</summary>
           <ul className="mt-2 grid list-disc gap-1 ps-4">
             {errors.map((message) => (

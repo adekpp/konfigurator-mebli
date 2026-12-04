@@ -27,6 +27,7 @@ test('pokazuje arkusze obu materiałów, pobiera etykiety i przelicza rozkrój p
   expect((await readFile(await file.path())).subarray(0, 5).toString()).toBe('%PDF-');
   expect(pdfWorkers).toHaveLength(1);
 
+  await page.getByText('Ustawienia hurtowni', { exact: true }).click();
   await page.getByLabel('Szerokość arkusza').fill('350');
   await page.getByRole('button', { name: 'Zapisz profil' }).click();
   await expect(preview).toContainText(/nieumieszczone/i);

@@ -35,6 +35,7 @@ test('przełącza niski R1a na pionowy montaż i drukuje go od strony tyłu', as
     await field.press('Enter');
   }
   await measure('Wysokość sufitu (opcjonalna)', 2375);
+  await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
   await page.getByLabel('Sposób montażu').selectOption('upright');
   await measure('Wolne miejsce z lewej strony korpusu na stanowisku', 200);
   await measure('Wolne miejsce z prawej strony korpusu na stanowisku', 200);

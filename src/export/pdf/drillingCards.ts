@@ -12,13 +12,7 @@ const INK = '#243941';
 const SECONDARY = '#50656c';
 const WIDTH = A4_PT.width - 72;
 
-function faceView(
-  card: DrillingCard,
-  face: DrillingFace,
-  width: number,
-  height: number,
-  overlay: readonly DrillingHole[] = [],
-): Column {
+function faceView(card: DrillingCard, face: DrillingFace, width: number, height: number): Column {
   const isFace = face.face === 'A' || face.face === 'B';
   const drawingHeight = Math.min(height, Math.max(19, ((width - 54) * face.height) / face.width) + 46);
   return {
@@ -31,7 +25,7 @@ function faceView(
         bold: true,
         fontSize: 10,
       },
-      { svg: drillingFaceDiagram(card, face, width, drawingHeight, overlay), width },
+      { svg: drillingFaceDiagram(card, face, width, drawingHeight), width },
       { text: face.instruction, fontSize: 8, color: SECONDARY },
     ],
   };
@@ -44,18 +38,12 @@ function views(card: DrillingCard): Content[] {
   if (!a || !b) throw new RangeError('Karta wymaga projekcji lica A i B.');
   const width = (WIDTH - 16) / 2;
   const result: Content[] = [];
-  if (b.holes.length || card.grooves?.some((g) => g.face === 'B')) {
-    result.push(
-      { columns: [faceView(card, a, width, 134, b.holes), faceView(card, b, width, 134)], columnGap: 16 },
-      {
-        text: 'Przerywane okręgi na rzucie A pokazują otwory od strony B. Wierć je według widoku B.',
-        fontSize: 8,
-        color: SECONDARY,
-        margin: [0, 3, 0, 2],
-      },
-    );
+  const activeA = a.holes.length > 0 || card.grooves?.some((g) => g.face === 'A');
+  const activeB = b.holes.length > 0 || card.grooves?.some((g) => g.face === 'B');
+  if (activeA && activeB) {
+    result.push({ columns: [faceView(card, a, width, 143), faceView(card, b, width, 143)], columnGap: 16 });
   } else {
-    result.push(faceView(card, a, WIDTH, 150));
+    result.push(faceView(card, activeB ? b : a, WIDTH, 165));
   }
   const edges = faces.filter((f) => f.face !== 'A' && f.face !== 'B' && f.holes.length);
   for (let i = 0; i < edges.length; i += 2) {
@@ -123,7 +111,11 @@ function operations(card: DrillingCard): Content {
     }
   }
   if (!rows.length)
-    return { text: 'Bez otworów. Ta formatka nie wymaga wiercenia.', margin: [0, 14, 0, 0], bold: true };
+    return {
+      text: card.workshopNote ?? 'Bez otworów. Ta formatka nie wymaga wiercenia.',
+      margin: [0, 14, 0, 0],
+      bold: true,
+    };
   const head = ['Nr', 'Strona', 'U / V', 'X / Y / Z', 'Ø / głęb.', 'Cel · wykonanie · narzędzie'];
   return {
     margin: [0, 10, 0, 0],
@@ -182,7 +174,7 @@ function cardContent(card: DrillingCard, index: number): Content[] {
     ...(hasHoles
       ? [
           {
-            text: 'Początek U/V jest w lewym dolnym narożniku każdego widoku. U rośnie w prawo, V w górę. Dla DIY podano je co 0,5 mm. W modelu X mierzy się od S1, Y od D1, Z od lica B. W rzędach R podano początek rzędu.',
+            text: 'Zacznij mierzyć od narożnika 0. U biegnie w prawo, V w górę. Numery na rysunku prowadzą do tabeli. R oznacza początek rzędu. Przy zagęszczonych otworach korzystaj z tabeli. Dla DIY wymiary U/V podano co 0,5 mm. W modelu X mierzy się od S1, Y od D1, Z od lica B.',
             fontSize: 8,
             color: SECONDARY,
             margin: [0, 7, 0, 0],

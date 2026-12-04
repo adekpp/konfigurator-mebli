@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult } from '@/core/engine/types';
 import { PANEL_NAMES } from '@/core/outputs/labels';
+import { GEMINI_MACHINING_NOTICE, usesGemini } from '@/export/boardOrder';
 import { runExportWorker } from '@/export/exportWorkerClient';
 import { Button } from '@/ui/components/ui/button';
 import { fieldClass } from '@/ui/forms/NumberField';
@@ -20,6 +21,11 @@ export function DrillingExport({ design, catalog, projectName }: DrillingExportP
   const panel = design.panels.find(({ key }) => key === partKey);
   const panels = panel ? [panel] : design.panels;
   const hasDiyHoles = panels.some(({ machining }) => machining.some(({ by }) => by === 'diy'));
+  const needsGeminiPockets =
+    panel?.role === 'slidingFilling' &&
+    usesGemini(
+      design.sliding.filter((front) => front.leaves.some((leaf) => leaf.fillings.some(({ key }) => key === panel.key))),
+    );
   const blocked = design.diagnostics.some(({ severity }) => severity === 'error');
   const unavailable = busy || blocked || panels.length === 0;
 
@@ -86,6 +92,8 @@ export function DrillingExport({ design, catalog, projectName }: DrillingExportP
         <p className="text-muted-foreground">Popraw błędy projektu, aby pobrać dokumentację wierceń.</p>
       ) : !panels.length ? (
         <p className="text-muted-foreground">Projekt nie zawiera formatek.</p>
+      ) : needsGeminiPockets ? (
+        <p className="text-muted-foreground">{GEMINI_MACHINING_NOTICE}</p>
       ) : !hasDiyHoles ? (
         <p className="text-muted-foreground">Wybrane formatki nie wymagają samodzielnego wiercenia.</p>
       ) : (

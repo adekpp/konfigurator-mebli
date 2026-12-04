@@ -37,6 +37,9 @@ W M7 krokiem **Wnęka** można wprowadzić pomiary, przeszkody i mocowania oraz 
 - M8 obejmuje regał R5, komodę R6 na nóżkach i szafkę RTV R7 z szufladami zewnętrznymi. [Obliczenia, wymiary, okucia i źródła](fixtures/R5-R7.md).
 - Karty wierceń i szablony 1:1 mają format PDF. Do odbioru #37 pozostaje pomiar kwadratu 50 × 50 mm
   i podziałki 100 mm na wydruku A4. Próba DXF zależy od potrzeb pierwszego wykonawcy CNC (#84).
+- Ścieżka od wymiarów do zamówienia (#126) korzysta z domyślnych parametrów wzorca. Paczka rozdziela płyty korpusu
+  i wnętrza od płyt frontów. Własne ilustracje okuć służą do ich rozpoznania. Wymiarowanie kart i szablonów wynika
+  z geometrii produkcyjnej. Frezowanie gniazd Gemini pozostaje w zakresie weryfikacji #43.
 - Konfigurator podaje ilości potrzebne do zamówienia. Wycena zamówienia należy do wybranej hurtowni,
   ponieważ dostawcy stosują różne stawki i zasady rozliczeń.
 - Weryfikacja danych przed produkcją pozostaje w zgłoszeniach #43, #44, #56, #57, #58 i #76. Aplikacja oznacza użyte

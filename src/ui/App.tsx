@@ -101,6 +101,19 @@ function Editor({ store }: { store: AppStore }) {
     setViewMode(mode);
     if (mode === 'interior') setStep('interior');
   };
+  function goToStep(step: typeof ui.step) {
+    setStep(step);
+    if (step === 'interior') setViewMode('interior');
+    if (step === 'materials' || step === 'dimensions' || step === 'slidingDoors') setViewMode('view3d');
+    if (step === 'niche') setViewMode('front');
+    if (step === 'export') setViewMode('nesting');
+  }
+  function openInspector(step: typeof ui.step) {
+    goToStep(step);
+    const inspector = document.getElementById('project-inspector');
+    inspector?.scrollTo({ top: 0 });
+    inspector?.scrollIntoView({ block: 'nearest' });
+  }
   function showDiagnostic(issue: Diagnostic) {
     const target = diagnosticTargets(design, issue);
     if (!target.bounds) return;
@@ -125,23 +138,14 @@ function Editor({ store }: { store: AppStore }) {
         onUndo={() => undo()}
         onRedo={() => redo()}
         projectActions={<ProjectTransfer project={project} onOpenCopy={replaceProject} />}
-        onExport={() => {
-          setStep('export');
-          setViewMode('nesting');
-          document.getElementById('project-inspector')?.scrollIntoView({ block: 'nearest' });
-        }}
+        onExport={() => openInspector('export')}
       />
       <div className="grid min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_18rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
         <StepNav
           builtIn={activeModule?.unit.type === 'builtIn'}
           current={currentStep}
           statuses={stepStatuses(project, active)}
-          onSelect={(step) => {
-            setStep(step);
-            if (step === 'interior') setViewMode('interior');
-            if (step === 'niche') setViewMode('front');
-            if (step === 'export') setViewMode('nesting');
-          }}
+          onSelect={goToStep}
         />
         <Viewport
           nesting={nesting}
@@ -177,7 +181,8 @@ function Editor({ store }: { store: AppStore }) {
           dispatchMany={dispatchMany}
           onHighlightDiagnostic={(issue) => setHovered(issue && { project, issue })}
           onShowDiagnostic={showDiagnostic}
-          onEditMaterial={() => setStep('materials')}
+          onEditMaterial={() => openInspector('materials')}
+          onGoToStep={openInspector}
           panel={panel}
           selection={selection}
           onSelect={select}
@@ -190,14 +195,7 @@ function Editor({ store }: { store: AppStore }) {
           }}
         />
       </div>
-      <StatusBar
-        layouts={nesting.layouts}
-        diagnostics={active}
-        onDiagnostics={() => {
-          setStep('summary');
-          document.getElementById('project-inspector')?.scrollIntoView({ block: 'nearest' });
-        }}
-      />
+      <StatusBar layouts={nesting.layouts} diagnostics={active} onDiagnostics={() => openInspector('summary')} />
     </div>
   );
 }

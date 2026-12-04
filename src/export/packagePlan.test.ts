@@ -86,7 +86,7 @@ describe('paczka produkcyjna projektu', () => {
         return strFromU8(file);
       };
       const materials = Object.keys(entries).filter((path) => path.startsWith('01_hurtownia_plyt/formatki_'));
-      expect(materials).toHaveLength(2);
+      expect(materials).toHaveLength(3);
       expect(materials.every((path) => read(path).split('\r\nMateriał;').length === 2)).toBe(true);
       expect(materials.flatMap((p) => [...read(p).matchAll(/\r\nMateriał;([^\r\n]+)/g)].map((m) => m[1]))).toEqual(
         expect.arrayContaining([expect.stringContaining('18 mm'), expect.stringContaining('3 mm')]),
@@ -101,12 +101,39 @@ describe('paczka produkcyjna projektu', () => {
       expect(readme).toContain('50 × 50 mm');
       expect(readme).toContain('100%');
       expect(readme).toContain('100 mm');
+      expect(readme).toContain('Lista płyt i karty wierceń nie zawierają frezowania tych gniazd');
       for (const issue of input.design.diagnostics.filter((issue) => issue.key === 'catalog.unverified')) {
         expect(readme).toContain(`[${issue.params.id}]`);
       }
       expect(readme).not.toContain('sevroll-gemini-18-oaza');
     },
   );
+
+  it.each([presets.r1a, presets.r3, presets.r6])('oddziela płyty frontów i zachowuje wszystkie formatki', (project) => {
+    const input = packageInput(project);
+    const { boards, textFiles } = preparePackagePlan(input);
+    const frontPanels = input.design.panels
+      .filter(({ role }) => ['drawerFacade', 'hingedLeft', 'hingedRight', 'slidingFilling'].includes(role))
+      .map(({ key }) => key);
+    expect(frontPanels.length).toBeGreaterThan(0);
+    expect(boards.fronts.flatMap(({ partKeys }) => partKeys).sort()).toEqual(frontPanels.sort());
+    expect([...boards.carcass, ...boards.fronts].flatMap(({ partKeys }) => partKeys).sort()).toEqual(
+      input.design.cutList.flatMap(({ partKeys }) => partKeys).sort(),
+    );
+    const csv = Object.entries(textFiles).filter(([path]) => path.startsWith('01_hurtownia_plyt/formatki_'));
+    for (const { labels } of boards.fronts) {
+      for (const label of labels) {
+        expect(csv.filter(([, contents]) => contents.includes(label)).map(([path]) => path)).toEqual([
+          expect.stringContaining('/formatki_fronty_'),
+        ]);
+      }
+    }
+    if (project === presets.r1a) {
+      expect(csv.find(([path]) => path.includes('/formatki_fronty_'))?.[1]).toContain(
+        'Gniazda wózków Gemini 18 do uzgodnienia z wykonawcą',
+      );
+    }
+  });
 
   it('przy niewystarczającym prześwicie zachowuje produkcję i wyjaśnia pominięcie instrukcji', () => {
     const plan = preparePackagePlan(packageInput({ ...presets.r1a, room: { ceilingH: 2350 } }));
@@ -134,10 +161,11 @@ describe('paczka produkcyjna projektu', () => {
     const project = structuredClone(presets.r1a);
     const [unit] = project.units;
     if (!unit) throw Error('Brak szafy we wzorcu');
-    unit.materials.fronts = 'egger-u708-st9-18';
+    unit.materials.shelves = 'egger-u708-st9-18';
     const plan = preparePackagePlan(packageInput(project, catalog));
     const paths = Object.keys(plan.textFiles).filter((p) => p.startsWith('01_hurtownia_plyt/'));
     expect(paths.sort()).toEqual([
+      '01_hurtownia_plyt/formatki_fronty_plyta_lozko_18.csv',
       '01_hurtownia_plyt/formatki_plyta_lozko_18.csv',
       '01_hurtownia_plyt/formatki_plyta_lozko_18_2.csv',
       '01_hurtownia_plyt/formatki_plyta_lozko_3.csv',

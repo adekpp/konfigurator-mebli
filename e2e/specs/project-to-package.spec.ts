@@ -50,9 +50,10 @@ test('przenosi zmiany wnętrza i naprawę wymiarów do paczki wykonawcy i udost�
   const doorOrder = strFromU8(contents('02_drzwi_przesuwne/a_zamowienie_na_wymiar.csv'));
   expect(doorOrder).toContain(';1484;2148;2;');
   expect(doorOrder).toContain(';2;Przedni;749;2106;EGGER H1145 ST10');
-  const board = strFromU8(contents('01_hurtownia_plyt/formatki_h1145_st10_18.csv'));
+  const board = strFromU8(contents('01_hurtownia_plyt/formatki_fronty_h1145_st10_18.csv'));
   expect(board).toContain(';SZ1-SK2-WP;Wypełnienie skrzydła;');
   expect(board).toContain(';18;2104;742;1;1;');
+  expect(board).toContain('Gniazda wózków Gemini 18 do uzgodnienia z wykonawcą');
   const hardware = strFromU8(contents('04_okucia/lista_okuc.csv'));
   expect(hardware).toContain('rura-drazka-owalna-30x15');
   expect(hardware).toContain('1 × 730');

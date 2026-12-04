@@ -16,6 +16,7 @@ test('przełącza regał i szafkę RTV, zachowuje wnętrze przy zmianie typu i p
   await expect(kind).toHaveValue('shelving');
   await preset.selectOption('r7');
   await expect(kind).toHaveValue('tvUnit');
+  await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
   await expect(page.getByLabel('Model nóżek')).toHaveValue('gtv-sqa100-01');
   await page.getByRole('navigation', { name: 'Tryb widoku' }).getByRole('button', { name: '3D', exact: true }).click();
   const scene = page.getByRole('region', { name: 'Podgląd 3D' });
@@ -55,6 +56,7 @@ test('zapisuje zmiany komody i zamawia dopasowane fronty, mocowania i nóżki', 
   await page.getByRole('combobox', { name: /^Wzorzec / }).selectOption('r6');
   const kind = page.getByLabel('Rodzaj mebla');
   await expect(kind).toHaveValue('chest');
+  await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
   const outer = page.getByLabel('Szczelina przy obrysie korpusu');
   await outer.fill('3');
   await outer.press('Enter');
@@ -65,6 +67,7 @@ test('zapisuje zmiany komody i zamawia dopasowane fronty, mocowania i nóżki', 
   await height.press('Enter');
   await expect(page.getByRole('banner').getByRole('status')).toContainText('Zapisano na tym urządzeniu');
   await page.reload();
+  await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
   await expect(outer).toHaveValue('3');
   await expect(height).toHaveValue('105');
   const nav = page.getByRole('navigation', { name: 'Kroki' });

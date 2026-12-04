@@ -59,6 +59,9 @@ it.each(['R1a-szafa-przesuwna-2s', 'R1b-szafa-przesuwna-3s'])(
     expect(text).toContain('na wylot');
     expect(text).toContain('pogłębiacz Ø');
     expect(text).toContain('Bez otworów');
+    const door = covers.find((page) => page.includes('SZ1-SK1-WP'));
+    expect(door).toContain('Gniazda pod dolne wózki przygotuj według instrukcji Gemini 18');
+    expect(door).not.toContain('Ta formatka nie wymaga wiercenia');
     expect(text).toContain('Do potwierdzenia przed wierceniem');
   },
 );
@@ -88,6 +91,9 @@ it('podaje lustrzane współrzędne lica B, wykonawcę i numer formatki na kolej
   );
   const pages = await pageTexts(bytes);
   expect(pages.length).toBeGreaterThan(2);
+  expect(pages[0]).toContain('Widok od strony B');
+  expect(pages[0]).not.toContain('Widok od strony A');
+  expect(pages[0]).toContain('Zacznij mierzyć od narożnika 0');
   const text = pages.join(' ');
   expect(text).toContain(`${l - 10} / ${w - 60}`);
   expect(text).toContain('Hurtownia');

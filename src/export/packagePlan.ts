@@ -9,6 +9,7 @@ import { formatBuildDiagnostic } from '@/i18n/pl';
 import type { MaterialLayout } from '@/nesting/materials';
 import { version } from '../../package.json';
 import { assemblyLimitations } from './assemblyAvailability';
+import { boardOrderRows, GEMINI_MACHINING_NOTICE, usesGemini } from './boardOrder';
 import type { PackageAsset, PackagePlan } from './packageManifest';
 import { glazingOrder, slidingDoorOrderCsv } from './slidingDoorFiles';
 
@@ -54,24 +55,31 @@ function filenamePart(raw: string): string {
     .slice(0, 80);
 }
 
-function boardCsvFiles({ design, catalog, project, exportedAt }: PackageInput): Record<string, string> {
+type BoardOrders = ReturnType<typeof boardOrderRows>;
+
+function boardCsvFiles({ catalog, project, exportedAt }: PackageInput, boards: BoardOrders): Record<string, string> {
   const files: Record<string, string> = {};
-  const groups = Map.groupBy(design.cutList, (row) => JSON.stringify([row.boardId, row.tNom]));
-  for (const rows of groups.values()) {
-    const first = rows[0];
-    if (!first) continue;
-    const board = catalog.board(first.boardId);
-    const decor = filenamePart(board?.decorCode ?? board?.decor ?? first.boardId) || 'material';
-    const base = `01_hurtownia_plyt/formatki_${decor}_${filenamePart(String(first.tNom))}`;
-    let path = `${base}.csv`;
-    for (let index = 2; path in files; index++) path = `${base}_${index}.csv`;
-    files[path] = universalCsv({
-      rows,
-      catalog,
-      profile: project.cuttingService,
-      projectName: project.name,
-      exportedAt,
-    });
+  for (const [prefix, scope] of [
+    ['', boards.carcass],
+    ['fronty_', boards.fronts],
+  ] as const) {
+    const groups = Map.groupBy(scope, (row) => JSON.stringify([row.boardId, row.tNom]));
+    for (const rows of groups.values()) {
+      const first = rows[0];
+      if (!first) continue;
+      const board = catalog.board(first.boardId);
+      const decor = filenamePart(board?.decorCode ?? board?.decor ?? first.boardId) || 'material';
+      const base = `01_hurtownia_plyt/formatki_${prefix}${decor}_${filenamePart(String(first.tNom))}`;
+      let path = `${base}.csv`;
+      for (let index = 2; path in files; index++) path = `${base}_${index}.csv`;
+      files[path] = universalCsv({
+        rows,
+        catalog,
+        profile: project.cuttingService,
+        projectName: project.name,
+        exportedAt,
+      });
+    }
   }
   return files;
 }
@@ -88,7 +96,12 @@ function unresolvedItems({ design, catalog }: PackageInput): string[] {
   return [...lines];
 }
 
-function packageReadme(input: PackageInput, binaries: readonly PackageAsset[], glassCount: number): string {
+function packageReadme(
+  input: PackageInput,
+  binaries: readonly PackageAsset[],
+  glassCount: number,
+  hasFronts: boolean,
+): string {
   const { project, design, doors, exportedAt } = input;
   const unverified = unresolvedItems(input);
   const warnings = new Set(
@@ -100,8 +113,17 @@ function packageReadme(input: PackageInput, binaries: readonly PackageAsset[], g
     project.name,
     `Dokumentacja projektu · ${exportedAt}`,
     '',
+    'Co zamówić i komu przekazać pliki',
+    '',
     '01_hurtownia_plyt — hurtownia płyt',
-    'Przekaż formatki.xlsx lub pliki CSV dla poszczególnych materiałów i grubości. Oba formaty opisują te same sztuki.',
+    ...(hasFronts
+      ? [
+          'Do zamówienia płyt wybierz formatki.xlsx albo odpowiadające mu pliki CSV. Użyj jednego formatu na zamówienie.',
+          'Arkusze „Korpus” obejmują korpus i wnętrze. Arkusze „Fronty” oraz pliki formatki_fronty_*.csv obejmują płyty widocznych frontów i płyty wypełnień drzwi przesuwnych. Możesz wysłać te grupy do różnych wykonawców.',
+        ]
+      : [
+          'Przekaż formatki.xlsx lub pliki CSV dla poszczególnych materiałów i grubości. Oba formaty opisują te same sztuki.',
+        ]),
     `Wymiary podano w mm dla profilu „${project.cuttingService.name}”. Długość biegnie wzdłuż słojów. Wymiary gotowe uwzględniają obrzeża.`,
     'Plik rozkroj_podglad.pdf pokazuje orientacyjne rozmieszczenie na arkuszach. Hurtownia ustala ostateczny rozkrój. Etykiety z pliku etykiety.pdf przypisz do wyciętych formatek według ich oznaczeń.',
     '',
@@ -112,14 +134,15 @@ function packageReadme(input: PackageInput, binaries: readonly PackageAsset[], g
       front.leaves.flatMap((leaf) => leaf.fillings.map((part) => part.label)),
     );
     lines.push(
-      'Wybierz sposób wykonania drzwi. Przy zamówieniu gotowych skrzydeł przekaż wykonawcy a_zamowienie_na_wymiar.pdf lub odpowiadający mu CSV. Uzgodnij, kto dostarcza wypełnienia, tory i okucia.',
-      'Przy samodzielnym wykonaniu skorzystaj z b_profile_tory_wypelnienia.xlsx. Wypełnienia płytowe są także na liście formatek, a profile, tory i okucia na liście zakupowej. Każdy element zamów tylko raz.',
-      `Oznaczenia wypełnień w tym projekcie: ${fillings.join(', ')}.`,
+      'Gotowe skrzydła zamów na podstawie a_zamowienie_na_wymiar.pdf albo odpowiadającego mu CSV. Zmierz otwór po złożeniu korpusu. Jeśli wykonawca dostarcza wypełnienia, pomiń ich oznaczenia w zamówieniu płyt i szkła. Uzgodnij z nim także dostawę torów i okuć.',
+      'Jeśli składasz skrzydła samodzielnie, użyj b_profile_tory_wypelnienia.xlsx jako rozpiski do montażu i cięcia profili. Płyty wypełnień są w grupie „Fronty”, a tory, profile i okucia na liście zakupowej. Każdą część zamów raz.',
+      `Oznaczenia wypełnień w projekcie to ${fillings.join(', ')}.`,
+      ...(usesGemini(doors.fronts) ? [GEMINI_MACHINING_NOTICE] : []),
     );
   } else lines.push('Projekt nie zawiera drzwi przesuwnych. Zamówienie drzwi przesuwnych jest zbędne.');
   if (design.interiors.some((i) => i.hinged?.length))
     lines.push(
-      'Fronty uchylne zamów z płytami w 01_hurtownia_plyt. Zawiasy, prowadniki i wybrane uchwyty są w 04_okucia. Porównaj stronę zawiasów, odsunięcie puszki i rozstaw otworów z kartą w 05_wiercenie. Puszki zlecone hurtowni są zaznaczone w zestawieniu obróbek.',
+      'Fronty uchylne znajdziesz w grupie „Fronty” w 01_hurtownia_plyt. Zawiasy, prowadniki i wybrane uchwyty są w 04_okucia. Porównaj stronę zawiasów, odsunięcie puszki i rozstaw otworów z kartą w 05_wiercenie. Puszki zlecone hurtowni są zaznaczone w zestawieniu obróbek.',
     );
   lines.push(
     '',
@@ -160,11 +183,12 @@ function packageReadme(input: PackageInput, binaries: readonly PackageAsset[], g
 }
 
 /** Dane tekstowe i zestaw dokumentów potrzebnych w paczce. Jeden stan projektu dla wszystkich odbiorców. */
-export function preparePackagePlan(input: PackageInput): PackagePlan {
+export function preparePackagePlan(input: PackageInput): PackagePlan & { boards: BoardOrders } {
   checkCompleteness(input);
   const { project, design, catalog, doors } = input;
   const glass = glazingOrder(doors);
-  const textFiles = boardCsvFiles(input);
+  const boards = boardOrderRows(project, design, catalog);
+  const textFiles = boardCsvFiles(input, boards);
   const binaries: PackageAsset[] = ['cutListXlsx', 'nestingPdf', 'labelsPdf', 'drillingCardsPdf', 'previewPng'];
   textFiles['03_szklarz/lustra.csv'] = glass.csv;
   if (doors.fronts.length) {
@@ -180,6 +204,6 @@ export function preparePackagePlan(input: PackageInput): PackagePlan {
     binaries.push('drillingTemplatesPdf');
   if (!assemblyLimitations(project, design.assemblyPlan).length) binaries.push('assemblyManualPdf');
   textFiles['07_projekt/projekt.json'] = `${JSON.stringify(encodeProjectFile(project, version), null, 2)}\n`;
-  textFiles['00_PRZECZYTAJ_MNIE.txt'] = packageReadme(input, binaries, glass.count);
-  return { textFiles, binaries };
+  textFiles['00_PRZECZYTAJ_MNIE.txt'] = packageReadme(input, binaries, glass.count, boards.fronts.length > 0);
+  return { textFiles, binaries, boards };
 }
