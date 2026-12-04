@@ -1,6 +1,7 @@
 import type { Catalog } from '@/core/catalog/types';
 import type { Body, FurnitureUnit, Project, Size, Tier } from '@/core/model/schema';
 import { approxEq } from '@/core/numeric/tolerance';
+import { buildJoinery } from './joints/build';
 import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
 import { buildCarcass } from './parts/carcass';
@@ -86,11 +87,18 @@ function buildBody(unit: FurnitureUnit, body: Body, tier: Tier, project: Project
     else diagnostics.push(error(unit, `back.${back.reason}`));
   }
   panels.push(...interior.panels, ...(doors?.panels ?? []));
-  return {
+  const joinery = buildJoinery({
+    unit,
     panels,
-    diagnostics,
+    catalog,
+    interiorRear: carcass.opening.zRear,
+    interiorFront: carcass.opening.zFront - (doors?.layout?.frontClearance ?? 0),
+  });
+  return {
+    panels: joinery.panels,
+    diagnostics: [...diagnostics, ...joinery.diagnostics],
     sliding: doors?.layout ? [doors.layout] : [],
-    hardware: [...(doors?.hardware ?? []), ...interior.hardware],
+    hardware: [...(doors?.hardware ?? []), ...interior.hardware, ...joinery.hardware],
     linear: [...(doors?.linear ?? []), ...interior.linear],
     interiors: [
       { unitId: unit.id, tierId: tier.id, nodes: interior.nodes, dividers: interior.dividers, rails: interior.rails },

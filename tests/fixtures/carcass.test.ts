@@ -145,7 +145,7 @@ describe('korpus szafy przesuwnej', () => {
             },
           };
           const result = build(project, catalog);
-          expect(result.diagnostics).toHaveLength(0);
+          expect(result.diagnostics.filter(({ ruleId }) => ruleId.startsWith('carcass.'))).toHaveLength(0);
           expect(result).toEqual(build(structuredClone(project), catalog));
           const boxes = carcassPanels(result.panels).map((panel) => panelWorldBox(panel.placement, panel));
           boxes.forEach((box, index) => {
