@@ -3,12 +3,14 @@ import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import { dividerCentre, dividerMoveTarget, moveDivider, snapDivider } from '@/core/edit/dividerMove';
 import type { InteriorDivider } from '@/core/engine/layout/solve';
-import type { BuildResult, InteriorLayout } from '@/core/engine/types';
+import type { BuildResult, InteriorLayout, PartKey } from '@/core/engine/types';
 import type { Box3 } from '@/core/geometry/vec';
 import type { Project } from '@/core/model/schema';
 import { EPS } from '@/core/numeric/tolerance';
+import { activeDiagnostics } from '@/core/validation/acceptance';
 import { formatMm, pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
+import type { ViewFocus } from '@/ui/diagnosticTargets';
 import { fieldClass } from '@/ui/forms/NumberField';
 import type { EditorSelection } from '@/ui/selection';
 import { DividerPosition } from './DividerPosition';
@@ -21,6 +23,10 @@ interface InteriorEditorProps {
   readonly selection: EditorSelection | null;
   readonly onSelect: (selection: EditorSelection | null) => void;
   readonly dispatchMany: (commands: readonly EditCommand[]) => void;
+  readonly highlightedNodes?: ReadonlySet<string>;
+  readonly highlightedParts?: ReadonlySet<PartKey>;
+  readonly focus?: ViewFocus | undefined;
+  readonly onClearFocus?: () => void;
 }
 
 function frame({ min, max }: Box3) {
@@ -38,6 +44,7 @@ export function InteriorEditor(props: InteriorEditorProps) {
   const [tierId, setTierId] = useState('');
   const layouts = design.interiors.filter(({ nodes }) => nodes.length > 0);
   const layout =
+    layouts.find((item) => item.tierId === props.focus?.tierId) ??
     layouts.find((item) => hasSelection(item, selection)) ??
     layouts.find((item) => item.tierId === tierId) ??
     layouts[0];
@@ -52,6 +59,7 @@ export function InteriorEditor(props: InteriorEditorProps) {
             className={`${fieldClass} max-w-48`}
             onChange={(event) => {
               setTierId(event.currentTarget.value);
+              props.onClearFocus?.();
               onSelect(null);
             }}
           >
@@ -105,7 +113,19 @@ function levelsFor(layout: InteriorLayout, divider: InteriorDivider, target: Mov
   ];
 }
 
-function InteriorCanvas({ layout, design, project, catalog, selection, onSelect, dispatchMany }: InteriorCanvasProps) {
+function InteriorCanvas({
+  layout,
+  design,
+  project,
+  catalog,
+  selection,
+  onSelect,
+  dispatchMany,
+  highlightedNodes,
+  highlightedParts,
+  focus,
+  onClearFocus,
+}: InteriorCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const hatchId = useId();
@@ -115,10 +135,17 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
   if (!root) return null;
   const outline = frame(root.bounds);
   const margin = Math.max(outline.width, outline.height) * 0.045;
+  const focused = focus?.tierId === layout.tierId ? frame(focus.bounds) : undefined;
+  const zoomWidth = focused ? Math.max(focused.width, outline.width * 0.35) : outline.width;
+  const zoomHeight = focused ? Math.max(focused.height, outline.height * 0.28) : outline.height;
+  const zoomX = focused ? focused.x + (focused.width - zoomWidth) / 2 : outline.x;
+  const zoomY = focused ? focused.y + (focused.height - zoomHeight) / 2 : outline.y;
   const front = design.sliding.find(({ tierId }) => tierId === layout.tierId);
   const overlaps = front?.overlapCentres ?? [];
   const shelfAlerts = new Set(
-    design.diagnostics.flatMap(({ ruleId, targets }) => (ruleId.startsWith('shelf.') ? (targets.parts ?? []) : [])),
+    activeDiagnostics(project, design.diagnostics).flatMap(({ ruleId, targets }) =>
+      ruleId.startsWith('shelf.') ? (targets.parts ?? []) : [],
+    ),
   );
   const selectedDivider =
     selection?.kind === 'divider' ? layout.dividers.find(({ id }) => id === selection.id) : undefined;
@@ -199,12 +226,20 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
 
   return (
     <>
+      {focused && (
+        <div className="flex items-center justify-between gap-2 border-b px-4 py-2">
+          <span className="text-muted-foreground text-xs">Zbliżenie</span>
+          <Button type="button" size="sm" variant="outline" onClick={onClearFocus}>
+            Całe wnętrze
+          </Button>
+        </div>
+      )}
       <div className="interior-frame min-h-0 flex-1 px-4 py-3">
         <svg
           ref={svgRef}
           aria-label="Schemat komór"
           className="interior-svg"
-          viewBox={`${outline.x - margin} ${outline.y - margin} ${outline.width + 2 * margin} ${outline.height + 2 * margin}`}
+          viewBox={`${zoomX - margin} ${zoomY - margin} ${zoomWidth + 2 * margin} ${zoomHeight + 2 * margin}`}
         >
           <defs>
             <pattern id={hatchId} width={16} height={16} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -223,6 +258,7 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
                 role="button"
                 tabIndex={0}
                 aria-pressed={selection?.kind === 'cell' && selection.id === id}
+                data-highlighted={highlightedNodes?.has(id)}
                 aria-label={`Komora ${formatMm(bounds.max.x - bounds.min.x)} × ${formatMm(bounds.max.y - bounds.min.y)}`}
                 onClick={() => onSelect({ kind: 'cell', id })}
                 onKeyDown={(event) => {
@@ -258,6 +294,7 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
               width={to.x - from.x}
               height={height}
               className="interior-rail"
+              data-highlighted={highlightedParts?.has(key)}
             />
           ))}
           {layout.dividers.map((divider) => {
@@ -280,6 +317,7 @@ function InteriorCanvas({ layout, design, project, catalog, selection, onSelect,
                   className="interior-divider"
                   data-selected={selected}
                   data-alert={partKey && shelfAlerts.has(partKey)}
+                  data-highlighted={partKey && highlightedParts?.has(partKey)}
                 />
                 {/* biome-ignore lint/a11y/noStaticElementInteractions: Dzielnik ma rolę interaktywnego suwaka SVG. */}
                 {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: Atrybuty zakresu pojawiają się tylko przy roli slider. */}

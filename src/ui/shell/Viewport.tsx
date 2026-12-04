@@ -5,6 +5,7 @@ import type { BuildResult, PartKey } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import type { FrontDrawingInput } from '@/drawings/frontView';
 import { pl, type ViewModeKey } from '@/i18n/pl';
+import type { ViewFocus } from '@/ui/diagnosticTargets';
 import { FrontDrawing } from '@/ui/drawings/FrontDrawing';
 import { PanelDrawing } from '@/ui/drawings/PanelDrawing';
 import { InteriorEditor } from '@/ui/interior/InteriorEditor';
@@ -25,6 +26,10 @@ interface ViewportProps {
   readonly onSelect: (selection: EditorSelection | null) => void;
   readonly onPick: (key: PartKey | null) => void;
   readonly dispatchMany: (commands: readonly EditCommand[]) => void;
+  readonly highlightedNodes: ReadonlySet<string>;
+  readonly highlightedParts: ReadonlySet<PartKey>;
+  readonly focus: ViewFocus | undefined;
+  readonly onClearFocus: () => void;
 }
 
 function drawingInput(design: BuildResult): FrontDrawingInput {
@@ -49,6 +54,10 @@ export function Viewport({
   onSelect,
   onPick,
   dispatchMany,
+  highlightedNodes,
+  highlightedParts,
+  focus,
+  onClearFocus,
 }: ViewportProps) {
   const input = useMemo(() => drawingInput(design), [design]);
   function partLabel(key: PartKey) {
@@ -56,7 +65,7 @@ export function Viewport({
   }
 
   return (
-    <main className="flex min-h-0 min-w-0 flex-col">
+    <main id="project-viewport" className="flex min-h-0 min-w-0 flex-col">
       <nav className="flex items-center gap-1 overflow-x-auto border-b px-3 py-2" aria-label="Tryb widoku">
         {MODES.map((m) => (
           <button
@@ -82,6 +91,10 @@ export function Viewport({
           selection={selection}
           onSelect={onSelect}
           dispatchMany={dispatchMany}
+          highlightedNodes={highlightedNodes}
+          highlightedParts={highlightedParts}
+          focus={focus}
+          onClearFocus={onClearFocus}
         />
       )}
       {mode === 'panel' && (
@@ -99,6 +112,8 @@ export function Viewport({
           onSelect={onPick}
           partLabel={partLabel}
           initialCamera={mode === 'doors' ? 'front' : 'iso'}
+          highlightedKeys={[...highlightedParts]}
+          focus={focus}
         />
       )}
     </main>
