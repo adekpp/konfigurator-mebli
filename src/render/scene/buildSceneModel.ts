@@ -1,4 +1,5 @@
 import type { Catalog } from '@/core/catalog/types';
+import { accessoryShape } from '@/core/engine/layout/accessoryShape';
 import { drawerRunnerBounds } from '@/core/engine/layout/drawerRunnerBounds';
 import type { BuildResult, Panel, PartKey } from '@/core/engine/types';
 import { type Axis6, IDENTITY_AXES } from '@/core/geometry/axis6';
@@ -13,6 +14,7 @@ export interface SceneBox {
   readonly id: string;
   readonly partKey: PartKey;
   readonly leafId?: string;
+  readonly tiltX?: number;
   readonly centre: Vec3;
   /** Przybliżony odcień dekoru na licach formatki. */
   readonly faceColor?: string;
@@ -112,14 +114,28 @@ function panelSolids(panel: Panel, box: SceneBox): readonly SceneBox[] {
 export function buildSceneModel(
   result: Pick<BuildResult, 'panels' | 'sliding'> & Partial<Pick<BuildResult, 'interiors' | 'hardware'>>,
   catalog?: SceneCatalog,
+  openAccessory?: string,
 ): SceneModel {
   const leafByPanel = new Map<PartKey, string>();
   const panelByKey = new Map(result.panels.map((panel) => [panel.key, panel]));
   const leaves: SceneLeaf[] = [];
   const profiles: SceneBox[] = [];
+  let parking: Readonly<Record<string, number>> = {};
   const glazing: SceneBox[] = [];
 
   for (const interior of result.interiors ?? []) {
+    for (const a of interior.accessories ?? []) {
+      const open = a.key === openAccessory;
+      if (open) parking = a.parking;
+      for (const [index, bar] of accessoryShape(a, open).entries())
+        profiles.push({
+          ...bar,
+          id: `${a.key}/${index}`,
+          partKey: a.key,
+          axes: IDENTITY_AXES,
+          surfaces: metalSurfaces,
+        });
+    }
     for (const drawer of interior.drawers) {
       if (drawer.metal) {
         for (const p of drawer.metal.profiles) {
@@ -272,9 +288,13 @@ export function buildSceneModel(
       return { ...profile(`${key}/vhs:${i}`, centre, size), partKey: key };
     }),
   );
+  const park = (box: SceneBox) => {
+    const dx = box.leafId && parking[box.leafId];
+    return dx ? { ...box, centre: { ...box.centre, x: box.centre.x + dx } } : box;
+  };
   return {
-    panels: [...panels, ...glazing],
-    profiles,
+    panels: openAccessory ? [...panels, ...glazing].map(park) : [...panels, ...glazing],
+    profiles: openAccessory ? profiles.map(park) : profiles,
     leaves,
     ...(fittings.length && { fittings }),
     ...(bounds === undefined ? {} : { bounds }),

@@ -27,6 +27,7 @@ export function frontDrawingInput(design: BuildResult, unit: FurnitureUnit | und
     connections: moduleConnections(panels, design.hardware),
     nodes: interiors.flatMap(({ nodes }) => nodes),
     rails: interiors.flatMap(({ rails }) => rails),
+    accessories: interiors.flatMap((i) => i.accessories ?? []),
     drawerFronts: interiors.flatMap((l) =>
       l.drawers.flatMap((d) => d.metal?.profiles.filter((p) => p.role === 'front' || p.role === 'frontBracket') ?? []),
     ),

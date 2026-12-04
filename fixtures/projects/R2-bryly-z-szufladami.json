@@ -1,13 +1,13 @@
 {
   "format": "konfigurator-mebli/projekt",
   "schemaVersion": 3,
-  "catalogVersion": "2026.12.11",
+  "catalogVersion": "2026.12.13",
   "appVersion": "0.0.0",
   "project": {
     "schemaVersion": 3,
     "id": "wzorzec-r2",
     "name": "R2 — dwie bryły z nadstawkami i szufladami",
-    "catalogVersion": "2026.12.11",
+    "catalogVersion": "2026.12.13",
     "cuttingService": {
       "presetId": "hurtownia-ogolna",
       "name": "Hurtownia — profil ogólny",

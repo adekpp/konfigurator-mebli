@@ -2,13 +2,12 @@ import { type BoxGeometry, type Group, type Mesh, type MeshStandardMaterial, Ort
 import type { SceneBox } from '@/render/scene/buildSceneModel';
 import { MM_TO_METRES } from './FurnitureBuilder';
 
-type Axis = 'x' | 'y' | 'z';
 type Point = { x: number; y: number };
 
 interface Surface {
   points: Vector3[];
   original: Vector3[];
-  axis: Axis;
+  normal: Vector3;
   fill: string;
   stroke: string;
   glazing: boolean;
@@ -23,13 +22,13 @@ export interface Frame {
 }
 
 /** Przecinamy wyłącznie pola widoczne w rzutowanej scenie. Kontur zostaje na rzeczywistej krawędzi siatki. */
-function clip(points: Vector3[], axis: Axis, plane: number, sign: number) {
+function clip(points: Vector3[], normal: Vector3, plane: number, sign: number) {
   const clipped: Vector3[] = [];
   let previous = points[points.length - 1];
   if (!previous) return clipped;
   for (const point of points) {
-    const a = (previous[axis] - plane) * sign;
-    const b = (point[axis] - plane) * sign;
+    const a = (previous.dot(normal) - plane) * sign;
+    const b = (point.dot(normal) - plane) * sign;
     if ((a < 0 && b > 0) || (a > 0 && b < 0)) clipped.push(previous.clone().lerp(point, a / (a - b)));
     if (b >= 0) clipped.push(point);
     previous = point;
@@ -48,20 +47,21 @@ async function paintSorted(
   const origin = pivot?.points[0];
   if (!pivot || !origin) return;
   await yieldToUI();
-  const { axis } = pivot;
-  const plane = origin[axis];
+  // Pochylone pręty i ramiona wymagają rzeczywistej płaszczyzny ściany.
+  const { normal } = pivot;
+  const plane = origin.dot(normal);
   const before: Surface[] = [],
     after: Surface[] = [],
     on: Surface[] = [];
-  const low = direction[axis] > 0 ? before : after;
-  const high = direction[axis] > 0 ? after : before;
+  const low = direction.dot(normal) > 0 ? before : after;
+  const high = direction.dot(normal) > 0 ? after : before;
   for (const surface of surfaces) {
-    const coords = surface.points.map((point) => point[axis]);
+    const coords = surface.points.map((point) => point.dot(normal));
     const below = Math.min(...coords) < plane - 1e-7;
     const above = Math.max(...coords) > plane + 1e-7;
     if (below && above) {
-      low.push({ ...surface, points: clip(surface.points, axis, plane, -1) });
-      high.push({ ...surface, points: clip(surface.points, axis, plane, 1) });
+      low.push({ ...surface, points: clip(surface.points, normal, plane, -1) });
+      high.push({ ...surface, points: clip(surface.points, normal, plane, 1) });
     } else if (below) low.push(surface);
     else if (above) high.push(surface);
     else on.push(surface);
@@ -127,7 +127,6 @@ export async function drawAssemblyView(
       if (!a || !b || !c) continue;
       const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
       if (normal.dot(direction) < 1e-7) continue;
-      const axis: Axis = Math.abs(normal.x) > 0.5 ? 'x' : Math.abs(normal.y) > 0.5 ? 'y' : 'z';
       const index = side.materialIndex ?? 0;
       const band = box.surfaces[index] === 'band';
       const glazing = index >= 4 && (box.surfaces[index] === 'glass' || box.surfaces[index] === 'mirror');
@@ -143,7 +142,7 @@ export async function drawAssemblyView(
             : 0xe7ebe8;
       const illumination = 0.9 + 0.09 * normal.dot(up) - 0.035 * normal.x;
       surfaces.push({
-        axis,
+        normal,
         points,
         original: points,
         fill: tint(color, illumination),
