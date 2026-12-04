@@ -2,17 +2,8 @@ import type { Board } from '@/core/catalog/types';
 import type { Precision } from '@/core/model/cuttingService';
 import { q } from '@/core/numeric/round';
 import { EPS } from '@/core/numeric/tolerance';
-import type { Panel } from '../types';
+import type { Opening, Panel } from '../types';
 import { createPanel } from './panel';
-
-export interface Opening {
-  readonly x0: number;
-  readonly x1: number;
-  readonly y0: number;
-  readonly y1: number;
-  readonly zRear: number;
-  readonly zFront: number;
-}
 
 interface CarcassInput {
   readonly prefix: string;

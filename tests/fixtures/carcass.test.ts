@@ -19,8 +19,28 @@ function fixture(name: string): Project {
 const r1a = fixture('R1a-szafa-przesuwna-2s');
 const r1b = fixture('R1b-szafa-przesuwna-3s');
 
+const carcassRoles = new Set<Panel['role']>([
+  'sideLeft',
+  'sideRight',
+  'top',
+  'bottom',
+  'plinthFront',
+  'plinthRear',
+  'back',
+]);
+
+function carcassPanels(panels: readonly Panel[]): Panel[] {
+  return panels.filter((panel) => carcassRoles.has(panel.role));
+}
+
 function extents(panels: readonly Panel[]) {
-  return panels.map(({ key, l, w, t, placement }) => [key, l, w, t, panelWorldBox(placement, { l, w, t }).min]);
+  return carcassPanels(panels).map(({ key, l, w, t, placement }) => [
+    key,
+    l,
+    w,
+    t,
+    panelWorldBox(placement, { l, w, t }).min,
+  ]);
 }
 
 describe('korpus szafy przesuwnej', () => {
@@ -96,7 +116,7 @@ describe('korpus szafy przesuwnej', () => {
   it('zachowuje korpus i zgłasza brak przegrody, gdy plecy wymagają podziału', () => {
     const units = r1b.units.map((unit) => ({ ...unit, fronts: [] }));
     const result = build({ ...r1b, units }, defaultCatalog);
-    expect(result.panels).toHaveLength(6);
+    expect(carcassPanels(result.panels)).toHaveLength(6);
     expect(result.diagnostics).toMatchObject([{ ruleId: 'back.partition', severity: 'error' }]);
   });
 
@@ -121,7 +141,7 @@ describe('korpus szafy przesuwnej', () => {
           const result = build(project, catalog);
           expect(result.diagnostics).toHaveLength(0);
           expect(result).toEqual(build(structuredClone(project), catalog));
-          const boxes = result.panels.map((panel) => panelWorldBox(panel.placement, panel));
+          const boxes = carcassPanels(result.panels).map((panel) => panelWorldBox(panel.placement, panel));
           boxes.forEach((box, index) => {
             expect(boxes.slice(index + 1).some((other) => boxesInterpenetrate(box, other))).toBe(false);
           });

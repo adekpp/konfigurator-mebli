@@ -13,6 +13,7 @@ export const PANEL_ROLES = {
   plinthFront: axis6('+x', '-y', '-z'),
   plinthRear: axis6('-x', '-y', '+z'),
   back: axis6('-y', '+x', '+z'),
+  slidingFilling: axis6('-y', '-x', '-z'),
 } satisfies Record<string, Axis6>;
 
 export type PanelRole = keyof typeof PANEL_ROLES;

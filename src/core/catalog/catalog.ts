@@ -149,6 +149,11 @@ export function createCatalog(
   ).sort();
   const slidingSystem = byId(data.slidingSystems);
   const slidingDeriveById = new Map(slidingRegistry);
+  const item = byId(data.hardware);
+  const stockLengths = (id: string) => {
+    const track = item(id);
+    return track?.kind === 'track' ? track.stockLengths : [];
+  };
 
   return {
     version: data.version,
@@ -156,12 +161,19 @@ export function createCatalog(
     find: (id) => index.get(id),
     board: byId(data.boards),
     edgeBand: byId(data.edgeBands),
-    item: byId(data.hardware),
+    item,
     connector: byId(data.connectors),
     shelfPinSystem: byId(data.shelfPins),
     rail: byId(data.rails),
     slidingSystem,
-    deriveSlidingSystem: (id, input) => (slidingSystem(id) ? slidingDeriveById.get(id)?.(input) : undefined),
+    deriveSlidingSystem(id, input) {
+      const system = slidingSystem(id);
+      if (!system) return undefined;
+      return slidingDeriveById.get(id)?.(input, {
+        system,
+        trackStock: { top: stockLengths(system.topTrackItemId), bottom: stockLengths(system.bottomTrackItemId) },
+      });
+    },
     wallFixing: byId(data.wallFixings),
     cuttingService: byId(data.cuttingServices),
     unverified: () => [...unverified],

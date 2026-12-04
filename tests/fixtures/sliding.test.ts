@@ -1,0 +1,108 @@
+import { readFileSync } from 'node:fs';
+import fc from 'fast-check';
+import { describe, expect, it, vi } from 'vitest';
+import { defaultCatalog, loadCatalog } from '@/catalog';
+import { build } from '@/core/engine/build';
+import { panelWorldBox } from '@/core/geometry/panelFrame';
+import { decodeProjectJson } from '@/core/model/file';
+import type { Project } from '@/core/model/schema';
+
+function fixture(name: string): Project {
+  const file = new URL(`../../fixtures/projects/${name}.json`, import.meta.url);
+  const decoded = decodeProjectJson(readFileSync(file, 'utf8'));
+  if (!decoded.ok) throw new Error(`Nie można odczytać wzorca ${name}`);
+  return decoded.project;
+}
+
+const r1a = fixture('R1a-szafa-przesuwna-2s');
+const r1b = fixture('R1b-szafa-przesuwna-3s');
+
+describe('drzwi przesuwne w build()', () => {
+  it.each([
+    { project: r1a, n: 2, w: 782, s: 1564, stockLength: 1700, screws: 14, overlapCentres: [800] },
+    { project: r1b, n: 3, w: 791, s: 2364, stockLength: 3000, screws: 20, overlapCentres: [809.5, 1590.5] },
+  ])('odtwarza formatki i tory dla $project.name według §3 i §6 wzorca', (expected) => {
+    const { project, n, w, s, stockLength, screws, overlapCentres } = expected;
+    const result = build(project, defaultCatalog);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.sliding).toMatchObject([{ n, overlapCentres, frontClearance: 95, aboveCarcass: 0, leafT: 18 }]);
+    const panels = result.panels.filter((panel) => panel.role === 'slidingFilling');
+    expect(panels).toHaveLength(n);
+    panels.forEach((panel, index) => {
+      expect(panel).toMatchObject({ l: 2120, w, t: 18, edges: {}, fitTolerance: 0.5, machining: [] });
+      expect(panel.key).toMatch(new RegExp(`/SK${index + 1}-WP$`));
+      expect(result.sliding[0]?.leaves[index]?.fillingKey).toBe(panel.key);
+    });
+    expect(result.linear).toMatchObject([
+      { itemId: 'gemini-18-tor-gorny', length: s, stockLength },
+      { itemId: 'gemini-18-tor-dolny', length: s, stockLength },
+    ]);
+    expect(result.hardware.filter(({ itemId }) => itemId === 'wkret-3.5x16')).toHaveLength(screws);
+  });
+
+  it('wylicza zakładki raz i używa ich także do podziału pleców', () => {
+    const deriveSlidingSystem = vi.fn(defaultCatalog.deriveSlidingSystem);
+    const result = build(r1b, { ...defaultCatalog, deriveSlidingSystem });
+    expect(deriveSlidingSystem).toHaveBeenCalledTimes(1);
+    expect(result.sliding[0]?.overlapCentres).toEqual([809.5, 1590.5]);
+    expect(result.panels.filter((panel) => panel.role === 'back')).toHaveLength(2);
+  });
+
+  it('zachowuje korpus i zakładki, gdy brakuje handlowego odcinka toru', () => {
+    const catalog = loadCatalog({
+      ...defaultCatalog.data,
+      hardware: defaultCatalog.data.hardware.map((item) =>
+        item.id === 'gemini-18-tor-gorny' ? { ...item, stockLengths: [1000] } : item,
+      ),
+    });
+    const result = build(r1b, catalog);
+    expect(result.sliding[0]?.overlapCentres).toEqual([809.5, 1590.5]);
+    expect(result.panels.filter((panel) => panel.role === 'back')).toHaveLength(2);
+    expect(result.linear).toMatchObject([{ itemId: 'gemini-18-tor-dolny', length: 2364, stockLength: 3000 }]);
+    expect(result.diagnostics).toMatchObject([
+      { ruleId: 'sliding.trackStock', severity: 'error', params: { id: 'gemini-18-tor-gorny', length: 2364 } },
+    ]);
+  });
+
+  it('zachowuje korpus przy nieznanym systemie w starszym pliku projektu', () => {
+    const units = r1a.units.map((unit) => ({
+      ...unit,
+      fronts: unit.fronts.map((front) =>
+        front.kind === 'sliding' ? { ...front, systemId: 'nieznany-system' } : front,
+      ),
+    }));
+    const result = build({ ...r1a, units }, defaultCatalog);
+    expect(result.panels).toHaveLength(7);
+    expect(result.sliding).toEqual([]);
+    expect(result.linear).toEqual([]);
+    expect(result.diagnostics).toMatchObject([{ ruleId: 'sliding.system', severity: 'error' }]);
+  });
+
+  it('assumption: formatki skrzydeł pozostają między strefą wnętrza i frontem oraz w świetle otworu', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 600, max: 2050 }),
+        fc.integer({ min: 1600, max: 2700 }),
+        fc.integer({ min: 250, max: 750 }),
+        (w, h, d) => {
+          const units = r1a.units.map((unit) => ({ ...unit, dims: { w, h, d } }));
+          const result = build({ ...r1a, units }, defaultCatalog);
+          const [sliding] = result.sliding;
+          if (!sliding) throw new Error('Brak układu drzwi w prawidłowym korpusie');
+          const { opening, frontClearance, n } = sliding;
+          const panels = result.panels.filter((panel) => panel.role === 'slidingFilling');
+          expect(panels).toHaveLength(n);
+          for (const panel of panels) {
+            const box = panelWorldBox(panel.placement, panel);
+            expect(box.min.x).toBeGreaterThanOrEqual(opening.x0);
+            expect(box.max.x).toBeLessThanOrEqual(opening.x1);
+            expect(box.min.y).toBeGreaterThanOrEqual(opening.y0);
+            expect(box.max.y).toBeLessThanOrEqual(opening.y1);
+            expect(box.min.z).toBeGreaterThan(opening.zFront - frontClearance);
+            expect(box.max.z).toBeLessThanOrEqual(opening.zFront);
+          }
+        },
+      ),
+    );
+  });
+});

@@ -1,3 +1,4 @@
+import type { SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
 import type { Vec3 } from '@/core/geometry/vec';
@@ -25,6 +26,8 @@ export interface Panel extends PanelSize {
   readonly placement: PanelPlacement;
   readonly edges: Readonly<Partial<Record<PanelEdge, string>>>;
   readonly machining: readonly Hole[];
+  /** Tolerancja wymiaru krytycznego w mm (np. wypełnienie wsuwane w profile drzwi). */
+  readonly fitTolerance?: number;
 }
 
 export interface HardwarePlacement {
@@ -36,6 +39,32 @@ export interface LinearPart {
   readonly key: PartKey;
   readonly itemId: string;
   readonly length: number;
+  readonly stockLength?: number;
+}
+
+export interface Opening {
+  readonly x0: number;
+  readonly x1: number;
+  readonly y0: number;
+  readonly y1: number;
+  readonly zRear: number;
+  readonly zFront: number;
+}
+
+/** Układ zamkniętych drzwi w układzie świata bryły. */
+export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' | 'overlapCentres'> {
+  readonly frontId: string;
+  readonly tierId: string;
+  readonly systemId: string;
+  readonly opening: Opening;
+  readonly trackZone: number;
+  readonly leafY0: number;
+  readonly leafY1: number;
+  readonly overlapCentres: readonly number[];
+  readonly leaves: readonly (SlidingDeriveResult['leaves'][number] & {
+    readonly zCentre: number;
+    readonly fillingKey?: PartKey;
+  })[];
 }
 
 export interface Diagnostic {
@@ -55,5 +84,6 @@ export interface BuildResult {
   readonly panels: readonly Panel[];
   readonly hardware: readonly HardwarePlacement[];
   readonly linear: readonly LinearPart[];
+  readonly sliding: readonly SlidingFrontLayout[];
   readonly diagnostics: readonly Diagnostic[];
 }

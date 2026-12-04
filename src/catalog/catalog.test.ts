@@ -133,8 +133,12 @@ describe('drążek (research 03, H4, T1, M1)', () => {
 describe('Sevroll Gemini 18 (research 03, S1, K1)', () => {
   const gemini = must(defaultCatalog.slidingSystem('sevroll-gemini-18'), 'Gemini 18');
 
-  it('płyta 18 mm, ≤ 50 kg na skrzydło, jedno wypełnienie bez obrzeża', () => {
-    expect(gemini).toMatchObject({ fillingT: 18, maxLeafKg: 50, maxFillingsPerLeaf: 1, fillingEdges: 'none' });
+  it('płyta 18 mm, ≤ 50 kg na skrzydło, jedno wypełnienie', () => {
+    expect(gemini).toMatchObject({ fillingT: 18, maxLeafKg: 50, maxFillingsPerLeaf: 1 });
+  });
+
+  it('assumption: krawędzie wypełnienia bez obrzeża (#43)', () => {
+    expect(gemini.fillingEdges).toBe('none');
   });
 
   it('tory w odcinkach 1,70 / 2,35 / 3,00 / 4,05 / 6,00 m', () => {
@@ -143,7 +147,7 @@ describe('Sevroll Gemini 18 (research 03, S1, K1)', () => {
     }
   });
 
-  it('wkręty torów 3,5×16: pierwszy 50 mm od końca, co ≤ 200 mm (górny) / ≤ 400 mm (dolny)', () => {
+  it('assumption: wkręty torów i ich rozstaw wg Kallisto, s. 11 (#43)', () => {
     expect(gemini.trackScrews).toEqual({ itemId: 'wkret-3.5x16', endOffset: 50, pitchTop: 200, pitchBottom: 400 });
     expect(defaultCatalog.item('wkret-3.5x16')).toMatchObject({ fastener: 'screw', d: 3.5, l: 16 });
   });
