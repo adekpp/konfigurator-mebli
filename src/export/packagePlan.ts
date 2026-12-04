@@ -2,16 +2,15 @@ import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult } from '@/core/engine/types';
 import { encodeProjectFile } from '@/core/model/file';
 import type { Project } from '@/core/model/schema';
-import type { CutListCell } from '@/core/outputs/exporters/cutListTables';
 import { hardwareListCsv } from '@/core/outputs/exporters/hardwareList';
-import { encodeCsvRows, universalCsv } from '@/core/outputs/exporters/universalCsv';
+import { universalCsv } from '@/core/outputs/exporters/universalCsv';
 import type { SlidingDoorDocuments } from '@/core/outputs/slidingDoors';
 import { formatBuildDiagnostic } from '@/i18n/pl';
 import type { MaterialLayout } from '@/nesting/materials';
 import { version } from '../../package.json';
 import { assemblyLimitations } from './assemblyAvailability';
 import type { PackageAsset, PackagePlan } from './packageManifest';
-import { slidingDoorOrderCsv } from './slidingDoorFiles';
+import { glazingOrder, slidingDoorOrderCsv } from './slidingDoorFiles';
 
 export type { PackageAsset, PackagePlan } from './packageManifest';
 
@@ -77,43 +76,6 @@ function boardCsvFiles({ design, catalog, project, exportedAt }: PackageInput): 
   return files;
 }
 
-/** Do szklarza trafia wybrany rodzaj wypełnienia z wymiarami obliczonymi dla tej konkretnej tafli. */
-function glazingRows(project: Project, doors: SlidingDoorDocuments): CutListCell[][] {
-  const rows: CutListCell[][] = [];
-  const orders = new Map(doors.fronts.map((order) => [order.frontId, order]));
-  for (const unit of project.units) {
-    for (const front of unit.fronts) {
-      if (front.kind !== 'sliding') continue;
-      const order = orders.get(front.id);
-      if (!order) throw new RangeError(`Brak danych drzwi ${unit.code}.`);
-      for (const leaf of order.leaves) {
-        const fillings = front.leaves[leaf.number - 1]?.fillings ?? [];
-        for (const filling of fillings) {
-          if (filling.kind === 'board') continue;
-          const pane = leaf.filling;
-          // DTO drzwi odwzorowuje obecnie jedno obliczone wypełnienie na skrzydło.
-          if (!pane || fillings.length !== 1 || (filling.materialId && filling.materialId !== pane.materialId)) {
-            throw new RangeError(`Brak wymiarów tafli dla szklarza w ${unit.code}, skrzydło ${leaf.number}.`);
-          }
-          rows.push([
-            unit.code,
-            leaf.number,
-            pane.label,
-            filling.kind === 'mirror' ? 'Lustro' : 'Szkło',
-            pane.materialName,
-            pane.width,
-            pane.height,
-            pane.thickness,
-            1,
-            pane.notes,
-          ]);
-        }
-      }
-    }
-  }
-  return rows;
-}
-
 function unresolvedItems({ design, catalog }: PackageInput): string[] {
   const lines = new Set<string>();
   for (const issue of design.diagnostics) {
@@ -147,7 +109,7 @@ function packageReadme(input: PackageInput, binaries: readonly PackageAsset[], g
   ];
   if (doors.fronts.length) {
     const fillings = doors.fronts.flatMap((front) =>
-      front.leaves.flatMap(({ filling }) => (filling ? [filling.label] : [])),
+      front.leaves.flatMap((leaf) => leaf.fillings.map((part) => part.label)),
     );
     lines.push(
       'Wybierz sposób wykonania drzwi. Przy zamówieniu gotowych skrzydeł przekaż wykonawcy a_zamowienie_na_wymiar.pdf lub odpowiadający mu CSV. Uzgodnij, kto dostarcza wypełnienia, tory i okucia.',
@@ -159,7 +121,7 @@ function packageReadme(input: PackageInput, binaries: readonly PackageAsset[], g
     '',
     '03_szklarz — szkło i lustra',
     glassCount
-      ? `Plik lustra.csv obejmuje ${glassCount} tafli. Uzgodnij ze szklarzem wykończenie krawędzi oraz zabezpieczenie luster.`
+      ? `Plik lustra.csv obejmuje ${glassCount} tafli. Wykonawca otrzymuje wymiary gotowe i oznaczenia poszczególnych tafli, wykończenie krawędzi oraz wymagane zabezpieczenie. Potwierdź dostępność i parametry tafli przed zleceniem cięcia.`
       : 'Projekt nie wymaga szkła ani luster. Plik lustra.csv zawiera sam nagłówek.',
     '',
     '04_okucia — dostawca okuć',
@@ -197,24 +159,10 @@ function packageReadme(input: PackageInput, binaries: readonly PackageAsset[], g
 export function preparePackagePlan(input: PackageInput): PackagePlan {
   checkCompleteness(input);
   const { project, design, catalog, doors } = input;
-  const glass = glazingRows(project, doors);
+  const glass = glazingOrder(doors);
   const textFiles = boardCsvFiles(input);
   const binaries: PackageAsset[] = ['cutListXlsx', 'nestingPdf', 'labelsPdf', 'drillingCardsPdf', 'previewPng'];
-  textFiles['03_szklarz/lustra.csv'] = encodeCsvRows([
-    [
-      'Moduł',
-      'Skrzydło',
-      'Etykieta',
-      'Rodzaj',
-      'Materiał',
-      'Szerokość (mm)',
-      'Wysokość (mm)',
-      'Grubość (mm)',
-      'Ilość',
-      'Uwagi',
-    ],
-    ...glass,
-  ]);
+  textFiles['03_szklarz/lustra.csv'] = glass.csv;
   if (doors.fronts.length) {
     binaries.push('doorOrderPdf', 'doorCutsXlsx');
     textFiles['02_drzwi_przesuwne/a_zamowienie_na_wymiar.csv'] = slidingDoorOrderCsv(doors);
@@ -228,6 +176,6 @@ export function preparePackagePlan(input: PackageInput): PackagePlan {
     binaries.push('drillingTemplatesPdf');
   if (!assemblyLimitations(project, design.assemblyPlan).length) binaries.push('assemblyManualPdf');
   textFiles['07_projekt/projekt.json'] = `${JSON.stringify(encodeProjectFile(project, version), null, 2)}\n`;
-  textFiles['00_PRZECZYTAJ_MNIE.txt'] = packageReadme(input, binaries, glass.length);
+  textFiles['00_PRZECZYTAJ_MNIE.txt'] = packageReadme(input, binaries, glass.count);
   return { textFiles, binaries };
 }

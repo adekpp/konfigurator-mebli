@@ -8,6 +8,7 @@ const source = [{ url: 'https://example.com/karta.pdf', note: 'karta testowa' }]
 function minimalData(): CatalogData {
   return {
     version: 'test',
+    glass: [],
     boards: [
       {
         id: 'plyta',

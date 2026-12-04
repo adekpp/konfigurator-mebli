@@ -5,6 +5,7 @@ import type { Precision } from '@/core/model/cuttingService';
 import type { FurnitureUnit, SlidingFront } from '@/core/model/schema';
 import type { Diagnostic, HardwarePlacement, LinearPart, Opening, Panel, SlidingFrontLayout } from '../types';
 import { createPanel } from './panel';
+import { buildFramedLeaf } from './framedLeaf';
 
 interface SlidingParts {
   readonly layout?: SlidingFrontLayout;
@@ -55,6 +56,7 @@ export function buildSlidingFront({
     h,
     n: front.leafCount,
     softClose: front.softClose,
+    leaves: front.leaves,
     precision,
   });
   if (!geometry) {
@@ -63,6 +65,7 @@ export function buildSlidingFront({
   }
 
   const { trackZone } = system;
+  if (system.frame && front.softClose) diagnostics.push(problem(front, 'sliding.frameSoftClose'));
   const depth = opening.zFront - opening.zRear;
   if (depth <= geometry.frontClearance) {
     diagnostics.push(problem(front, 'sliding.frontDepth', { depth, required: geometry.frontClearance }));
@@ -85,8 +88,16 @@ export function buildSlidingFront({
     const leafNumber = index + 1;
     const fillingKey = `${key}/SK${leafNumber}-WP`;
     const zCentre = opening.zFront - trackZone + (leaf.channel + 0.5) * laneDepth;
-    const worldLeaf = { ...leaf, x0: opening.x0 + leaf.x0, x1: opening.x0 + leaf.x1, zCentre, fillingKey };
+    const worldLeaf = { ...leaf, x0: opening.x0 + leaf.x0, x1: opening.x0 + leaf.x1, zCentre, fillingKey, fillings: [] };
     if (depth < trackZone) return worldLeaf;
+
+    if (system.frame) {
+      const framed = buildFramedLeaf({key,unit,front,index,system,catalog,shape:leaf.frame,x0:worldLeaf.x0,x1:worldLeaf.x1,
+        y0:leafY0,leafH:geometry.leafH,z:zCentre});
+      panels.push(...framed.panels); hardware.push(...framed.hardware); linear.push(...framed.linear); diagnostics.push(...framed.diagnostics);
+      return {...worldLeaf, fillingKey:framed.fillings[0]?.key ?? fillingKey,fillings:framed.fillings,profiles:framed.profiles,
+        ...('fillingMassKg' in framed ? {fillingMassKg:framed.fillingMassKg} : {})};
+    }
 
     const fillings = front.leaves[index]?.fillings ?? [];
     const filling = fillings[0];
@@ -148,7 +159,9 @@ export function buildSlidingFront({
       position: { x: (worldLeaf.x0 + worldLeaf.x1) / 2, y: leafY0, z: zCentre },
     });
     const fillingMassKg = (geometry.filling.h * geometry.filling.w * board.kgM2) / 1_000_000;
-    return { ...worldLeaf, fillingMassKg };
+    const min = {x:worldLeaf.x0+(geometry.leafW-geometry.filling.w)/2,y:leafY0+(geometry.leafH-geometry.filling.h)/2,z:zCentre-board.tAct/2};
+    return { ...worldLeaf, fillingMassKg, fillings:[{key:fillingKey,kind:'board' as const,materialId:boardId,
+      width:geometry.filling.w,height:geometry.filling.h,thickness:board.tAct,bounds:{min,max:{x:min.x+geometry.filling.w,y:min.y+geometry.filling.h,z:min.z+board.tAct}}}] };
   });
 
   if (panels.length > 0 && handleStock && stockLength === undefined) {
@@ -171,10 +184,11 @@ export function buildSlidingFront({
         length: track.length,
         stockLength: track.stockLength,
       });
-      if (track.screws.length === 0) {
+      if (system.trackScrews && track.screws.length === 0) {
         diagnostics.push(problem(front, 'sliding.trackScrews', { id: track.itemId, length: track.length }));
       }
       for (const x of track.screws) {
+        if (!track.screwItemId) continue;
         hardware.push({
           itemId: track.screwItemId,
           assembly: { action: 'track', parts: [trackKey] },

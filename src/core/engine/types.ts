@@ -2,7 +2,8 @@
 import type { SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
-import type { Vec3 } from '@/core/geometry/vec';
+import type { Box3, Vec3 } from '@/core/geometry/vec';
+import type { Filling } from '@/core/model/schema';
 import type { BuildOutputs } from '@/core/outputs/types';
 import type { InteriorDivider, InteriorNode, InteriorRail } from './layout/solve';
 import type { PanelRole } from './parts/roles';
@@ -63,6 +64,22 @@ export interface Opening {
 }
 
 /** Układ zamkniętych drzwi w układzie świata bryły. */
+export interface SlidingFillingPart {
+  readonly key: PartKey;
+  readonly kind: Filling['kind'];
+  readonly materialId: string;
+  readonly width: number;
+  readonly height: number;
+  readonly thickness: number;
+  readonly bounds: Box3;
+}
+
+export interface SlidingFrameProfile {
+  readonly key: PartKey;
+  readonly role: 'handle' | 'topRail' | 'bottomRail' | 'divider';
+  readonly bounds: Box3;
+}
+
 export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' | 'overlapCentres'> {
   readonly partPrefix: string;
   readonly frontId: string;
@@ -76,6 +93,8 @@ export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' |
   readonly leaves: readonly (SlidingDeriveResult['leaves'][number] & {
     readonly zCentre: number;
     readonly fillingKey?: PartKey;
+    readonly fillings: readonly SlidingFillingPart[];
+    readonly profiles?: readonly SlidingFrameProfile[];
     /** Masa samej płyty, bez profili i pozostałych okuć. */
     readonly fillingMassKg?: number;
   })[];

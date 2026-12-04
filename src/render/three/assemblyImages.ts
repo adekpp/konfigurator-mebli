@@ -101,6 +101,20 @@ async function stepFrame(
     axes = loosePanelView(sample, normal, false);
     caption = `${design.partLabels[sample.key]} · formatka na płasko`;
     hint = 'Miejsce gniazda drążka';
+  } else if (step.phase === 'P2' && step.titleKey.startsWith('assembly.frame')) {
+    axes = { direction: new Vector3(0.1, 0.15, 1).normalize(), up: new Vector3(1, 0, 0) };
+    caption = 'Rama na stole · widok od frontu';
+    for (const box of boxes) {
+      if (step.titleKey === 'assembly.frameStart' && box.partKey.endsWith('PRF:R')) {
+        offsets.set(box.partKey, { x: 160, y: 0, z: 0 });
+        continue;
+      }
+      if (!fresh.has(box.partKey) || offsets.has(box.partKey)) continue;
+      if (box.partKey.endsWith('PRF:R')) offsets.set(box.partKey, { x: 90, y: 0, z: 0 });
+      else if (box.partKey.endsWith('PRF:L')) offsets.set(box.partKey, { x: -90, y: 0, z: 0 });
+      else if (step.titleKey !== 'assembly.frameStart') offsets.set(box.partKey, { x: 0, y: 95, z: 0 });
+    }
+    if (step.titleKey === 'assembly.frameGuides') hint = 'Prowadniki przy górnym ramiaku';
   } else if (step.phase === 'P2') {
     // W powtarzanych skrzydłach pokazujemy jeden rzeczywisty komplet, przygotowywany osobno na stole.
     const leaf = boxes.find((part) => part.partKey.endsWith('-WP'));
@@ -196,9 +210,17 @@ async function stepFrame(
     target(svg, point, drilling && marks.length > 10 ? 7 : 12);
     projected.push(point);
   }
+  const hangingPane =
+    step.action === 'hang' ? boxes.find((b) => fresh.has(b.partKey) && /-WP(?::|$)/.test(b.partKey)) : undefined;
   for (const box of boxes) {
     const delta = offsets.get(box.partKey);
-    if (!delta || step.action === 'inventory' || (step.action === 'hang' && !box.partKey.endsWith('-WP'))) continue;
+    if (
+      !delta ||
+      step.action === 'inventory' ||
+      (step.action === 'hang' && box !== hangingPane) ||
+      (step.titleKey === 'assembly.frameStart' && !fresh.has(box.partKey))
+    )
+      continue;
     const site = contact.find((fact) => fact.assembly.parts.includes(box.partKey));
     const end = site?.position ?? box.centre;
     arrow(svg, project(add(end, delta)), project(end));

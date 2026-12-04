@@ -13,11 +13,12 @@ function profile(key: string, centre: Vec3, size: Vec3): SceneBox {
 /** Profile mają poglądowy przekrój, a ich długość, tor i położenie pochodzą z silnika. */
 export function assemblyBoxes(design: BuildResult, catalog: SceneCatalog): SceneBox[] {
   const model = buildSceneModel(design, catalog);
-  const boxes = [...model.panels];
+  const boxes = [...model.panels, ...model.profiles.filter((box) => box.id === box.partKey)];
   const handles = new Map(model.profiles.map((box) => [box.id, box]));
   for (const front of design.sliding) {
     const { opening, partPrefix, trackZone } = front;
     for (const [index, leaf] of front.leaves.entries()) {
+      if (leaf.profiles) continue;
       const prefix = `${partPrefix}/SK${index + 1}`;
       for (const side of ['L', 'R']) {
         const handle = handles.get(`${front.frontId}/${index + 1}/profile:${side}`);

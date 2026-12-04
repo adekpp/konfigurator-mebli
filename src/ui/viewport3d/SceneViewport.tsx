@@ -65,8 +65,25 @@ export default function SceneViewport({
   const [hoveredKey, setHoveredKey] = useState<PartKey | null>(null);
   const [slide, setSlide] = useState<LeafAction | null>(null);
   const selectId = useId();
-  const selectedLeaf = model.leaves.find((leaf) => leaf.partKey === selectedKey);
-  const selection = result.panels.some((panel) => panel.key === selectedKey) ? selectedKey : null;
+  const selectedBox =
+    model.panels.find((box) => box.partKey === selectedKey) ??
+    model.profiles.find((box) => box.partKey === selectedKey);
+  const selectedLeaf = selectedBox?.leafId ? model.leaves.find((leaf) => leaf.id === selectedBox.leafId) : undefined;
+  const selection = selectedBox?.partKey ?? null;
+  const glazing = result.sliding.flatMap((front) =>
+    front.leaves.flatMap((leaf, index) =>
+      leaf.fillings.flatMap((f, i) =>
+        f.kind === 'board'
+          ? []
+          : [
+              {
+                key: f.key,
+                label: `${f.kind === 'mirror' ? 'Lustro' : 'Szkło'} · skrzydło ${index + 1}, wypełnienie ${i + 1}`,
+              },
+            ],
+      ),
+    ),
+  );
   const activeFocus = focus?.id !== resetAfterFocus ? focus : undefined;
 
   function activate(leafId: string, pointer: boolean) {
@@ -157,6 +174,20 @@ export default function SceneViewport({
                 </option>
               );
             })}
+            {glazing.map((f) => (
+              <option key={f.key} value={f.key}>
+                {f.label}
+              </option>
+            ))}
+            {result.sliding.flatMap((front) =>
+              front.leaves.flatMap((leaf) =>
+                (leaf.profiles ?? []).map((p) => (
+                  <option key={p.key} value={p.key}>
+                    {partLabel?.(p.key) ?? p.key}
+                  </option>
+                )),
+              ),
+            )}
           </select>
           {model.leaves.length > 0 && (
             <Button

@@ -103,7 +103,7 @@ function Editor({ store }: { store: AppStore }) {
           mode={ui.viewMode}
           project={project}
           selection={selection}
-          selectedKey={panel?.key ?? null}
+          selectedKey={selection?.kind === 'part' ? selection.key : (panel?.key ?? null)}
           onModeChange={changeMode}
           onSelect={select}
           onPick={(key) => select(selectPart(design, key))}

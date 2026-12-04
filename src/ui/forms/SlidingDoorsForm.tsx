@@ -7,6 +7,7 @@ import type { FurnitureUnit } from '@/core/model/schema';
 import { formatMm, formatNumber, pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import { fieldClass } from './NumberField';
+import { SlidingFillingsForm } from './SlidingFillingsForm';
 
 const LEAF_COUNTS = [2, 3, 4, 5, 6, 7, 8] as const;
 
@@ -52,7 +53,8 @@ export function SlidingDoorsForm({ unit, catalog, dispatch, layout }: SlidingDoo
   const documented = system?.maxDocumentedLeaves ?? LEAF_COUNTS.length + 1;
   const count = front.leafCount;
   const canChooseCount = (value: number) => value <= documented;
-  const index = Math.min(pickedIndex, (geometry?.leaves.length ?? 1) - 1);
+  const leafCount = geometry?.n ?? (count === 'auto' ? Math.max(front.leaves.length, 2) : count);
+  const index = Math.min(pickedIndex, leafCount - 1);
   const leaf = geometry?.leaves[index];
   const partKey = leaf?.fillingKey;
   const storedOverride = partKey === undefined ? undefined : unit.overrides?.[partKey];
@@ -62,6 +64,7 @@ export function SlidingDoorsForm({ unit, catalog, dispatch, layout }: SlidingDoo
     ? catalog.data.boards.filter((board) => matchesSlidingFillingBoard(board, system.fillingT))
     : [];
   const isDocumentedCount = geometry === undefined || geometry.n <= documented;
+  const segmented = (system?.maxFillingsPerLeaf ?? 1) > 1;
 
   function chooseBoard(boardId: string) {
     if (partKey === undefined) return;
@@ -134,97 +137,131 @@ export function SlidingDoorsForm({ unit, catalog, dispatch, layout }: SlidingDoo
           type="checkbox"
           className="size-4 accent-primary"
           checked={front.softClose}
+          disabled={segmented && !front.softClose}
           onChange={(event) =>
             dispatch({ type: 'setSlidingFront', frontId: front.id, patch: { softClose: event.currentTarget.checked } })
           }
         />
         {copy.softClose}
       </label>
-      {geometry && system && leaf && (
+      {system && (
         <>
           <fieldset className="m-0 min-w-0 border-t pt-3">
             <legend className="pr-2 font-medium text-sm">Skrzydła</legend>
             <div className="flex flex-wrap gap-1.5">
-              {geometry.leaves.map((candidate, leafIndex) => (
+              {Array.from({ length: leafCount }, (_, i) => i + 1).map((number) => (
                 <Button
-                  key={candidate.fillingKey ?? leafIndex}
+                  key={number}
                   type="button"
                   size="sm"
-                  variant={index === leafIndex ? 'secondary' : 'outline'}
-                  aria-label={`Skrzydło ${leafIndex + 1}`}
-                  aria-pressed={index === leafIndex}
-                  onClick={() => pickLeaf(leafIndex)}
+                  variant={index === number-1 ? 'secondary' : 'outline'}
+                  aria-label={`Skrzydło ${number}`}
+                  aria-pressed={index === number-1}
+                  onClick={() => pickLeaf(number-1)}
                 >
-                  {leafIndex + 1}
+                  {number}
                 </Button>
               ))}
             </div>
           </fieldset>
-          <label className="grid gap-1 font-medium text-sm">
-            Materiał wypełnienia
-            <select
-              className={fieldClass}
-              value={overriddenBoard ?? ''}
-              disabled={partKey === undefined || boards.length === 0}
-              onChange={(event) => chooseBoard(event.currentTarget.value)}
-            >
-              <option value="">Z projektu · {catalog.board(baseBoardId)?.name ?? baseBoardId}</option>
-              {overriddenBoard && !boards.some(({ id }) => id === overriddenBoard) && (
-                <option value={overriddenBoard} disabled>
-                  Płyta niedostępna · {overriddenBoard}
-                </option>
-              )}
-              {boards.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <dl className="grid gap-1.5 text-sm tabular-nums">
-            <div className="flex flex-wrap justify-between gap-x-2">
-              <dt className="text-muted-foreground">Skrzydło, szer. × wys.</dt>
-              <dd>
-                {formatNumber(geometry.leafW)} × {formatMm(geometry.leafH)}
-              </dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-x-2">
-              <dt className="text-muted-foreground">Formatka, dł. × szer.</dt>
-              <dd>
-                {formatNumber(geometry.filling.h)} × {formatMm(geometry.filling.w)}
-              </dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-x-2">
-              <dt className="text-muted-foreground">Masa samej płyty</dt>
-              <dd
-                className={
-                  leaf.fillingMassKg !== undefined && leaf.fillingMassKg > system.maxLeafKg
-                    ? 'font-medium text-destructive'
-                    : undefined
-                }
-              >
-                {leaf.fillingMassKg === undefined ? '—' : `ok. ${formatNumber(leaf.fillingMassKg)} kg`}
-              </dd>
-            </div>
-            <div className="flex flex-wrap justify-between gap-x-2">
-              <dt className="text-muted-foreground">Limit z okuciami</dt>
-              <dd>{formatNumber(system.maxLeafKg)} kg</dd>
-            </div>
-          </dl>
-          <details className="border-y py-2 text-sm">
-            <summary className="cursor-pointer font-medium">Długości torów</summary>
-            <dl className="mt-2 grid gap-2 text-muted-foreground tabular-nums">
-              {geometry.tracks.map((track) => (
-                <div key={track.itemId} className="flex flex-wrap justify-between gap-x-2">
-                  <dt>{track.position === 'top' ? 'Tor górny' : 'Tor dolny'}</dt>
+          {segmented ? (
+            <SlidingFillingsForm
+              front={front}
+              system={system}
+              catalog={catalog}
+              index={index}
+              layout={geometry}
+              unit={unit}
+              dispatch={dispatch}
+            />
+          ) : (
+            <>
+              {(front.leaves[index]?.fillings.length ?? 0) > 1 ||
+              front.leaves[index]?.fillings.some((f) => f.kind !== 'board') ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    dispatch({ type: 'setLeafFillings', frontId: front.id, leafIndex: index, fillings: [] })
+                  }
+                >
+                  Przywróć jedną płytę Gemini
+                </Button>
+              ) : null}
+              <label className="grid gap-1 font-medium text-sm">
+                Materiał wypełnienia
+                <select
+                  className={fieldClass}
+                  value={overriddenBoard ?? ''}
+                  disabled={partKey === undefined || boards.length === 0}
+                  onChange={(event) => chooseBoard(event.currentTarget.value)}
+                >
+                  <option value="">Z projektu · {catalog.board(baseBoardId)?.name ?? baseBoardId}</option>
+                  {overriddenBoard && !boards.some(({ id }) => id === overriddenBoard) && (
+                    <option value={overriddenBoard} disabled>
+                      Płyta niedostępna · {overriddenBoard}
+                    </option>
+                  )}
+                  {boards.map(({ id, name }) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          {geometry && leaf && (
+            <>
+              <dl className="grid gap-1.5 text-sm tabular-nums">
+                <div className="flex flex-wrap justify-between gap-x-2">
+                  <dt className="text-muted-foreground">Skrzydło, szer. × wys.</dt>
                   <dd>
-                    {formatMm(track.length)}{' '}
-                    {track.stockLength === undefined ? '· brak odcinka' : `z ${formatMm(track.stockLength)}`}
+                    {formatNumber(geometry.leafW)} × {formatMm(geometry.leafH)}
                   </dd>
                 </div>
-              ))}
-            </dl>
-          </details>
+                {!segmented && (
+                  <div className="flex flex-wrap justify-between gap-x-2">
+                    <dt className="text-muted-foreground">Formatka, dł. × szer.</dt>
+                    <dd>
+                      {formatNumber(geometry.filling.h)} × {formatMm(geometry.filling.w)}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex flex-wrap justify-between gap-x-2">
+                  <dt className="text-muted-foreground">{segmented ? 'Masa wypełnień' : 'Masa samej płyty'}</dt>
+                  <dd
+                    className={
+                      leaf.fillingMassKg !== undefined && leaf.fillingMassKg > system.maxLeafKg
+                        ? 'font-medium text-destructive'
+                        : undefined
+                    }
+                  >
+                    {leaf.fillingMassKg === undefined ? '—' : `ok. ${formatNumber(leaf.fillingMassKg)} kg`}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-x-2">
+                  <dt className="text-muted-foreground">Limit z okuciami</dt>
+                  <dd>{formatNumber(system.maxLeafKg)} kg</dd>
+                </div>
+              </dl>
+              <details className="border-y py-2 text-sm">
+                <summary className="cursor-pointer font-medium">Długości torów</summary>
+                <dl className="mt-2 grid gap-2 text-muted-foreground tabular-nums">
+                  {geometry.tracks.map((track) => (
+                    <div key={track.itemId} className="flex flex-wrap justify-between gap-x-2">
+                      <dt>{track.position === 'top' ? 'Tor górny' : 'Tor dolny'}</dt>
+                      <dd>
+                        {formatMm(track.length)}{' '}
+                        {track.stockLength === undefined ? '· brak odcinka' : `z ${formatMm(track.stockLength)}`}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            </>
+          )}
           {system.maxFillingsPerLeaf === 1 && (
             <div className="grid justify-items-start gap-1.5">
               <Button type="button" size="sm" variant="outline" aria-describedby={fillingHintId} disabled>

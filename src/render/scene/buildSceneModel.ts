@@ -3,8 +3,9 @@ import type { BuildResult, Panel, PartKey } from '@/core/engine/types';
 import { type Axis6, IDENTITY_AXES } from '@/core/geometry/axis6';
 import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
 import type { Box3, Vec3 } from '@/core/geometry/vec';
+import { frameBox } from './frameBox';
 
-export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal';
+export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal' | 'mirror' | 'mirrorBack' | 'glass';
 
 export interface SceneBox {
   readonly id: string;
@@ -71,15 +72,17 @@ export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>,
   const panelByKey = new Map(result.panels.map((panel) => [panel.key, panel]));
   const leaves: SceneLeaf[] = [];
   const profiles: SceneBox[] = [];
+  const glazing: SceneBox[] = [];
 
   for (const front of result.sliding) {
     front.leaves.forEach((leaf, index) => {
       const id = `${front.frontId}/${index + 1}`;
       const { fillingKey, channel, x0, x1, zCentre } = leaf;
+      const firstPart = leaf.fillings[0]?.key ?? fillingKey;
       leaves.push({
         id,
         frontId: front.frontId,
-        ...(fillingKey === undefined ? {} : { partKey: fillingKey }),
+        ...(firstPart === undefined ? {} : { partKey: firstPart }),
         index,
         channel,
         x0,
@@ -87,6 +90,14 @@ export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>,
         start: front.opening.x0,
         end: front.opening.x1,
       });
+      if (leaf.profiles) {
+        for (const filling of leaf.fillings) {
+          if (filling.kind === 'board') leafByPanel.set(filling.key, id);
+          else glazing.push(frameBox(filling.key, id, filling.bounds, filling.kind));
+        }
+        for (const profile of leaf.profiles) profiles.push(frameBox(profile.key, id, profile.bounds, 'metal'));
+        return;
+      }
       if (fillingKey === undefined) return;
       leafByPanel.set(fillingKey, id);
       const panel = panelByKey.get(fillingKey);
@@ -130,5 +141,5 @@ export function buildSceneModel(result: Pick<BuildResult, 'panels' | 'sliding'>,
       : box;
     return panelBox(panel, catalog, leafByPanel.get(panel.key));
   });
-  return { panels, profiles, leaves, ...(bounds === undefined ? {} : { bounds }) };
+  return { panels: [...panels, ...glazing], profiles, leaves, ...(bounds === undefined ? {} : { bounds }) };
 }

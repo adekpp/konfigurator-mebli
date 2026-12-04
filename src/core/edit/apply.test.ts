@@ -395,6 +395,31 @@ describe('drzwi przesuwne', () => {
     expect(cleared?.kind === 'sliding' && cleared.leaves).toEqual([]);
   });
 
+  it('zachowuje dekor i obróbkę płyty przy podziale i scaleniu oraz pozwala jawnie zmienić dekor', () => {
+    const key = 'n1/n2.n3/sliding:n21/SK1-WP';
+    const decorated = run(r1aLikeProject(), {
+      type: 'setPartOverride',
+      unitId: 'n1',
+      partKey: key,
+      override: { boardId: 'test-dekor', grain: false },
+    });
+    const board = { kind: 'board', height: { flex: 1 } } as const;
+    const split = {
+      type: 'setLeafFillings',
+      frontId: 'n21',
+      leafIndex: 0,
+      fillings: [board, { kind: 'mirror', height: { flex: 1 } }],
+    } as const;
+    const divided = run(decorated, { ...split, fillings: [...split.fillings] });
+    expect(divided.units[0]?.overrides?.[key]).toBeUndefined();
+    expect(divided.units[0]?.overrides?.[`${key}:n22`]).toEqual({ boardId: 'test-dekor', grain: false });
+    const joined = run(divided, { ...split, fillings: [board] });
+    expect(joined.units[0]?.overrides?.[key]).toEqual({ boardId: 'test-dekor', grain: false });
+    expect(run(joined, { ...split, fillings: [board], materialIndex: 0 }).units[0]?.overrides?.[key]).toEqual({
+      grain: false,
+    });
+  });
+
   it('addSlidingFront: jeden komplet na poziom; removeFront', () => {
     const p = r1aLikeProject();
     const add: EditCommand = {

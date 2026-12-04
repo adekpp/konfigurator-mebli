@@ -79,7 +79,9 @@ export function Viewport({
         ))}
       </nav>
       {mode === 'nesting' && <NestingPreview {...nesting} />}
-      {mode === 'front' && <FrontDrawing input={input} highlightedAreas={highlightedAreas} />}
+      {mode === 'front' && (
+        <FrontDrawing input={input} highlightedAreas={highlightedAreas} selectedKey={selectedKey} onPick={onPick} />
+      )}
       {mode === 'interior' && (
         <InteriorEditor
           design={design}

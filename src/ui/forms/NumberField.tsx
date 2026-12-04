@@ -11,11 +11,21 @@ interface NumberFieldProps {
   min: number;
   max: number;
   step?: 1 | 'any';
+  unit?: string;
   onCommit: (value: number) => void;
   onClear?: () => void;
 }
 
-export function NumberField({ label, value, min, max, step = 1, onCommit, onClear }: NumberFieldProps) {
+export function NumberField({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  unit = pl.configuration.mm,
+  onCommit,
+  onClear,
+}: NumberFieldProps) {
   const id = useId();
   const [edit, setEdit] = useState<{ base: number | null; text: string; invalid: boolean } | null>(null);
   const draft = edit?.base === value ? edit : null;
@@ -64,7 +74,7 @@ export function NumberField({ label, value, min, max, step = 1, onCommit, onClea
             if (event.key === 'Escape') setEdit(null);
           }}
         />
-        <span className="shrink-0 text-muted-foreground text-xs">{pl.configuration.mm}</span>
+        {unit && <span className="shrink-0 text-muted-foreground text-xs">{unit}</span>}
       </div>
       {draft?.invalid && (
         <p id={`${id}-error`} className="text-destructive text-xs" role="alert">

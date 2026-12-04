@@ -45,7 +45,10 @@ function matchesRole(board: Board, role: MaterialRole, unit: FurnitureUnit, cata
     unit.fronts.every((front) => {
       if (front.kind !== 'sliding') return true;
       const system = catalog.slidingSystem(front.systemId);
-      return system === undefined || matchesSlidingFillingBoard(board, system.fillingT);
+      return (
+        system === undefined ||
+        (system.boardThicknesses ?? [system.fillingT]).some((t) => matchesSlidingFillingBoard(board, t))
+      );
     })
   );
 }

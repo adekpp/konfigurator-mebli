@@ -11,6 +11,8 @@ interface Surface {
   axis: Axis;
   fill: string;
   stroke: string;
+  glazing: boolean;
+  transparent: boolean;
 }
 
 export interface Frame {
@@ -128,6 +130,7 @@ export async function drawAssemblyView(
       const axis: Axis = Math.abs(normal.x) > 0.5 ? 'x' : Math.abs(normal.y) > 0.5 ? 'y' : 'z';
       const index = side.materialIndex ?? 0;
       const band = box.surfaces[index] === 'band';
+      const glazing = index >= 4 && (box.surfaces[index] === 'glass' || box.surfaces[index] === 'mirror');
       const active = marked.has(box.partKey);
       const color = cover
         ? (mesh.material[index]?.color.getHex() ?? 0xdcdad4)
@@ -145,6 +148,8 @@ export async function drawAssemblyView(
         original: points,
         fill: tint(color, illumination),
         stroke: active ? '#234f47' : cover ? '#525c57' : '#808d86',
+        glazing,
+        transparent: glazing && box.surfaces[index] === 'glass',
       });
       for (const p of points) {
         const view = p.clone().applyMatrix4(camera.matrixWorldInverse);
@@ -191,9 +196,29 @@ export async function drawAssemblyView(
       }
       path(ctx, surface.original, project);
       ctx.fillStyle = surface.fill;
+      if (surface.transparent) ctx.globalAlpha = 0.56;
       ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = surface.stroke;
       ctx.stroke();
+      if (surface.glazing) {
+        const [a, b, , d] = surface.original;
+        if (a && b && d) {
+          const point = (u: number, v: number) => project(a.clone().lerp(b, u).addScaledVector(d.clone().sub(a), v));
+          ctx.beginPath();
+          for (const [u, v, length] of [
+            [0.38, 0.42, 0.12],
+            [0.44, 0.42, 0.2],
+          ] as const) {
+            const start = point(u, v),
+              end = point(u + length, v + length);
+            ctx.moveTo(start.x, start.y);
+            ctx.lineTo(end.x, end.y);
+          }
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+        }
+      }
       if (clipped) ctx.restore();
     },
     yieldToUI,

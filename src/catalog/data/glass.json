@@ -1,0 +1,41 @@
+[
+  {
+    "id": "lustro-srebrne-4",
+    "name": "Lustro srebrne AGC Mirox MNGE SAFE+ 4 mm",
+    "maker": "AGC",
+    "verified": true,
+    "kind": "mirror",
+    "t": 4,
+    "kgM2": 10,
+    "edgeFinish": "Krawędzie stępione, bez fazy ozdobnej (wybór projektu).",
+    "safety": "Tylna folia przeciwodpryskowa SAFE+, zachować ciągłość folii.",
+    "sources": [
+      {
+        "url": "https://www.agc-yourglass.com/sites/default/files/2023-05/IG_Mirox_V04_EN.pdf#page=9",
+        "note": "Mirox, karta montażu: 4 mm, 10 kg/m²; dostępny wariant SAFE+."
+      },
+      {
+        "url": "https://www.agc-yourglass.com/sites/default/files/2024-04/IG_FIX-IN_V15_EN.pdf#page=16",
+        "note": "Mirox w ramowych drzwiach przesuwnych; opcjonalna folia SAFE+ wybrana dla tej pozycji."
+      }
+    ]
+  },
+  {
+    "id": "szklo-bezbarwne-4",
+    "name": "Szkło bezbarwne hartowane 4 mm",
+    "maker": "Specyfikacja dla szklarza",
+    "verified": false,
+    "kind": "glass",
+    "t": 4,
+    "kgM2": 10,
+    "edgeFinish": "Krawędzie szlifowane przed hartowaniem, bez fazy ozdobnej.",
+    "safety": "Hartowanie ESG po cięciu i obróbce. Potwierdzić gatunek i parametry zamówienia u szklarza.",
+    "remarks": "Specyfikacja projektu dla wykonawcy. Potwierdź wymiary gotowej tafli, masę i dostępny proces hartowania.",
+    "sources": [
+      {
+        "url": "https://instrukcje.laguna.pl/wp-content/uploads/rama_gama.pdf#page=2",
+        "note": "RAMA, s. 1–2: szkło 4 mm w ramie z klinem. Typ ESG i wykończenie wskazał projekt."
+      }
+    ]
+  }
+]

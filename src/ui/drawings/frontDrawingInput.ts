@@ -11,7 +11,20 @@ export function frontDrawingInput(design: BuildResult, unitId?: string): FrontDr
     nodes: interiors.flatMap(({ nodes }) => nodes),
     rails: interiors.flatMap(({ rails }) => rails),
     doors: sliding.flatMap(({ leaves, leafY0, leafY1 }) =>
-      leaves.map(({ x0, x1, channel }) => ({ x0, x1, y0: leafY0, y1: leafY1, channel })),
+      leaves.map(({ x0, x1, channel, fillings, profiles }, leaf) => ({
+        x0,
+        x1,
+        y0: leafY0,
+        y1: leafY1,
+        channel,
+        ...(profiles && {
+          profiles,
+          fillings: fillings.map((f, i) => ({
+            ...f,
+            label: `${f.kind === 'board' ? 'Płyta' : f.kind === 'mirror' ? 'Lustro' : 'Szkło'} · skrzydło ${leaf + 1}, wypełnienie ${i + 1}`,
+          })),
+        }),
+      })),
     ),
   };
 }

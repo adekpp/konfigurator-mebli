@@ -1,4 +1,5 @@
 ﻿import type { LinearPart, Panel, PartKey } from '@/core/engine/types';
+import type { SlidingFrontLayout } from '@/core/engine/types';
 import type { LayoutNode, Project } from '@/core/model/schema';
 
 type PanelRole = Panel['role'];
@@ -100,6 +101,7 @@ export function identifyParts(
   project: Project,
   panels: readonly Panel[],
   linear: readonly LinearPart[],
+  sliding: readonly SlidingFrontLayout[] = [],
 ): ReadonlyMap<PartKey, PartIdentity> {
   const tiers = indexTiers(project);
   const items = new Map<PartKey, PartIdentity>();
@@ -115,5 +117,15 @@ export function identifyParts(
   }
   for (const panel of panels) assign(panel.key, panel);
   for (const part of linear) assign(part.key);
+  for (const layout of sliding) {
+    const tier = tiers.get(layout.partPrefix.slice(0,layout.partPrefix.lastIndexOf('/')));
+    if (!tier) continue;
+    for (const [i, leaf] of layout.leaves.entries()) {
+      for (const [j, part] of leaf.fillings.entries()) {
+        const code = leaf.fillings.length === 1 ? 'WP' : `WP${j+1}`;
+        items.set(part.key,{unit:tier.unit,label:`${tier.prefix}-SK${i+1}-${code}`});
+      }
+    }
+  }
   return items;
 }

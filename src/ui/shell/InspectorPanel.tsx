@@ -10,6 +10,7 @@ import { type PresetKey, presets } from '@/state/presets';
 import { Button } from '@/ui/components/ui/button';
 import { DiagnosticsPanel } from '@/ui/diagnostics/DiagnosticsPanel';
 import { SelectedElement } from '@/ui/diagnostics/SelectedElement';
+import { SelectedGlazing } from '@/ui/diagnostics/SelectedGlazing';
 import { diagnosticTargets } from '@/ui/diagnosticTargets';
 import { CutListExport } from '@/ui/exports/CutListExport';
 import { DrillingExport } from '@/ui/exports/DrillingExport';
@@ -62,6 +63,12 @@ export function InspectorPanel({
 }: InspectorPanelProps) {
   const [unit] = project.units;
   const panelUnit = panel && project.units.find(({ id }) => panel.key.startsWith(`${id}/`));
+  const glass =
+    selection?.kind === 'part' && !panel
+      ? design.sliding
+          .flatMap((f) => f.leaves.flatMap((l) => l.fillings))
+          .find((f) => f.key === selection.key && f.kind !== 'board')
+      : undefined;
   const materialUnit = panelUnit ?? unit;
   const preset = (Object.keys(presets) as PresetKey[]).find((key) => presets[key].id === project.id) ?? '';
   return (
@@ -189,6 +196,7 @@ export function InspectorPanel({
           <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>
         ))}
       {panel && <SelectedElement panel={panel} design={design} catalog={catalog} />}
+      {glass && <SelectedGlazing part={glass} catalog={catalog} />}
       {panel &&
         panelUnit &&
         (step === 'materials' ? (

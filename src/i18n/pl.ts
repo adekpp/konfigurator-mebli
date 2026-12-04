@@ -209,6 +209,12 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Brakuje odcinka handlowego profilu uchwytu „${text('id')}” na cięcie o długości ${mm('length')}. Zmniejsz wysokość skrzydła.`;
     case 'sliding.railStock':
       return `Brakuje odcinka handlowego kątownika „${text('id')}” na cięcie o długości ${mm('length')}.`;
+    case 'sliding.frameHeights':
+      return `Wypełnienia skrzydła ${params.leaf} muszą wypełnić ramę razem z łącznikami. Zmień wysokości lub ustaw przynajmniej jeden podział proporcjonalny.`;
+    case 'sliding.frameMaterial':
+      return `Sprawdź materiał wypełnienia ${params.section} w skrzydle ${params.leaf}. RAMA przyjmuje płytę 16 lub 18 mm oraz szkło lub lustro 4 mm ze zgodnym klinem.`;
+    case 'sliding.frameSoftClose':
+      return 'Instrukcja RAMA na torze GAMA opisuje wariant bez domykacza. Wyłącz domykacz dla tego systemu.';
     case 'sliding.trackScrews':
       return `Tor „${text('id')}” o długości ${mm('length')} jest za krótki na wymagany rozstaw wkrętów.`;
     case 'sliding.leafSize':

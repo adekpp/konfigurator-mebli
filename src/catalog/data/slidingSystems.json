@@ -66,5 +66,48 @@
         "note": "Kallisto, s. 11: wkręty 3,5×16, odległość od końców 50 mm, odstęp najwyżej 200 mm (góra) / 400 mm (dół). Założenie przeniesione na Gemini."
       }
     ]
+  },
+  {
+    "id": "laguna-rama-gama",
+    "name": "Laguna RAMA na torze GAMA",
+    "maker": "Laguna",
+    "verified": false,
+    "remarks": "RAMA jest serią archiwalną. Potwierdź dostępność oryginalnych profili, klinów i okuć, sposób zamocowania torów oraz masę całego skrzydła. Instrukcja L1 podaje 50 kg wraz z ramą i okuciami. Rezerwa 15 mm za torami pochodzi z projektu.",
+    "fillingT": 18,
+    "boardThicknesses": [
+      16,
+      18
+    ],
+    "glassT": 4,
+    "maxLeafKg": 50,
+    "maxDocumentedLeaves": 8,
+    "maxFillingsPerLeaf": 10,
+    "fillingEdges": "none",
+    "trackZone": 77.2,
+    "aboveCarcass": 0,
+    "kitItemId": "laguna-rama-okucia",
+    "topTrackItemId": "laguna-rama-tor-gorny",
+    "bottomTrackItemId": "laguna-rama-tor-dolny",
+    "handleItemId": "laguna-rama-uchwyt",
+    "frame": {
+      "horizontalItemId": "laguna-rama-ramiak",
+      "dividerItemId": "laguna-rama-lacznik",
+      "boardWedgeItemId": "laguna-rama-kliny-16",
+      "glassWedgeItemId": "laguna-rama-kliny-szklo"
+    },
+    "sources": [
+      {
+        "url": "https://instrukcje.laguna.pl/wp-content/uploads/rama_gama.pdf",
+        "note": "S. 1: oryginalne rączki RAMA, tabela 2–8, poziome profile, tory, 50 kg. S. 2–3: kliny i prowadniki."
+      },
+      {
+        "url": "https://www.laguna.pl/produkty/rama-r-4-16-18/",
+        "note": "Status archiwalny, numery komponentów i kombinacje materiałów."
+      },
+      {
+        "url": "https://instrukcje.laguna.pl/wp-content/uploads/Instrukcja_Laguna_Uniwersalna_Na_Ramiaku_raczki_symetryczne_2022_09_30.pdf#page=3",
+        "note": "S. 2–3, identyczny ramiak 88830000 i łącznik 88870000, przekroje w pionie."
+      }
+    ]
   }
 ]
