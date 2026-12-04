@@ -10,25 +10,11 @@ import { Viewport3D } from '@/ui/viewport3d/Viewport3D';
 
 const MODES: readonly ViewModeKey[] = ['view3d', 'front', 'interior', 'doors', 'panel'];
 
-const panelNames: Readonly<Record<string, string>> = {
-  sideLeft: 'Bok lewy',
-  sideRight: 'Bok prawy',
-  top: 'Wieniec górny',
-  bottom: 'Wieniec dolny',
-  plinthFront: 'Cokół przedni',
-  plinthRear: 'Listwa tylna',
-  back: 'Plecy',
-  partition: 'Przegroda',
-  fixedShelf: 'Półka stała',
-  adjShelf: 'Półka ruchoma',
-};
-
 interface ViewportProps {
   readonly mode: ViewModeKey;
   readonly onModeChange: (mode: ViewModeKey) => void;
   readonly design: BuildResult;
   readonly catalog: Catalog;
-  readonly partLabels?: Readonly<Record<PartKey, string>>;
 }
 
 function drawingInput(design: BuildResult): FrontDrawingInput {
@@ -42,24 +28,12 @@ function drawingInput(design: BuildResult): FrontDrawingInput {
   };
 }
 
-export function Viewport({ mode, onModeChange, design, catalog, partLabels }: ViewportProps) {
+export function Viewport({ mode, onModeChange, design, catalog }: ViewportProps) {
   const [picked, setPicked] = useState<PartKey | null>(null);
   const selected = design.panels.some(({ key }) => key === picked) ? picked : null;
   const input = useMemo(() => drawingInput(design), [design]);
-  const generatedLabels = useMemo(() => {
-    const names = new Map(
-      design.panels.map((panel, index) => [panel.key, panelNames[panel.role] ?? `Formatka ${index + 1}`]),
-    );
-    for (const { leaves } of design.sliding) {
-      leaves.forEach(({ fillingKey }, index) => {
-        if (fillingKey !== undefined) names.set(fillingKey, `Skrzydło ${index + 1}`);
-      });
-    }
-    return names;
-  }, [design]);
-
   function partLabel(key: PartKey) {
-    return partLabels?.[key] ?? generatedLabels.get(key) ?? 'Formatka';
+    return design.partLabels[key] ?? 'Formatka';
   }
 
   return (
