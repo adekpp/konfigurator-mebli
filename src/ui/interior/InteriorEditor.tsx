@@ -8,6 +8,7 @@ import {
   moveDivider,
   snapDivider,
 } from '@/core/edit/dividerMove';
+import { accessoryFrontRect, accessoryShape } from '@/core/engine/layout/accessoryShape';
 import type { InteriorDivider } from '@/core/engine/layout/solve';
 import type { BuildResult, InteriorLayout, PartKey } from '@/core/engine/types';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
@@ -292,6 +293,23 @@ function InteriorCanvas({
                 data-highlighted={highlightedParts?.has(panel.key)}
               />
             ))}
+          {(layout.accessories ?? []).map((a) => (
+            <g key={a.key} aria-label={catalog.item(a.itemId)?.name} pointerEvents="none">
+              {accessoryShape(a).map((shape) => {
+                const { min, max } = accessoryFrontRect(shape);
+                return (
+                  <rect
+                    key={`${shape.centre.x}/${shape.centre.y}/${shape.centre.z}`}
+                    x={min.x}
+                    y={-max.y}
+                    width={max.x - min.x}
+                    height={max.y - min.y}
+                    className="interior-rail"
+                  />
+                );
+              })}
+            </g>
+          ))}
           {layout.rails.map(({ key, from, to, height }) => (
             <rect
               key={key}

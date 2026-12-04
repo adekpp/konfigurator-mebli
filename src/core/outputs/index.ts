@@ -1,5 +1,5 @@
 ﻿import type { Catalog } from '@/core/catalog/types';
-import type { HardwarePlacement, LinearPart, Panel } from '@/core/engine/types';
+import type { HardwarePlacement, InteriorLayout, LinearPart, Panel } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { buildBom } from './bom';
 import { buildCutList } from './cutList';
@@ -10,6 +10,7 @@ export { cutDimensions } from './cutList';
 export type { BillOfMaterials, BuildOutputs, CutListRow, PanelMachining } from './types';
 
 interface OutputParts {
+  readonly interiors?: readonly InteriorLayout[];
   readonly panels: readonly Panel[];
   readonly hardware: ReadonlyArray<Pick<HardwarePlacement, 'itemId'>>;
   readonly linear: readonly LinearPart[];
@@ -18,7 +19,12 @@ interface OutputParts {
 /** Etykiety i zestawienia mają jedno źródło: formatki, okucia i obróbki rozmieszczone przez silnik. */
 export function buildOutputs(project: Project, catalog: Catalog, parts: OutputParts): BuildOutputs {
   const { panels, linear } = parts;
-  const identities = identifyParts(project, panels, linear);
+  const identities = identifyParts(
+    project,
+    panels,
+    linear,
+    parts.interiors?.flatMap((i) => i.accessories?.map((a) => a.key) ?? []),
+  );
   const partLabels = Object.fromEntries([...identities].map(([key, { label }]) => [key, label]));
   return {
     partLabels,

@@ -129,6 +129,38 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ ...itemShape, kind: z.literal('railSupport'), position: z.enum(['end', 'centre']) }),
   z.strictObject({ ...itemShape, kind: z.literal('slidingKit') }),
+  z.strictObject({
+    ...itemShape,
+    kind: z.literal('accessoryKit'),
+    unit: z.literal('kpl'),
+    manufacturerCode: z.string().min(1),
+    minWidth: mm,
+    maxWidth: mm,
+    spec: z.discriminatedUnion('type', [
+      z.strictObject({
+        type: z.literal('lift'),
+        headroom: mm,
+        housingWidth: mm,
+        housingDepth: mm,
+        housingHeight: mm,
+        raisedHeight: mm,
+        loweredHeight: mm,
+        handleLength: mm,
+        reachFromHousing: mm,
+        loadKg: mm,
+      }),
+      z.strictObject({
+        type: z.enum(['shoeRack', 'trouserRack']),
+        depth: mm,
+        height: mm,
+        minDepth: mm,
+        extension: mm,
+        firstFixing: mm,
+        fixingPitch: mm,
+        rodCount: z.int().positive().max(40).exactOptional(),
+      }),
+    ]),
+  }),
   z.strictObject({ ...itemShape, kind: z.literal('drawerMountingFixings'), unit: z.literal('kpl') }),
   z.strictObject({
     ...itemShape,
@@ -152,6 +184,7 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
 ]);
 export type HardwareItem = z.infer<typeof HardwareItemSchema>;
 export type HardwareKind = HardwareItem['kind'];
+export type AccessoryKit = Extract<HardwareItem, { kind: 'accessoryKit' }>;
 
 /** Złącze doczołowe korpusu. M0: konfirmat; Minifix z kołkami dochodzi w M5. */
 export const ConnectorSystemSchema = z.strictObject({

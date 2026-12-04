@@ -49,11 +49,15 @@ function labelLayout(root: LayoutNode): ReadonlyMap<string, string> {
   let partition = 0;
   let rail = 0;
   let drawer = 0;
+  let accessory = 0;
   const shelves = new Map<string, number>();
 
   function visit(node: LayoutNode, columns: readonly number[]) {
     if (node.kind === 'cell') {
       if (node.insert?.kind === 'rail') labels.set(`rail:${node.insert.id}`, `DR${++rail}`);
+      if (node.insert && node.insert.kind !== 'rail' && node.insert.kind !== 'drawers') {
+        labels.set(`accessory:${node.insert.id}`, `WYP${++accessory}`);
+      }
       if (node.insert?.kind === 'drawers') {
         for (const item of node.insert.items) {
           const code = `SF${++drawer}`;
@@ -119,6 +123,7 @@ export function identifyParts(
   project: Project,
   panels: readonly Panel[],
   linear: readonly LinearPart[],
+  accessoryKeys: readonly string[] = [],
 ): ReadonlyMap<PartKey, PartIdentity> {
   const tiers = indexTiers(project);
   const items = new Map<PartKey, PartIdentity>();
@@ -137,5 +142,6 @@ export function identifyParts(
   }
   for (const panel of panels) assign(panel.key, panel);
   for (const part of linear) assign(part.key);
+  for (const key of accessoryKeys) assign(key);
   return items;
 }

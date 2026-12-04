@@ -263,6 +263,26 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Pod drążkiem jest ${mm('height')} wolnej wysokości. Na krótkie ubrania potrzeba co najmniej ${mm('minimum')}.`;
     case 'drawer.unknownSystem':
       return 'Wybierz szufladę wewnętrzną na obsługiwanej parze prowadnic.';
+    case 'accessory.sku':
+      return `Nie znaleziono pasującego wariantu wyposażenia (${params.id}). Wybierz pozycję z listy.`;
+    case 'accessory.width':
+      return `Wyposażenie wymaga światła ${params.min}–${params.max} mm. Ta komora ma ${params.width} mm.`;
+    case 'accessory.depth':
+      return `Brakuje głębokości do montażu wyposażenia. Strefa użytkowa ma ${params.depth} mm. Sprawdź głębokość i położenie mocowań (wymagane ${params.required} mm).`;
+    case 'accessory.height':
+      return 'Wyposażenie nie mieści się na wybranej wysokości. Zmień jego położenie lub wysokość komory.';
+    case 'accessory.params':
+      return `Wyposażenie ma parametry spoza wybranego modelu: ${params.names}. Sprawdź zapis i ustawienia zestawu.`;
+    case 'accessory.load':
+      return `Planowane obciążenie windy musi mieścić się w zakresie 0–${params.max} kg.`;
+    case 'accessory.headroom':
+      return 'Zostaw co najmniej 30 mm nad podniesionym pantografem.';
+    case 'accessory.sweep':
+      return 'Opuszczany pochwyt windy koliduje z dolną granicą komory lub podłogą. Podnieś mechanizm albo zwiększ wysokość komory.';
+    case 'accessory.passage':
+      return 'Wyposażenie wymaga wolnego przejścia przez front na całą szerokość komory. Zmień układ drzwi lub komory.';
+    case 'accessory.support':
+      return 'Oba mocowania potrzebują fizycznych boków lub przegród na całej wysokości i głębokości mocowania. Zmień podział komory.';
     case 'drawer.unsupportedFront':
       return 'Nie można sprawdzić przejścia przez drzwi tej komory. Wybierz obsługiwany front przesuwny w korpusie.';
     case 'drawer.weight':

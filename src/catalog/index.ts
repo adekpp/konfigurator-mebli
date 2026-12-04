@@ -5,6 +5,7 @@
 import { createCatalog, parseCatalogData } from '@/core/catalog/catalog';
 import type { Catalog, SlidingDoorSystem } from '@/core/catalog/types';
 import { formatIssues } from '@/core/model/validate';
+import accessories from './data/accessories.json';
 import boards from './data/boards.json';
 import connectors from './data/connectors.json';
 import cuttingServices from './data/cuttingServices.json';
@@ -19,7 +20,7 @@ import { deriveGtvH45Prestige } from './drawers/gtvH45';
 import { deriveSevrollGemini18 } from './sliding/sevrollGemini18';
 
 /** Wersja katalogu; zmiana wartości lub pozycji podnosi wersję (projekt zapisuje ją jako `catalogVersion`). */
-export const CATALOG_VERSION = '2026.12.8';
+export const CATALOG_VERSION = '2026.12.12';
 
 /** Preset profilu hurtowni dla nowych projektów. */
 export const DEFAULT_CUTTING_SERVICE_ID = 'hurtownia-ogolna';
@@ -34,7 +35,7 @@ export const CATALOG_DATA: unknown = {
   version: CATALOG_VERSION,
   boards,
   edgeBands,
-  hardware,
+  hardware: [...hardware, ...accessories],
   connectors,
   shelfPins,
   rails,

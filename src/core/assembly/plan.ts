@@ -3,6 +3,7 @@ import type { BuildGeometry, Diagnostic } from '@/core/engine/types';
 import type { FurnitureUnit, Project } from '@/core/model/schema';
 import { iterateUnitNodes } from '@/core/model/traverse';
 import { moduleCode } from '@/core/outputs/labels';
+import { installAccessories } from './accessories';
 import { planCarcass, planInterior } from './carcass';
 import { assembleDrawers, installDrawers } from './drawers';
 import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
@@ -75,12 +76,7 @@ function planUnit(
     );
   }
   const unsupported = (message: string) => blocker(unit, 'unsupported', [], message);
-  if (
-    unit.fronts.some((front) => front.kind !== 'sliding' || front.mount !== 'inCarcass') ||
-    [...iterateUnitNodes(unit)].some(
-      (node) => node.kind === 'cell' && node.insert && node.insert.kind !== 'rail' && node.insert.kind !== 'drawers',
-    )
-  ) {
+  if (unit.fronts.some((front) => front.kind !== 'sliding' || front.mount !== 'inCarcass')) {
     return unsupported(
       'Instrukcja obejmuje korpus szafy, półki, drążki, szuflady i drzwi przesuwne w korpusie. Wybrane wyposażenie wymaga odrębnego planu.',
     );
@@ -146,6 +142,10 @@ function planUnit(
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
   installDrawers(plan, drawers);
+  const accessories = result.interiors
+    .filter((layout) => layout.unitId === unit.id)
+    .flatMap((layout) => layout.accessories ?? []);
+  installAccessories(plan, accessories);
   planFrontInstallation(plan, fronts);
   const caps = plan.facts('finish');
   if (caps.length) {
@@ -159,7 +159,7 @@ function planUnit(
       view: 'detail',
     });
   }
-  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length) {
+  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length + accessories.length) {
     return unsupported('Nie wszystkie fizyczne elementy mają przypisaną obsługiwaną czynność montażową.');
   }
   return plan.steps;

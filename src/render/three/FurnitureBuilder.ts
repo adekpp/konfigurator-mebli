@@ -135,7 +135,8 @@ export class FurnitureBuilder {
       !sameVector(old.size, box.size) ||
       old.axes.u !== box.axes.u ||
       old.axes.v !== box.axes.v ||
-      old.axes.n !== box.axes.n
+      old.axes.n !== box.axes.n ||
+      old.tiltX !== box.tiltX
     ) {
       this.place(entry.mesh, box);
     }
@@ -166,6 +167,7 @@ export class FurnitureBuilder {
       new Vector3(basis[2].x, basis[2].y, basis[2].z),
     );
     mesh.quaternion.setFromRotationMatrix(this.matrix);
+    if (box.tiltX) mesh.rotateX(box.tiltX);
     mesh.position.set(centre.x * MM_TO_METRES, centre.y * MM_TO_METRES, centre.z * MM_TO_METRES);
     mesh.scale.set(size.x * MM_TO_METRES, size.y * MM_TO_METRES, size.z * MM_TO_METRES);
   }

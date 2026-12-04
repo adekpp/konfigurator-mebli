@@ -73,6 +73,19 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
         length: p.l,
         width: p.w,
       })),
+      ...design.interiors.flatMap((layout) =>
+        (layout.accessories ?? []).map((a) => ({
+          key: a.key,
+          label: design.partLabels[a.key] ?? a.key,
+          name: catalog.item(a.itemId)?.name ?? a.itemId,
+          dimensions: dimension(
+            a.bounds.max.x - a.bounds.min.x,
+            a.bounds.max.y - a.bounds.min.y,
+            a.bounds.max.z - a.bounds.min.z,
+          ),
+          length: a.bounds.max.x - a.bounds.min.x,
+        })),
+      ),
       ...design.linear.map((p) => ({
         key: p.key,
         label: design.partLabels[p.key] ?? p.key,
