@@ -1,4 +1,5 @@
-import { Check, Clock3, CloudOff, Download, Redo2, Save, Share2, Undo2 } from 'lucide-react';
+import { Check, Clock3, CloudOff, Download, Redo2, Save, Undo2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { pl } from '@/i18n/pl';
 import type { SaveStatus } from '@/state/store';
 import { Button } from '@/ui/components/ui/button';
@@ -18,10 +19,20 @@ interface TopBarProps {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
+  projectActions: ReactNode;
   onExport: () => void;
 }
 
-export function TopBar({ projectName, saveStatus, canUndo, canRedo, onUndo, onRedo, onExport }: TopBarProps) {
+export function TopBar({
+  projectName,
+  saveStatus,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  projectActions,
+  onExport,
+}: TopBarProps) {
   const SaveIcon = SAVE_ICONS[saveStatus];
   return (
     <header className="flex min-h-12 items-center gap-2 border-b bg-card px-3 py-1 sm:gap-3 sm:px-4">
@@ -67,17 +78,7 @@ export function TopBar({ projectName, saveStatus, canUndo, canRedo, onUndo, onRe
         >
           <Redo2 />
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled
-          aria-label={pl.actions.share}
-          title={pl.configuration.stepUnavailable}
-        >
-          <Share2 />
-          <span className="hidden md:inline">{pl.actions.share}</span>
-        </Button>
+        {projectActions}
         <Button
           type="button"
           size="sm"

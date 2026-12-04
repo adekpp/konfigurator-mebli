@@ -6,6 +6,7 @@ import { startAutosave } from '@/state/autosave';
 import { presets } from '@/state/presets';
 import { restoreSession } from '@/state/session';
 import { type AppStore, createDesignSelector } from '@/state/store';
+import { ProjectTransfer } from '@/ui/projects/ProjectTransfer';
 import { type EditorSelection, selectedPart, selectPart } from '@/ui/selection';
 import { InspectorPanel } from '@/ui/shell/InspectorPanel';
 import { StatusBar } from '@/ui/shell/StatusBar';
@@ -50,6 +51,7 @@ function Editor({ store }: { store: AppStore }) {
         canRedo={canRedo}
         onUndo={() => undo()}
         onRedo={() => redo()}
+        projectActions={<ProjectTransfer project={project} onOpenCopy={replaceProject} />}
         onExport={() => {
           setStep('export');
           document.getElementById('project-inspector')?.scrollIntoView({ block: 'nearest' });
