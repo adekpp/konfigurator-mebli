@@ -1,0 +1,371 @@
+/**
+ * Reduktory komend edycji: `applyCommand(project, command)` zwraca nowy projekt (wejście nie jest modyfikowane)
+ * albo odmowę z powodem. Nowe identyfikatory pochodzą z `project.nextId`, więc ta sama sekwencja komend daje
+ * zawsze ten sam projekt.
+ */
+
+import { nextUnitCode } from '@/core/model/factory';
+import { createIdAllocator, type IdAllocator } from '@/core/model/ids';
+import {
+  type CellNode,
+  type Divider,
+  dividerKindAllowed,
+  type FurnitureUnit,
+  type Insert,
+  type LayoutNode,
+  MAX_FLEX,
+  MAX_FRONTS,
+  MAX_LAYOUT_DEPTH,
+  MAX_MM,
+  MAX_UNITS,
+  type Project,
+  type Size,
+  type SlidingFront,
+  type SplitNode,
+} from '@/core/model/schema';
+import { findFront, findNode, findUnitIndex, replaceAt, updateNode, updateUnit } from '@/core/model/traverse';
+import { formatIssues, parseWith } from '@/core/model/validate';
+import {
+  type ApplyResult,
+  type EditCommand,
+  EditCommandSchema,
+  type EditRefusalCode,
+  type InsertInput,
+} from './commands';
+import { omit, setOrClear } from './internal';
+
+function ok(project: Project): ApplyResult {
+  return { ok: true, project };
+}
+
+function refuse(code: EditRefusalCode, params: Record<string, string | number> = {}): ApplyResult {
+  return { ok: false, refusal: { code, params } };
+}
+
+/** Stosuje komendę do projektu. Projekt wejściowy pozostaje niezmieniony. */
+export function applyCommand(project: Project, command: EditCommand): ApplyResult {
+  const parsed = parseWith(EditCommandSchema, command);
+  if (!parsed.ok) return refuse('invalidCommand', { details: formatIssues(parsed.issues).join('; ') });
+  const cmd = parsed.value;
+
+  switch (cmd.type) {
+    case 'renameProject':
+      return ok({ ...project, name: cmd.name });
+
+    case 'setRoom': {
+      const room = setOrClear(project.room ?? {}, 'ceilingH', cmd.ceilingH);
+      const base = omit(project, 'room');
+      return ok(Object.keys(room).length > 0 ? { ...base, room } : base);
+    }
+
+    case 'setCuttingService':
+      return ok({ ...project, cuttingService: cmd.profile });
+
+    case 'addUnit': {
+      if (project.units.length >= MAX_UNITS) return refuse('limitReached', { limit: MAX_UNITS });
+      const ids = createIdAllocator(project.nextId);
+      const unitId = ids.next();
+      const bodyId = ids.next();
+      const tierId = ids.next();
+      const cell: CellNode = { kind: 'cell', id: ids.next() };
+      const fronts: SlidingFront[] = cmd.slidingFront
+        ? [
+            newSlidingFront(
+              ids,
+              tierId,
+              cmd.slidingFront.systemId,
+              cmd.slidingFront.leafCount,
+              cmd.slidingFront.softClose,
+            ),
+          ]
+        : [];
+      const unit: FurnitureUnit = {
+        id: unitId,
+        code: nextUnitCode(project, cmd.unitType),
+        type: cmd.unitType,
+        dims: cmd.dims,
+        construction: cmd.construction ?? {},
+        materials: cmd.materials,
+        bodies: [{ id: bodyId, width: { flex: 1 }, tiers: [{ id: tierId, height: { flex: 1 }, interior: cell }] }],
+        fronts,
+      };
+      return ok({ ...project, units: [...project.units, unit], nextId: ids.nextId });
+    }
+
+    case 'removeUnit': {
+      if (findUnitIndex(project, cmd.unitId) < 0) return refuse('unitNotFound', { unitId: cmd.unitId });
+      return ok({ ...project, units: project.units.filter((u) => u.id !== cmd.unitId) });
+    }
+
+    case 'setUnitDims':
+      return withUnit(project, cmd.unitId, (unit) => ({
+        ...unit,
+        dims: { w: cmd.dims.w ?? unit.dims.w, h: cmd.dims.h ?? unit.dims.h, d: cmd.dims.d ?? unit.dims.d },
+      }));
+
+    case 'setConstruction':
+      return withUnit(project, cmd.unitId, (unit) => ({ ...unit, construction: cmd.construction }));
+
+    case 'setMaterials':
+      return withUnit(project, cmd.unitId, (unit) => ({ ...unit, materials: cmd.materials }));
+
+    case 'setPartOverride':
+      return withUnit(project, cmd.unitId, (unit) => {
+        const rest = Object.fromEntries(Object.entries(unit.overrides ?? {}).filter(([key]) => key !== cmd.partKey));
+        const overrides = cmd.override === null ? rest : { ...rest, [cmd.partKey]: cmd.override };
+        return Object.keys(overrides).length > 0 ? { ...unit, overrides } : omit(unit, 'overrides');
+      });
+
+    case 'splitCell':
+      return splitCell(project, cmd);
+
+    case 'removeDivider':
+      return removeDivider(project, cmd.nodeId, cmd.index);
+
+    case 'setSplitSizes': {
+      const loc = findNode(project, cmd.nodeId);
+      if (!loc) return refuse('nodeNotFound', { nodeId: cmd.nodeId });
+      const split = loc.node;
+      if (split.kind !== 'split') return refuse('notSplit', { nodeId: cmd.nodeId });
+      if (cmd.sizes.length !== split.children.length) {
+        return refuse('sizesCountMismatch', { expected: split.children.length, actual: cmd.sizes.length });
+      }
+      return ok(updateNode(project, loc, () => ({ ...split, sizes: cmd.sizes })));
+    }
+
+    case 'setDivider':
+      return setDivider(project, cmd);
+
+    case 'setCellInsert': {
+      const loc = findNode(project, cmd.nodeId);
+      if (!loc) return refuse('nodeNotFound', { nodeId: cmd.nodeId });
+      const cell = loc.node;
+      if (cell.kind !== 'cell') return refuse('notCell', { nodeId: cmd.nodeId });
+      if (cmd.insert === null) return ok(updateNode(project, loc, () => omit(cell, 'insert')));
+      const ids = createIdAllocator(project.nextId);
+      const insert = materializeInsert(cmd.insert, cell.insert, ids);
+      return ok({ ...updateNode(project, loc, () => ({ ...cell, insert })), nextId: ids.nextId });
+    }
+
+    case 'addSlidingFront': {
+      const unitIndex = findUnitIndex(project, cmd.unitId);
+      const unit = project.units[unitIndex];
+      if (!unit) return refuse('unitNotFound', { unitId: cmd.unitId });
+      if (!unit.bodies.some((b) => b.tiers.some((t) => t.id === cmd.tierId))) {
+        return refuse('tierNotFound', { tierId: cmd.tierId });
+      }
+      if (unit.fronts.some((f) => f.kind === 'sliding' && f.tierId === cmd.tierId)) {
+        return refuse('tierHasSlidingFront', { tierId: cmd.tierId });
+      }
+      if (unit.fronts.length >= MAX_FRONTS) return refuse('limitReached', { limit: MAX_FRONTS });
+      const ids = createIdAllocator(project.nextId);
+      const front = newSlidingFront(ids, cmd.tierId, cmd.front.systemId, cmd.front.leafCount, cmd.front.softClose);
+      return ok({
+        ...updateUnit(project, unitIndex, (u) => ({ ...u, fronts: [...u.fronts, front] })),
+        nextId: ids.nextId,
+      });
+    }
+
+    case 'setSlidingFront':
+      return withSlidingFront(project, cmd.frontId, (front) => ({
+        ...front,
+        systemId: cmd.patch.systemId ?? front.systemId,
+        leafCount: cmd.patch.leafCount ?? front.leafCount,
+        softClose: cmd.patch.softClose ?? front.softClose,
+      }));
+
+    case 'setLeafFillings': {
+      const ids = createIdAllocator(project.nextId);
+      const result = withSlidingFront(project, cmd.frontId, (front) => {
+        const leaves = [...front.leaves];
+        while (leaves.length <= cmd.leafIndex) leaves.push({ fillings: [] });
+        const previous = leaves[cmd.leafIndex]?.fillings ?? [];
+        leaves[cmd.leafIndex] = {
+          fillings: cmd.fillings.map((filling, k) => ({ ...filling, id: previous[k]?.id ?? ids.next() })),
+        };
+        // Postać kanoniczna: bez pustych skrzydeł na końcu listy (puste = domyślne).
+        while (leaves.length > 0 && leaves[leaves.length - 1]?.fillings.length === 0) leaves.pop();
+        return { ...front, leaves };
+      });
+      return result.ok ? ok({ ...result.project, nextId: ids.nextId }) : result;
+    }
+
+    case 'removeFront': {
+      const found = findFront(project, cmd.frontId);
+      if (!found) return refuse('frontNotFound', { frontId: cmd.frontId });
+      return ok(
+        updateUnit(project, found.unitIndex, (unit) => ({
+          ...unit,
+          fronts: unit.fronts.filter((f) => f.id !== cmd.frontId),
+        })),
+      );
+    }
+  }
+}
+
+/** Stosuje komendy po kolei; zatrzymuje się na pierwszej odmowie. */
+export function applyCommands(project: Project, commands: readonly EditCommand[]): ApplyResult {
+  let current = project;
+  for (const command of commands) {
+    const result = applyCommand(current, command);
+    if (!result.ok) return result;
+    current = result.project;
+  }
+  return ok(current);
+}
+
+function withUnit(project: Project, unitId: string, fn: (unit: FurnitureUnit) => FurnitureUnit): ApplyResult {
+  const unitIndex = findUnitIndex(project, unitId);
+  if (unitIndex < 0) return refuse('unitNotFound', { unitId });
+  return ok(updateUnit(project, unitIndex, fn));
+}
+
+function withSlidingFront(project: Project, frontId: string, fn: (front: SlidingFront) => SlidingFront): ApplyResult {
+  const found = findFront(project, frontId);
+  if (!found) return refuse('frontNotFound', { frontId });
+  const { front } = found;
+  if (front.kind !== 'sliding') return refuse('notSlidingFront', { frontId });
+  return ok(
+    updateUnit(project, found.unitIndex, (unit) => ({
+      ...unit,
+      fronts: replaceAt(unit.fronts, found.frontIndex, fn(front)),
+    })),
+  );
+}
+
+function newSlidingFront(
+  ids: IdAllocator,
+  tierId: string,
+  systemId: string,
+  leafCount: SlidingFront['leafCount'],
+  softClose: boolean,
+): SlidingFront {
+  return { kind: 'sliding', id: ids.next(), systemId, mount: 'inCarcass', tierId, leafCount, softClose, leaves: [] };
+}
+
+/**
+ * Nadaje ID nowemu wkładowi. Wkład tego samego rodzaju zachowuje ID (i ID szuflad wg pozycji), więc klucze formatek
+ * i nadpisania przetrwają zmianę systemu czy wysokości.
+ */
+function materializeInsert(input: InsertInput, previous: Insert | undefined, ids: IdAllocator): Insert {
+  const id = previous?.kind === input.kind ? previous.id : ids.next();
+  switch (input.kind) {
+    case 'rail':
+      return { ...input, id };
+    case 'drawers': {
+      const previousItems = previous?.kind === 'drawers' ? previous.items : [];
+      return {
+        ...input,
+        id,
+        items: input.items.map((item, k) => ({ ...item, id: previousItems[k]?.id ?? ids.next() })),
+      };
+    }
+    default:
+      return { ...input, id };
+  }
+}
+
+/** Gdzie trafia wkład dzielonej komórki: drążek przy podziale półkami — do górnej części, reszta — do pierwszej. */
+function insertTarget(insert: Insert, axis: 'x' | 'y', count: number): number {
+  return axis === 'y' && insert.kind === 'rail' ? count - 1 : 0;
+}
+
+function splitCell(project: Project, cmd: Extract<EditCommand, { type: 'splitCell' }>): ApplyResult {
+  const loc = findNode(project, cmd.nodeId);
+  if (!loc) return refuse('nodeNotFound', { nodeId: cmd.nodeId });
+  const cell = loc.node;
+  if (cell.kind !== 'cell') return refuse('notCell', { nodeId: cmd.nodeId });
+  if (!dividerKindAllowed(cmd.axis, cmd.dividerKind)) {
+    return refuse('dividerKindMismatch', { kind: cmd.dividerKind, axis: cmd.axis });
+  }
+  // Korzeń ma głębokość 1, a dzieci nowego podziału będą o dwa poziomy niżej niż ścieżka do komórki.
+  if (loc.path.length + 2 > MAX_LAYOUT_DEPTH) return refuse('tooDeep', { max: MAX_LAYOUT_DEPTH });
+
+  const ids = createIdAllocator(project.nextId);
+  const children: CellNode[] = Array.from({ length: cmd.count }, () => ({ kind: 'cell', id: ids.next() }));
+  const dividers: Divider[] = Array.from({ length: cmd.count - 1 }, () => ({ id: ids.next(), kind: cmd.dividerKind }));
+  if (cell.insert) {
+    const target = insertTarget(cell.insert, cmd.axis, cmd.count);
+    children[target] = { kind: 'cell', id: children[target]?.id ?? ids.next(), insert: cell.insert };
+  }
+  const split: SplitNode = {
+    kind: 'split',
+    id: cell.id,
+    axis: cmd.axis,
+    children,
+    sizes: children.map(() => ({ flex: 1 })),
+    dividers,
+  };
+  return ok({ ...updateNode(project, loc, () => split), nextId: ids.nextId });
+}
+
+/**
+ * Rozmiar scalonej komórki: dwie flex → suma wag; jedna flex → ona (pochłania resztę); dwa stałe → suma mm
+ * (grubość usuniętego dzielnika przejmują komórki flex rodzica).
+ */
+function mergeSizes(a: Size, b: Size): Size {
+  if ('flex' in a && 'flex' in b) return { flex: Math.min(a.flex + b.flex, MAX_FLEX) };
+  if ('flex' in a) return a;
+  if ('flex' in b) return b;
+  return { mm: Math.min(a.mm + b.mm, MAX_MM) };
+}
+
+function removeDivider(project: Project, nodeId: string, index: number): ApplyResult {
+  const loc = findNode(project, nodeId);
+  if (!loc) return refuse('nodeNotFound', { nodeId });
+  const split = loc.node;
+  if (split.kind !== 'split') return refuse('notSplit', { nodeId });
+  const a = split.children[index];
+  const b = split.children[index + 1];
+  const sizeA = split.sizes[index];
+  const sizeB = split.sizes[index + 1];
+  if (index >= split.dividers.length || !a || !b || !sizeA || !sizeB) {
+    return refuse('dividerIndexOutOfRange', { index, count: split.dividers.length });
+  }
+  if (a.kind !== 'cell' || b.kind !== 'cell') return refuse('mergeNeedsCells', { nodeId });
+  if (a.insert && b.insert) return refuse('mergeBothHaveInserts', { nodeId });
+
+  // Przy dwóch dzieciach podział znika, a scalona komórka przejmuje ID podziału (ten sam obszar).
+  const collapse = split.children.length === 2;
+  const removedIds = collapse ? [a.id, b.id] : [b.id];
+  const unit = project.units[loc.unitIndex];
+  const covering = unit?.fronts.find((f) => f.kind === 'hinged' && removedIds.includes(f.covers));
+  if (covering) return refuse('nodeHasFront', { frontId: covering.id });
+
+  const insert = a.insert ?? b.insert;
+  const mergedId = collapse ? split.id : a.id;
+  const merged: CellNode = insert ? { kind: 'cell', id: mergedId, insert } : { kind: 'cell', id: mergedId };
+  if (collapse) return ok(updateNode(project, loc, () => merged));
+
+  const children: LayoutNode[] = [...split.children.slice(0, index), merged, ...split.children.slice(index + 2)];
+  const sizes: Size[] = [...split.sizes.slice(0, index), mergeSizes(sizeA, sizeB), ...split.sizes.slice(index + 2)];
+  const dividers = [...split.dividers.slice(0, index), ...split.dividers.slice(index + 1)];
+  return ok(updateNode(project, loc, () => ({ ...split, children, sizes, dividers })));
+}
+
+function setDivider(project: Project, cmd: Extract<EditCommand, { type: 'setDivider' }>): ApplyResult {
+  const loc = findNode(project, cmd.nodeId);
+  if (!loc) return refuse('nodeNotFound', { nodeId: cmd.nodeId });
+  const split = loc.node;
+  if (split.kind !== 'split') return refuse('notSplit', { nodeId: cmd.nodeId });
+  const current = split.dividers[cmd.index];
+  if (!current) return refuse('dividerIndexOutOfRange', { index: cmd.index, count: split.dividers.length });
+
+  let divider: Divider = { ...current, kind: cmd.patch.kind ?? current.kind };
+  divider = setOrClear(divider, 'boardId', cmd.patch.boardId);
+  divider = setOrClear(divider, 'setback', cmd.patch.setback);
+  divider = setOrClear(divider, 'anchor', cmd.patch.anchor);
+
+  if (!dividerKindAllowed(split.axis, divider.kind)) {
+    return refuse('dividerKindMismatch', { kind: divider.kind, axis: split.axis });
+  }
+  const { anchor } = divider;
+  if (anchor) {
+    const isTierRoot = loc.path.length === 0;
+    if (!isTierRoot || split.axis !== 'x' || divider.kind !== 'partition') return refuse('anchorNotAllowed');
+    if (split.dividers.some((d, i) => i !== cmd.index && d.anchor?.index === anchor.index)) {
+      return refuse('anchorTaken', { index: anchor.index });
+    }
+  }
+  return ok(updateNode(project, loc, () => ({ ...split, dividers: replaceAt(split.dividers, cmd.index, divider) })));
+}
