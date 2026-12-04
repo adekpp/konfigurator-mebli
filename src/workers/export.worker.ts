@@ -8,6 +8,8 @@ import { expose, transfer } from 'comlink';
 import type { ExportWorkerApi } from '@/export/exportWorkerApi';
 import { createCalibrationSheetPdf } from '@/export/pdf/calibrationSheet';
 import { createDoorOrderPdf } from '@/export/pdf/doorOrder';
+import { createDrillingCardsPdf } from '@/export/pdf/drillingCards';
+import { createDrillingTemplatesPdf } from '@/export/pdf/drillingTemplates';
 import { fetchPdfFonts, type PdfFontFiles } from '@/export/pdf/fonts';
 import { createLabelsPdf } from '@/export/pdf/labels';
 
@@ -33,6 +35,11 @@ const api: ExportWorkerApi = {
   },
   async createDoorOrderPdf(order, creationDate) {
     const pdf = await createDoorOrderPdf(await loadFonts(), order, creationDate);
+    return transfer(pdf, [pdf.buffer]);
+  },
+  async createDrillingPdf(kind, data, creationDate) {
+    const generate = kind === 'cards' ? createDrillingCardsPdf : createDrillingTemplatesPdf;
+    const pdf = await generate(await loadFonts(), data, creationDate);
     return transfer(pdf, [pdf.buffer]);
   },
 };

@@ -23,6 +23,9 @@ zarówno z tego kroku, jak i z „Eksportu”. Każda pozycja ma oznaczenie stan
 W krokach „Drzwi przesuwne” i „Eksport” pobierzesz zamówienie drzwi na wymiar (PDF lub CSV).
 Do samodzielnego złożenia drzwi służy arkusz XLSX z wymiarami wypełnień i planem cięcia profili oraz torów.
 Rozkrój i lista zakupowa uwzględniają ten sam rzaz. Przed cięciem aluminium potwierdź jego wartość dla używanej piły.
+W sekcji „Wiercenie” kroku „Eksport” pobierzesz karty wierceń oraz szablony PDF dla jednej formatki lub całego projektu.
+Szablon A4 drukuj w rzeczywistym rozmiarze (100%). Przed przeniesieniem otworów zmierz oba boki kwadratu
+kontrolnego (50 mm) i podziałkę (100 mm).
 
 Bieżący stan i plan: [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md), [`docs/plan-wdrozenia.md`](docs/plan-wdrozenia.md).
 

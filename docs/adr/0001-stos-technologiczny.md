@@ -23,7 +23,8 @@ w rozmowie z użytkownikiem na rzecz aplikacji webowej.
 - UI: Tailwind CSS 4 + shadcn/ui (Radix), lucide-react; UI wyłącznie po polsku.
 - Lint i formatowanie: Biome 2.6 (bez ESLint).
 - Testy: Vitest 5 + fast-check 4, Playwright 1.65 (E2E i zrzuty ekranu w obrazie Docker Linux).
-- Eksport: pdfmake 0.3, write-excel-file 4, fflate, @tarikjabiri/dxf; zapis: idb-keyval; workery: comlink.
+- Pliki eksportowe tworzymy przez pdfmake 0.3, write-excel-file 4 i fflate. Do zapisu używamy idb-keyval,
+  a do komunikacji z workerami używamy comlink.
 
 ## Consequences
 
@@ -31,3 +32,9 @@ w rozmowie z użytkownikiem na rzecz aplikacji webowej.
   narzędziami wymagającymi starego API TypeScript (dependency-cruiser, typescript-eslint).
 - Aktualizacje React powyżej 19.3 czekają na nową wersję R3F; three, @types/three, R3F i drei aktualizujemy razem.
 - Jeśli któreś narzędzie będzie wymagać JS API TypeScript, awaryjnie użyjemy aliasu `@typescript/typescript6`.
+
+## Aktualizacja zakresu eksportu z 2026-12-04
+
+Dokumentacja wierceń DIY w M3 składa się z kart PDF i szablonów A4 w skali 1:1.
+Wybór biblioteki i konwencji DXF odkładamy do pierwszego zamówienia testowego u wykonawcy CNC,
+który potwierdzi odczyt stron, średnic i głębokości otworów. [Próba z hurtownią, #84](https://github.com/adekpp/konfigurator-mebli/issues/84).
