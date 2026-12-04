@@ -2,7 +2,7 @@
  * Teksty interfejsu i formatowanie po polsku.
  *
  * Moduł czysty (bez DOM): używany przez UI, walidację i eksport. Komunikaty diagnostyk
- * dojdą tutaj w M1 (plan, „Walidacja”).
+ * korzystają z parametrów zwracanych przez reguły silnika.
  */
 import type { EditRefusal, EditRefusalCode } from '@/core/edit/commands';
 import type { DecodeError } from '@/core/model/file';
@@ -155,10 +155,20 @@ export type StepKey = keyof typeof pl.steps;
 export type ViewModeKey = keyof typeof pl.viewModes;
 
 /** Tekst diagnostyki silnika, niezależny od sposobu jej prezentacji. */
-export function formatBuildDiagnostic(key: string, params: Readonly<Record<string, string | number>>): string {
+export function formatBuildDiagnostic(key: string, params: Params): string {
+  const mm = (field: string) => formatMm(num(params, field));
+  const text = (field: string) => str(params, field);
+  const dimensions = (length: string, width: string) => `${formatNumber(num(params, length))} × ${mm(width)}`;
+
   switch (key) {
     case 'catalog.missingBoard':
-      return `W katalogu brakuje płyty „${String(params.id ?? '')}”.`;
+      return `W katalogu brakuje płyty „${text('id')}”.`;
+    case 'catalog.missingEdgeBand':
+      return `W katalogu brakuje obrzeża „${text('id')}”.`;
+    case 'catalog.missingConnector':
+      return `W katalogu brakuje systemu złączy „${text('id')}”.`;
+    case 'catalog.unverified':
+      return `Przed zamówieniem potwierdź u dostawcy dane pozycji „${text('name') || text('id')}”.`;
     case 'carcass.dimensions':
       return 'Sprawdź wymiary szafy oraz wysokość i cofnięcie cokołu.';
     case 'carcass.envelope':
@@ -171,8 +181,91 @@ export function formatBuildDiagnostic(key: string, params: Readonly<Record<strin
       return 'Plecy nie mieszczą się w dostępnym arkuszu.';
     case 'back.partition':
       return 'Podział pleców wymaga przegrody podpierającej obie części.';
+    case 'back.split':
+      return `Podzielono plecy na ${countOf(num(params, 'count'), { one: 'część', few: 'części', many: 'części', other: 'części' })}.`;
+    case 'sliding.system':
+      return `W katalogu brakuje systemu drzwi przesuwnych „${text('id')}”.`;
+    case 'sliding.geometry':
+      return `Nie da się wyliczyć skrzydeł dla otworu ${dimensions('s', 'h')}. Sprawdź wymiary i liczbę skrzydeł.`;
+    case 'sliding.frontDepth':
+      return `W korpusie jest ${mm('depth')} głębokości. Na tory z luzem potrzeba ${mm('required')}.`;
+    case 'sliding.filling':
+      return `Skrzydło ${text('leaf')} wymaga jednego wypełnienia z płyty zgodnego z systemem drzwi.`;
+    case 'sliding.fillingBoard':
+      return `Płyta „${text('id')}” nie pasuje do skrzydła ${text('leaf')}. Wybierz płytę wiórową o nominalnej grubości ${mm('thickness')}.`;
+    case 'sliding.trackStock':
+      return `Brakuje odcinka handlowego toru „${text('id')}” na cięcie o długości ${mm('length')}.`;
+    case 'sliding.handleStock':
+      return `Brakuje odcinka handlowego profilu uchwytu „${text('id')}” na cięcie o długości ${mm('length')}. Zmniejsz wysokość skrzydła.`;
+    case 'sliding.trackScrews':
+      return `Tor „${text('id')}” o długości ${mm('length')} jest za krótki na wymagany rozstaw wkrętów.`;
+    case 'sliding.leafSize':
+      return `Skrzydło ${dimensions('width', 'height')} nie mieści się w otworze. Sprawdź wymiary korpusu lub liczbę skrzydeł.`;
+    case 'sliding.leafWeight':
+      return `Samo wypełnienie skrzydła waży ${formatNumber(num(params, 'kg'))} kg. Limit dla całego skrzydła wynosi ${formatNumber(num(params, 'limit'))} kg.`;
+    case 'layout.missingBoard':
+      return `W katalogu brakuje płyty „${text('id')}” użytej we wnętrzu szafy.`;
+    case 'layout.missingOverlap':
+      return `Brakuje zakładki ${num(params, 'index') + 1}, do której była przypięta przegroda. Sprawdź położenie przegród po zmianie liczby skrzydeł.`;
+    case 'layout.split':
+      return layoutSplitMessage(text('reason'));
+    case 'layout.dividerDimensions':
+      return 'Przegroda lub półka nie mieści się w wybranym miejscu. Sprawdź wymiary komórki i cofnięcie elementu.';
+    case 'layout.depth':
+      return 'Po uwzględnieniu torów brakuje miejsca na wnętrze. Zwiększ głębokość szafy.';
+    case 'layout.missingRailSystem':
+      return `W katalogu brakuje systemu drążka „${text('id')}”.`;
+    case 'layout.missingRailProfile':
+      return `W katalogu brakuje profilu drążka „${text('id')}”.`;
+    case 'layout.railDimensions':
+      return 'Drążek nie mieści się w tej komórce. Sprawdź jej wymiary i położenie drążka pod półką.';
+    case 'joint.minConnectors':
+      return `Nie ma miejsca na wymaganą liczbę złączy (${text('min')}). Sprawdź wymiary łączonych formatek i położenie otworów.`;
+    case 'shelf.pinFit':
+      return 'Nie można rozmieścić podpórek półki. Sprawdź przestrzeń przy bokach, przegrodach i torach.';
+    case 'shelf.sag':
+      return `Półka o rozpiętości ${mm('span')} może się uginać. Zalecana rozpiętość dla tej płyty to najwyżej ${mm('limit')}. Użyj grubszej płyty lub dodaj przegrodę.`;
+    case 'rail.clearance':
+      return `Pod drążkiem jest ${mm('height')} wolnej wysokości. Na krótkie ubrania potrzeba co najmniej ${mm('minimum')}.`;
+    case 'hanging.depth':
+      return num(params, 'depth') < num(params, 'minimum')
+        ? `Na wieszaki jest ${mm('depth')} głębokości. Zwiększ ją do co najmniej ${mm('minimum')}.`
+        : `Głębokość na wieszaki wynosi ${mm('depth')}. Sprawdź, czy ubrania mieszczą się za drzwiami.`;
+    case 'partition.underOverlap':
+      return num(params, 'count') === 1
+        ? 'Pod jedną zakładką skrzydeł brakuje przegrody. Dopasuj układ wnętrza do drzwi.'
+        : `Pod ${text('count')} zakładkami skrzydeł brakuje przegród. Dopasuj układ wnętrza do drzwi.`;
+    case 'partition.sync':
+      return 'Ustaw przegrody pod zakładkami';
+    case 'standUp':
+      return `Do postawienia zmontowanej szafy potrzeba ${mm('required')}, a sufit ma ${mm('ceiling')}. Sprawdź, czy możesz zmniejszyć wysokość szafy lub zmontować ją na stojąco.`;
+    case 'standUp.lower':
+      return num(params, 'maxHeight') > 0 ? `Obniż szafę do ${mm('maxHeight')}` : 'Obniż szafę';
+    case 'wallFixing':
+      return 'Włącz mocowanie do ściany, aby zabezpieczyć szafę przed przewróceniem.';
+    case 'part.minSize':
+      return `Formatka do cięcia ma ${dimensions('l', 'w')}. Minimalny wymiar w profilu hurtowni to ${dimensions('long', 'short')}.`;
+    case 'body.maxWidth':
+      return `Wieniec do cięcia ma ${mm('l')} długości. Dostępna długość arkusza po okrawaniu to ${mm('maxL')}.`;
+    case 'part.sheetFit':
+      return `Formatka do cięcia ma ${dimensions('l', 'w')}. Nie mieści się w arkuszu po okrawaniu (${dimensions('maxL', 'maxW')}).`;
     default:
       return `Sprawdź konfigurację szafy (${key}).`;
+  }
+}
+
+function layoutSplitMessage(reason: string): string {
+  switch (reason) {
+    case 'segmentOverconstrained':
+      return 'Zadane rozmiary komórek i grubości dzielników przekraczają dostępny wymiar wnętrza.';
+    case 'segmentUnderconstrained':
+      return 'Po podziale zostaje wolne miejsce. Zmień rozmiar komórki lub dopuść jej dopasowanie do wnętrza.';
+    case 'nonPositiveChild':
+      return 'Po podziale co najmniej jedna komórka nie ma wolnego miejsca.';
+    case 'invalidAnchor':
+      return 'Położenie przegrody przypiętej do zakładki nie pasuje do podziału. Sprawdź szerokość szafy i liczbę skrzydeł.';
+    default:
+      return 'Nie można podzielić wnętrza przy tych wymiarach. Sprawdź rozmiary komórek i położenie przegród.';
   }
 }
 
