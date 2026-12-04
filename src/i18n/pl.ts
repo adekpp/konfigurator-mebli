@@ -95,6 +95,17 @@ export const pl = {
     warnings: { one: 'ostrzeżenie', few: 'ostrzeżenia', many: 'ostrzeżeń', other: 'ostrzeżenia' },
     sizes: { one: 'rozmiar', few: 'rozmiary', many: 'rozmiarów', other: 'rozmiaru' },
   },
+  /** Teksty dokumentów PDF (karty wierceń, szablony 1:1, instrukcja). */
+  pdf: {
+    calibration: {
+      title: 'Kalibracja wydruku 1:1',
+      printHint: 'Drukuj w skali 100% („Rzeczywisty rozmiar”), bez dopasowania do strony.',
+      squareLabel: (sideMm: number) => `${formatNumber(sideMm)} × ${formatMm(sideMm)}`,
+      squareCheck: (sideMm: number) => `Sprawdź: po wydruku w skali 100% bok kwadratu ma ${formatMm(sideMm)}`,
+      rulerCaption: (lengthMm: number, stepMm: number) =>
+        `Linijka kontrolna ${formatMm(lengthMm)}, podziałka co ${formatMm(stepMm)}`,
+    },
+  },
 } as const;
 
 export type StepKey = keyof typeof pl.steps;

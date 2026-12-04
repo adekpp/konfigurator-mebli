@@ -115,6 +115,26 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/export/**", "src/workers/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "Eksport działa w workerze — bez DOM. Typy @types/pdfmake dołączają lib DOM, więc pilnuje tego Biome (spike #17).",
+                  "document": "Eksport działa w workerze — bez DOM. Pobieranie pliku (link, Blob URL) należy do UI.",
+                  "localStorage": "Eksport działa w workerze — localStorage nie istnieje w workerach; zapis należy do src/persistence.",
+                  "sessionStorage": "Eksport działa w workerze — sessionStorage nie istnieje w workerach."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

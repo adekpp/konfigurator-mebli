@@ -70,3 +70,13 @@ describe('komunikaty edycji i odczytu pliku', () => {
     ).toEqual({ title: 'Plik projektu jest uszkodzony.', details: ['units[0].dims.w: Wartość musi być ≥ 100'] });
   });
 });
+
+describe('teksty arkusza kalibracyjnego PDF', () => {
+  const t = pl.pdf.calibration;
+
+  it('podają wymiary z jednostką oddzieloną spacją niełamiącą', () => {
+    expect(t.squareCheck(50)).toBe(`Sprawdź: po wydruku w skali 100% bok kwadratu ma 50${NBSP}mm`);
+    expect(t.squareLabel(50)).toBe(`50 × 50${NBSP}mm`);
+    expect(t.rulerCaption(100, 10)).toBe(`Linijka kontrolna 100${NBSP}mm, podziałka co 10${NBSP}mm`);
+  });
+});
