@@ -7,12 +7,13 @@ import { fieldClass, NumberField } from './NumberField';
 interface DimensionsFormProps {
   unit: FurnitureUnit;
   ceilingH: number | null;
+  assemblyIssue?: string | undefined;
   dispatch: (command: EditCommand) => void;
 }
 
 const DIMENSIONS = ['w', 'h', 'd'] as const;
 
-export function DimensionsForm({ unit, ceilingH, dispatch }: DimensionsFormProps) {
+export function DimensionsForm({ unit, ceilingH, assemblyIssue, dispatch }: DimensionsFormProps) {
   const copy = pl.configuration;
   const { construction } = unit;
   const setConstruction = (patch: Partial<Construction>) =>
@@ -20,6 +21,9 @@ export function DimensionsForm({ unit, ceilingH, dispatch }: DimensionsFormProps
   const base = construction.base;
   const baseKind = base?.kind ?? 'plinth';
   const backKind = construction.back?.kind ?? 'nailed';
+  const assembly = construction.assembly;
+  const setAssembly = (patch: Partial<NonNullable<Construction['assembly']>>) =>
+    setConstruction({ assembly: { mode: 'upright', ...assembly, ...patch } });
   const groove = construction.back?.groove ?? DEFAULT_BACK_GROOVE;
 
   return (
@@ -44,6 +48,85 @@ export function DimensionsForm({ unit, ceilingH, dispatch }: DimensionsFormProps
           onCommit={(ceilingH) => dispatch({ type: 'setRoom', ceilingH })}
           onClear={() => dispatch({ type: 'setRoom', ceilingH: null })}
         />
+      </fieldset>
+      <fieldset className="grid min-w-0 gap-3 border-t pt-3">
+        <legend className="pr-1 font-semibold text-sm">Montaż korpusu</legend>
+        <label className="grid gap-1 font-medium text-sm">
+          Sposób montażu
+          <select
+            className={fieldClass}
+            value={assembly?.mode ?? 'tilt'}
+            onChange={(e) => setAssembly({ mode: e.currentTarget.value === 'upright' ? 'upright' : 'tilt' })}
+          >
+            <option value="tilt">Na boku, z obrotem korpusu</option>
+            <option value="upright">Na stojąco</option>
+          </select>
+        </label>
+        {assembly?.mode === 'upright' && (
+          <>
+            <p className="text-muted-foreground text-xs">
+              Każdy korpus składasz osobno na wolnym stanowisku, następnie przemieszczasz pionowo do ściany. Podaj
+              najmniejsze zmierzone prześwity.
+            </p>
+            {(
+              [
+                ['leftSpace', 'Wolne miejsce z lewej strony korpusu na stanowisku', 12000],
+                ['rightSpace', 'Wolne miejsce z prawej strony korpusu na stanowisku', 12000],
+                ...(unit.construction.connector?.systemId === 'minifix-15-m200'
+                  ? [['frontSpace', 'Wolne miejsce przed korpusem na stanowisku', 12000] as const]
+                  : []),
+                ['rearSpace', 'Wolne miejsce za korpusem na stanowisku', 12000],
+                ['rearWorkingDepth', 'Miejsce potrzebne osobie i narzędziom do pracy z tyłu', 12000],
+                ['toolSpace', 'Miejsce potrzebne do wkręcenia łącznika z narzędziem', 1000],
+                ['anchorSpace', 'Prześwit nad wieńcem potrzebny do zamocowania kątownika przy ścianie', 1000],
+                ['supportHeight', 'Wysokość podparcia nad posadzką na stanowisku', 1000],
+              ] as const
+            ).map(([field, label, max]) => (
+              <NumberField
+                key={field}
+                label={label}
+                min={field === 'toolSpace' || field === 'anchorSpace' || field === 'rearWorkingDepth' ? 1 : 0}
+                max={max}
+                value={assembly[field] ?? (field === 'supportHeight' ? 0 : null)}
+                onCommit={(value) => setAssembly({ [field]: value })}
+                onClear={() => {
+                  const next = { ...assembly };
+                  delete next[field];
+                  setConstruction({ assembly: next });
+                }}
+              />
+            ))}
+            {unit.bodies.some((b) => b.tiers.length > 1) && (
+              <NumberField
+                label="Wysokość osprzętu nad unoszoną nadstawką"
+                min={0}
+                max={3000}
+                value={assembly.liftOverhead ?? null}
+                onCommit={(liftOverhead) => setAssembly({ liftOverhead })}
+                onClear={() => {
+                  const next = { ...assembly };
+                  delete next.liftOverhead;
+                  setConstruction({ assembly: next });
+                }}
+              />
+            )}
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1 accent-primary"
+                checked={assembly.siteReady ?? false}
+                onChange={(e) => setAssembly({ siteReady: e.currentTarget.checked })}
+              />
+              Sprawdzono podpory i stężenia, dostęp do kotew przy ścianie oraz wolną drogę dla pionowych części,
+              korpusów i sprzętu.
+            </label>
+            {assemblyIssue && (
+              <p role="status" className="text-warning text-sm">
+                {assemblyIssue}
+              </p>
+            )}
+          </>
+        )}
       </fieldset>
       <fieldset className="grid min-w-0 gap-3 border-t pt-3">
         <legend className="pr-1 font-semibold text-sm">{copy.construction}</legend>
@@ -115,6 +198,24 @@ export function DimensionsForm({ unit, ceilingH, dispatch }: DimensionsFormProps
             />
           </>
         )}
+        <label className="grid gap-1 font-medium text-sm">
+          Złącza korpusu
+          <select
+            className={fieldClass}
+            value={construction.connector?.systemId ?? 'konfirmat-7x50'}
+            onChange={(event) =>
+              setConstruction({
+                connector: {
+                  systemId: event.currentTarget.value,
+                  autoSwitch: construction.connector?.autoSwitch ?? true,
+                },
+              })
+            }
+          >
+            <option value="konfirmat-7x50">Konfirmaty 7 × 50</option>
+            <option value="minifix-15-m200">Häfele Minifix 15 z kołkami 8 × 35</option>
+          </select>
+        </label>
         <label className="flex min-h-8 items-center gap-2 text-sm">
           <input
             type="checkbox"

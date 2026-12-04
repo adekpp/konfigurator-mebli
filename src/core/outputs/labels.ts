@@ -52,11 +52,15 @@ function labelLayout(root: LayoutNode): ReadonlyMap<string, string> {
   let partition = 0;
   let rail = 0;
   let drawer = 0;
+  let accessory = 0;
   const shelves = new Map<string, number>();
 
   function visit(node: LayoutNode, columns: readonly number[]) {
     if (node.kind === 'cell') {
       if (node.insert?.kind === 'rail') labels.set(`rail:${node.insert.id}`, `DR${++rail}`);
+      if (node.insert && node.insert.kind !== 'rail' && node.insert.kind !== 'drawers') {
+        labels.set(`accessory:${node.insert.id}`, `WYP${++accessory}`);
+      }
       if (node.insert?.kind === 'drawers') {
         for (const item of node.insert.items) {
           const code = `SF${++drawer}`;

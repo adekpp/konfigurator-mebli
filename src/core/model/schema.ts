@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Model projektu (ADR 0002) przechowuje wybory użytkownika. Silnik wylicza formatki i ilości okuć.
  * Schematy zod są źródłem prawdy dla typów, pliku zapisu, linku udostępniania i komend edycji.
  *
@@ -72,6 +72,21 @@ export const NicheSchema = z.strictObject({
  * Brak pola = wartość domyślna typu.
  */
 export const ConstructionSchema = z.strictObject({
+  assembly: z
+    .strictObject({
+      mode: z.enum(['tilt', 'upright']),
+      leftSpace: z.int().min(0).max(12000).exactOptional(),
+      rightSpace: z.int().min(0).max(12000).exactOptional(),
+      frontSpace: z.int().min(0).max(12000).exactOptional(),
+      rearSpace: z.int().min(0).max(12000).exactOptional(),
+      rearWorkingDepth: z.int().positive().max(12000).exactOptional(),
+      toolSpace: z.int().positive().max(1000).exactOptional(),
+      anchorSpace: z.int().positive().max(1000).exactOptional(),
+      supportHeight: z.int().min(0).max(1000).exactOptional(),
+      liftOverhead: z.int().min(0).max(3000).exactOptional(),
+      siteReady: z.boolean().exactOptional(),
+    })
+    .exactOptional(),
   /** Wieniec górny między bokami albo nakładany na boki. */
   top: z.enum(['between', 'over']).exactOptional(),
   bottom: z.enum(['between', 'over']).exactOptional(),

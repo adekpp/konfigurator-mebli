@@ -1,6 +1,7 @@
 import type { AssemblyPlan } from '@/core/assembly/types';
-import type { SlidingDeriveResult } from '@/core/catalog/types';
+import type { AccessoryKit, SlidingDeriveResult } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
+import type { SignedAxis } from '@/core/geometry/axis6';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
 import type { Box3, Vec3 } from '@/core/geometry/vec';
 import type { Filling } from '@/core/model/schema';
@@ -60,6 +61,7 @@ export interface HardwarePlacement {
   readonly assembly: {
     readonly action:
       | 'join'
+      | 'camMount'
       | 'finish'
       | 'back'
       | 'anchor'
@@ -73,8 +75,11 @@ export interface HardwarePlacement {
       | 'hinge'
       | 'hingePlate'
       | 'frontPull'
+      | 'accessory'
       | 'couple';
     readonly parts: readonly PartKey[];
+    /** Strona, od której trzeba dosięgnąć gniazda mimośrodu po połączeniu. */
+    readonly access?: SignedAxis;
   };
 }
 
@@ -139,6 +144,23 @@ export interface InteriorLayout {
   readonly dividers: readonly InteriorDivider[];
   readonly rails: readonly InteriorRail[];
   readonly drawers: readonly InteriorDrawer[];
+  readonly accessories?: readonly InteriorAccessory[];
+}
+
+export interface InteriorAccessory {
+  readonly kind: 'shoeRack' | 'trouserRack' | 'lift';
+  readonly key: PartKey;
+  readonly cellId: string;
+  readonly itemId: string;
+  readonly hosts: readonly PartKey[];
+  /** Obwiednia mechanizmu zamkniętego, w osiach szafy. */
+  readonly bounds: Box3;
+  /** Obrys bezpiecznego miejsca w ruchu; przed szafą użytkownik weryfikuje wolną przestrzeń. */
+  readonly movement: Box3;
+  readonly frontClearance: number;
+  readonly offset: number;
+  readonly spec: AccessoryKit['spec'];
+  readonly parking: Readonly<Record<string, number>>;
 }
 
 export interface HingedLeaf {

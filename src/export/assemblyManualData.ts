@@ -44,14 +44,18 @@ export interface ManualHardware {
   name: string;
   qty: number;
   unit: string;
-  gauge?: { kind: 'confirmat' | 'screw' | 'nail' | 'pin'; diameter: number; length?: number };
+  gauge?: {
+    kind: 'confirmat' | 'screw' | 'nail' | 'pin' | 'woodDowel' | 'camBore' | 'boltPilot';
+    diameter: number;
+    length?: number;
+  };
   kind: string;
   manufacturerCode?: string;
 }
 
 export interface AssemblyManualData {
   name: string;
-  furniture: { id: string; code: string; dimensions: string }[];
+  furniture: { id: string; code: string; dimensions: string; uprightStation?: string }[];
   parts: ManualPart[];
   hardware: ManualHardware[];
   steps: readonly AssemblyStep[];
@@ -72,7 +76,17 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
   });
   return {
     name: project.name,
-    furniture: project.units.map(({ id, code, dims }) => ({ id, code, dimensions: dimension(dims.w, dims.h, dims.d) })),
+    furniture: project.units.map(({ id, code, dims, construction }) => {
+      const a = construction.assembly;
+      return {
+        id,
+        code,
+        dimensions: dimension(dims.w, dims.h, dims.d),
+        ...(a?.mode === 'upright' && {
+          uprightStation: `${code} · sufit ${project.room?.ceilingH} mm, wolne z lewej ${a.leftSpace} mm, z prawej ${a.rightSpace} mm, z tyłu ${a.rearSpace} mm (potrzebne ${a.rearWorkingDepth} mm). Podparcie ${a.supportHeight ?? 0} mm nad posadzką. Wkręcanie łącznika wymaga ${a.toolSpace} mm, mocowanie kątownika nad wieńcem ${a.anchorSpace} mm.${a.liftOverhead === undefined ? '' : ` Osprzęt nad nadstawką ${a.liftOverhead} mm.`}`,
+        }),
+      };
+    }),
     parts: [
       ...design.interiors.flatMap((l) =>
         l.drawers.flatMap(
@@ -96,6 +110,19 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
         length: p.l,
         width: p.w,
       })),
+      ...design.interiors.flatMap((layout) =>
+        (layout.accessories ?? []).map((a) => ({
+          key: a.key,
+          label: design.partLabels[a.key] ?? a.key,
+          name: catalog.item(a.itemId)?.name ?? a.itemId,
+          dimensions: dimension(
+            a.bounds.max.x - a.bounds.min.x,
+            a.bounds.max.y - a.bounds.min.y,
+            a.bounds.max.z - a.bounds.min.z,
+          ),
+          length: a.bounds.max.x - a.bounds.min.x,
+        })),
+      ),
       ...design.linear.map((p) => ({
         key: p.key,
         label: design.partLabels[p.key] ?? p.key,
@@ -123,9 +150,15 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
       const gauge =
         item?.kind === 'fastener'
           ? { kind: item.fastener, diameter: item.d, length: item.l }
-          : item?.kind === 'shelfPin'
-            ? { kind: 'pin' as const, diameter: item.d }
-            : undefined;
+          : item?.kind === 'woodDowel'
+            ? { kind: 'woodDowel' as const, diameter: item.d, length: item.l }
+            : item?.kind === 'camHousing'
+              ? { kind: 'camBore' as const, diameter: item.boreDia }
+              : item?.kind === 'camBolt'
+                ? { kind: 'boltPilot' as const, diameter: item.pilotDia }
+                : item?.kind === 'shelfPin'
+                  ? { kind: 'pin' as const, diameter: item.d }
+                  : undefined;
       return {
         itemId,
         name,

@@ -35,7 +35,7 @@ interface DrawersInput {
   stackedFloorY?: number;
 }
 
-function support(
+export function sideSupport(
   hosts: readonly PlacedPanel[],
   x: number,
   left: boolean,
@@ -98,7 +98,7 @@ export function buildDrawerInserts(input: DrawersInput) {
     const wood = catalog.board(system.metal?.boardId ?? unit.materials.drawerBox ?? unit.materials.carcass);
     const hdf = system.metal ? wood : catalog.board(unit.materials.back);
     const spacerBoard = catalog.board(unit.materials.carcass);
-    const connector = catalog.connector(unit.construction.connector?.systemId ?? 'konfirmat-7x50');
+    const connector = catalog.connector('konfirmat-7x50');
     const nail = catalog.item('gwozdz-1.2x16');
     const runnerScrew = system.metal && catalog.item(system.metal.runnerScrew);
     if (
@@ -108,7 +108,7 @@ export function buildDrawerInserts(input: DrawersInput) {
       !spacerBoard ||
       (!system.metal &&
         (hdf.kind !== 'hdf' ||
-          !connector ||
+          connector?.kind !== 'confirmat' ||
           nail?.kind !== 'fastener' ||
           nail.l <= hdf.tAct ||
           !catalog.item('gtv-h45-mocowanie')))
@@ -192,8 +192,8 @@ export function buildDrawerInserts(input: DrawersInput) {
       const bottom = y + bottomGap;
       const wall = bottom + (system.metal ? 0 : hdf.tAct);
       const wallTop = wall + (system.metal ? system.metal.minSlot : supply.sideHeight);
-      const lhs = support(hosts, min.x, true, wall, wallTop, z, frontZ);
-      const rhs = support(hosts, max.x, false, wall, wallTop, z, frontZ);
+      const lhs = sideSupport(hosts, min.x, true, wall, wallTop, z, frontZ);
+      const rhs = sideSupport(hosts, max.x, false, wall, wallTop, z, frontZ);
       if (!lhs || !rhs) {
         report('support');
         break;
@@ -213,7 +213,7 @@ export function buildDrawerInserts(input: DrawersInput) {
       const built = system.metal
         ? runnerScrew?.kind === 'fastener' &&
           buildMetalDrawer({ ...common, system: system.metal, sideHeight: system.profileHeight, runnerScrew })
-        : connector &&
+        : connector?.kind === 'confirmat' &&
           buildDrawerBox({
             ...common,
             hdf,

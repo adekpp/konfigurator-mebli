@@ -26,11 +26,13 @@ function viewAxes(pose: AssemblyCamera['pose'], view: AssemblyCamera['view']) {
   if (pose === 'frontDown' || pose === 'lyingOnBack')
     inverse.setFromAxisAngle(new Vector3(1, 0, 0), pose === 'frontDown' ? -Math.PI / 2 : Math.PI / 2);
   const direction =
-    view === 'front'
-      ? new Vector3(0.1, 0.055, 1)
-      : view === 'top'
-        ? new Vector3(0.03, 1, 0.13)
-        : new Vector3(0.69, 0.5, 1.22);
+    view === 'rear'
+      ? new Vector3(-0.06, 0.07, -1)
+      : view === 'front'
+        ? new Vector3(0.1, 0.055, 1)
+        : view === 'top'
+          ? new Vector3(0.03, 1, 0.13)
+          : new Vector3(0.69, 0.5, 1.22);
   return {
     direction: direction.normalize().applyQuaternion(inverse),
     up: (view === 'top' ? new Vector3(0, 0, -1) : new Vector3(0, 1, 0)).applyQuaternion(inverse),
@@ -74,7 +76,9 @@ async function stepFrame(
   const { camera } = step;
   let axes = viewAxes(camera.pose, camera.view);
   let caption = POSES[camera.pose];
+  if (camera.view === 'rear') caption = 'Korpus pionowo · widok od tyłu';
   let marks: Vec3[] = [];
+  let detailFocus: Vec3[] | undefined;
   let hint = '';
   const offsets = new Map(camera.explode.map((op) => [op.key, scale(dirOf(op.dir), op.dist)]));
   let boxes = source.filter(
@@ -102,7 +106,7 @@ async function stepFrame(
     if (box && socket && vector(socket).sub(vector(box.centre)).dot(normal) < 0) normal.negate();
     axes = loosePanelView(sample, normal, false);
     caption = `${design.partLabels[sample.key]} · formatka na płasko`;
-    hint = 'Miejsce gniazda drążka';
+    hint = step.titleKey === 'assembly.camMount' ? 'Punkty pod trzpienie i kołki ustalające' : 'Miejsce gniazda drążka';
   } else if (step.phase === 'P2' && step.titleKey.startsWith('assembly.frame')) {
     axes = { direction: new Vector3(0.1, 0.15, 1).normalize(), up: new Vector3(1, 0, 0) };
     caption = 'Rama na stole · widok od frontu';
@@ -189,7 +193,13 @@ async function stepFrame(
       }
       hint = 'Płyty rozsunięte poglądowo · zgraj osie otworów';
     }
-    marks = contact.map((fact) => fact.position);
+    if (step.titleKey === 'assembly.accessory') {
+      boxes = boxes.filter((box) => camera.focus.includes(box.partKey));
+      detailFocus = boxes.filter((box) => fresh.has(box.partKey)).map((box) => box.centre);
+      axes = { direction: new Vector3(0.25, 0.39, 1).normalize(), up: new Vector3(0, 1, 0) };
+      caption = 'Montaż w komorze';
+      hint = 'Mocowania po obu stronach';
+    } else marks = contact.map((fact) => fact.position);
   }
   if (!boxes.length) throw new RangeError(`Brak części do ilustracji: ${step.title}.`);
   const marked = new Set(fresh);
@@ -241,7 +251,7 @@ async function stepFrame(
     marked,
     step.action === 'inventory',
     yieldToUI,
-    step.action === 'fix' ? marks : undefined,
+    step.action === 'fix' ? marks : detailFocus,
   );
   // Przy gęstych połączeniach sąsiednie oznaczenia dzielą jeden znacznik ekranowy.
   const projected: { x: number; y: number }[] = [];

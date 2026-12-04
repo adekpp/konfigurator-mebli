@@ -5,6 +5,7 @@
 import { createCatalog, parseCatalogData } from '@/core/catalog/catalog';
 import type { Catalog, SlidingDoorSystem } from '@/core/catalog/types';
 import { formatIssues } from '@/core/model/validate';
+import accessories from './data/accessories.json';
 import boards from './data/boards.json';
 import connectors from './data/connectors.json';
 import cuttingServices from './data/cuttingServices.json';
@@ -41,7 +42,7 @@ export const CATALOG_DATA: unknown = {
   boards,
   glass,
   edgeBands,
-  hardware: [...hardware, ...blumDrawerHardware, ...hingeHardware],
+  hardware: [...hardware, ...blumDrawerHardware, ...accessories, ...hingeHardware],
   hingeSystems,
   connectors,
   shelfPins,

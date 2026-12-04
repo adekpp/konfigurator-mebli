@@ -12,6 +12,7 @@ import type { EditorSelection } from '@/ui/selection';
 
 const DrawerForm = lazy(() => import('./DrawerForm'));
 const HingedFrontForm = lazy(() => import('./HingedFrontForm'));
+const AccessoryForm = lazy(() => import('./AccessoryForm'));
 
 const SPLIT_COUNTS = Array.from({ length: 9 }, (_, i) => i + 2);
 
@@ -201,6 +202,21 @@ export function InteriorActions({ project, catalog, design, selection, dispatch,
           dispatch={dispatch}
         />
       </Suspense>
+      {(!cell.insert || (cell.insert.kind !== 'rail' && cell.insert.kind !== 'drawers')) && (
+        <Suspense fallback={<p role="status">Wczytywanie wyposażenia…</p>}>
+          <AccessoryForm
+            cellId={cell.id}
+            insert={cell.insert}
+            height={bounds.max.y - bounds.min.y}
+            catalog={catalog}
+            dispatch={dispatch}
+            placement={layout?.accessories?.find((a) => a.cellId === cell.id)}
+            issues={design.diagnostics.filter(
+              (i) => i.ruleId.startsWith('accessory.') && i.targets.nodes?.includes(cell.id),
+            )}
+          />
+        </Suspense>
+      )}
       <Button type="button" size="sm" variant="ghost" onClick={() => onSelect(null)}>
         Odznacz komorę
       </Button>

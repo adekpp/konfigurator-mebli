@@ -8,7 +8,7 @@ import { canDrill } from './holes';
 
 function testConnector() {
   const system = defaultCatalog.connector('konfirmat-7x50');
-  if (!system) throw new Error('Brak konfirmatu w katalogu');
+  if (system?.kind !== 'confirmat') throw new Error('Brak konfirmatu w katalogu');
   return system;
 }
 

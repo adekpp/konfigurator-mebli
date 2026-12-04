@@ -31,10 +31,14 @@ import { gzipSync } from 'node:zlib';
  * Edytor wypełnień i generowanie dokumentów są ładowane na żądanie. Po integracji całość wynosi ok. 844 kB gzip.
  * TANDEMBOX M/K (#100) dodaje dobór części handlowych, kontrolę mocowań, geometrię i instrukcję.
  * Z plecami we wpuście (#107) zmierzono 75,92 kB na starcie i 852,51 kB łącznie. Formularz szuflad jest leniwy.
+ * Montaż na stojąco (#101) z kontrolą prześwitów, wsuwania HDF i ilustracjami od tyłu daje ok. 856,6 kB łącznie.
+ * Wyposażenie garderoby GTV (#103) dodaje cztery warianty, obliczanie ruchu i geometrię instrukcji.
+ * Po integracji z montażem pionowym suma wynosi 862,37 kB, start 76,39 kB gzip.
+ * Minifix 15 (#106) dodaje dobór złączy, wiercenia i sprawdzanie kolejności składania. Całość 866,62 kB.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  totalJsGzip: 855_000,
+  totalJsGzip: 870_000,
 };
 
 export interface BundleBudgets {

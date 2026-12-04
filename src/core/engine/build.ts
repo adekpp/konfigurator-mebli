@@ -7,6 +7,7 @@ import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
 import { visibleModuleCaps } from './joints/moduleCaps';
 import { joinModules } from './joints/moduleConnectors';
+import { buildAccessories } from './layout/accessories';
 import { buildDrawerInserts } from './layout/drawers';
 import { prepareHinged } from './layout/hingeGeometry';
 import { solveModules } from './layout/modules';
@@ -172,6 +173,17 @@ function buildModule(
   diagnostics.push(...hinged.diagnostics, ...mounted.diagnostics);
   panels.push(...mounted.parts);
   diagnostics.push(...drawers.diagnostics);
+  const accessories = buildAccessories({
+    prefix,
+    unit,
+    tier,
+    catalog,
+    nodes: interior.nodes,
+    panels,
+    front: doors?.layout,
+    module: module.bounds,
+  });
+  diagnostics.push(...accessories.diagnostics);
   const joinery = buildJoinery({
     unit,
     topOfColumn,
@@ -199,6 +211,7 @@ function buildModule(
       ...joinery.hardware,
       ...drawers.hardware,
       ...mounted.hardware,
+      ...accessories.hardware,
     ],
     linear: [...(doors?.linear ?? []), ...interior.linear, ...drawers.linear],
     interiors: [
@@ -210,6 +223,7 @@ function buildModule(
         rails: interior.rails,
         drawers: drawers.drawers,
         ...(mounted.leaves.length && { hinged: mounted.leaves }),
+        ...(accessories.accessories.length && { accessories: accessories.accessories }),
       },
     ],
   };

@@ -96,6 +96,10 @@ function project(face: PanelFace, { l, w }: PanelSize, { x, y, z }: Hole) {
 }
 
 const PURPOSE_NAMES: Readonly<Record<string, string>> = {
+  camHousing: 'Puszka Minifix 15',
+  camChannel: 'Kanał trzpienia Minifix',
+  camBolt: 'Pilot trzpienia M200',
+  woodDowel: 'Kołek ustalający',
   blumRunnerMark: 'Punkt pod wkręt prowadnicy Blum. Pilot zgodnie z wkrętem i płytą',
   hingeCup: 'Puszka zawiasu Ø35. Lico A od strony wnętrza szafy',
   hingeCupMark: 'Punkt pod wkręt puszki. Dobierz pilot do wkrętu i płyty',
@@ -112,7 +116,7 @@ function describe(hole: Hole) {
   const drill =
     hole.purpose === 'hingeCup'
       ? 'Wiertło puszkowe Ø35 mm z ogranicznikiem głębokości'
-      : `Wiertło Ø${formatNumber(hole.dia)} mm`;
+      : `${hole.purpose === 'camHousing' ? 'Wiertło puszkowe' : 'Wiertło'} Ø${formatNumber(hole.dia)} mm`;
   const tool = hole.cb ? `${drill}, pogłębiacz Ø${formatNumber(hole.cb.dia)} mm` : drill;
   return { purposeName, tool };
 }

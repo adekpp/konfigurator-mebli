@@ -3,6 +3,7 @@ import type { BuildGeometry, Diagnostic } from '@/core/engine/types';
 import type { FurnitureUnit, Project } from '@/core/model/schema';
 import { iterateUnitNodes } from '@/core/model/traverse';
 import { moduleCode } from '@/core/outputs/labels';
+import { installAccessories } from './accessories';
 import { planCarcass, planInterior } from './carcass';
 import { assembleDrawers, installDrawers } from './drawers';
 import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
@@ -10,6 +11,7 @@ import { moduleClearance, planModules } from './modules';
 import { planDrilling, planPremount } from './preparation';
 import { UnitSteps } from './steps';
 import type { AssemblyBlocker, AssemblyPlan, AssemblyStep } from './types';
+import { uprightBlock, uprightSite } from './upright';
 
 function unitDiagnostics(unit: FurnitureUnit, result: BuildGeometry): Diagnostic[] {
   const nodes = new Set([unit.id, ...unit.fronts.map((front) => front.id)]);
@@ -47,6 +49,15 @@ function planUnit(
   labels: Readonly<Record<string, string>>,
 ): AssemblyStep[] | AssemblyBlocker {
   const diagnostics = unitDiagnostics(unit, result);
+  const upright = unit.construction.assembly?.mode === 'upright';
+  const height = diagnostics.find((d) => d.key === 'upright.height');
+  if (height)
+    return blocker(
+      unit,
+      'standUp',
+      [height.key],
+      `Montaż pionowy potrzebuje co najmniej ${height.params.required} mm na stanowisku i w docelowym miejscu; zmierzony sufit ma ${height.params.ceiling} mm.`,
+    );
   const low = diagnostics.find((d) => d.ruleId === 'standUp');
   if (low) {
     return blocker(
@@ -77,13 +88,21 @@ function planUnit(
   if (errors.length)
     return blocker(unit, 'buildError', errors, 'Przed montażem rozwiąż błędy projektu przypisane do tego mebla.');
   const ceilingKnown = ceiling !== undefined;
+  const site = uprightSite(unit, ceiling);
+  if (site) return site;
   const modules = result.modules.filter((m) => m.unitId === unit.id);
   const modular = modules.length > 1;
   const clearance = modular && moduleClearance(unit, modules, ceiling);
   if (clearance) return clearance;
   // W P5 korpus obraca się wokół osi wysokości, dopiero w P6 wokół osi szerokości (reguła standUp).
   const turnClearance = Math.hypot(unit.dims.w, unit.dims.d);
-  if (!modular && ceiling !== undefined && turnClearance > ceiling) {
+  if (
+    !upright &&
+    !modular &&
+    unit.construction.connector?.systemId !== 'minifix-15-m200' &&
+    ceiling !== undefined &&
+    turnClearance > ceiling
+  ) {
     return blocker(
       unit,
       'standUp',
@@ -92,12 +111,7 @@ function planUnit(
     );
   }
   const unsupported = (message: string) => blocker(unit, 'unsupported', [], message);
-  if (
-    unit.fronts.some((front) => front.kind === 'sliding' && front.mount !== 'inCarcass') ||
-    [...iterateUnitNodes(unit)].some(
-      (node) => node.kind === 'cell' && node.insert && node.insert.kind !== 'rail' && node.insert.kind !== 'drawers',
-    )
-  ) {
+  if (unit.fronts.some((front) => front.kind === 'sliding' && front.mount !== 'inCarcass')) {
     return unsupported(
       'Instrukcja obejmuje korpus szafy, półki, drążki, szuflady i drzwi przesuwne w korpusie. Wybrane wyposażenie wymaga odrębnego planu.',
     );
@@ -106,8 +120,20 @@ function planUnit(
   const panels = result.panels.filter((panel) => panel.key.startsWith(prefix));
   const linear = result.linear.filter((part) => part.key.startsWith(prefix));
   const hardware = result.hardware.filter(({ assembly }) => assembly.parts[0]?.startsWith(prefix));
+  if (upright && ceiling !== undefined) {
+    const anchor = hardware.find(
+      (f) => f.assembly.action === 'anchor' && ceiling - f.position.y < (unit.construction.assembly?.anchorSpace ?? 0),
+    );
+    if (anchor)
+      return uprightBlock(
+        unit.id,
+        'anchorAccess',
+        `Nad mocowaniem ${labels[anchor.assembly.parts[0] ?? '']} przy ścianie pozostaje ${ceiling - anchor.position.y} mm. Podana obwiednia kątownika i narzędzia to ${unit.construction.assembly?.anchorSpace} mm. Dobierz dostępne mocowanie lub zmień wysokość.`,
+      );
+  }
   const plan = new UnitSteps(unit.id, catalog, panels, linear, hardware, labels);
-  const drawers = result.interiors.filter((layout) => layout.unitId === unit.id).flatMap((layout) => layout.drawers);
+  const interiors = result.interiors.filter((layout) => layout.unitId === unit.id);
+  const drawers = interiors.flatMap((layout) => layout.drawers);
   const metalSides = drawers.flatMap((d) => (d.metal ? [d.left, d.right] : []));
   const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
   const glazing = layouts.flatMap((layout) =>
@@ -127,6 +153,7 @@ function planUnit(
     })
   )
     return unsupported('Do końcowego gniazda drążka potrzebna jest fizyczna płyta nośna.');
+  const accessories = interiors.flatMap((layout) => layout.accessories ?? []);
   const warnings: AssemblyStep['warnings'][number][] = [];
   if (!ceilingKnown) warnings.push('ceiling');
   if (unit.construction.wallFixing === false) warnings.push('wallFixing');
@@ -135,7 +162,9 @@ function planUnit(
     action: 'inventory',
     title: `Sprawdź części i miejsce montażu ${unit.code}`,
     instruction: [
-      'Porównaj etykiety, formatki, odcinki i ilości okuć z listami projektu. Przygotuj zabezpieczone podłoże, stabilne podpory i miejsce na obrót korpusu.',
+      upright
+        ? 'Porównaj części i okucia z listą. Przygotuj stanowisko do montażu w pionie, niezależne stężenia i sprzęt do kontrolowanego przemieszczania. Sprawdź najniższy sufit na całej drodze i dostęp do mocowań przed dosunięciem.'
+        : 'Porównaj etykiety, formatki, odcinki i ilości okuć z listami projektu. Przygotuj zabezpieczone podłoże, stabilne podpory i miejsce na obrót korpusu.',
       modular &&
         'Przed złożeniem wyznacz miejsca podparcia, złączy i kotew ściennych. Sprawdź dojazd podnośnika, przestrzeń dla osprzętu i dostęp narzędzi do mocowań po osadzeniu nadstawek. Jeśli dostęp lub stabilizacja są niewystarczające, ustal inną metodę przed montażem.',
       !ceilingKnown &&
@@ -145,12 +174,14 @@ function planUnit(
     ]
       .filter(Boolean)
       .join(' '),
-    context: [...panels, ...linear, ...glazing].map((part) => part.key).concat(metalSides),
+    context: [...panels, ...linear, ...glazing, ...accessories].map((part) => part.key).concat(metalSides),
     tools: ['tape'],
     warnings,
   });
   if (modular) {
-    if (!planModules(plan, unit, result, modules, ceiling))
+    const assembled = planModules(plan, unit, result, modules, ceiling);
+    if (typeof assembled !== 'boolean') return assembled;
+    if (!assembled)
       return unsupported('Brakuje dostępnego połączenia lub podparcia potrzebnego do zestawienia korpusów.');
     planLeaves(plan, fronts);
     assembleDrawers(plan, drawers);
@@ -159,16 +190,17 @@ function planUnit(
     planLeaves(plan, fronts);
     assembleDrawers(plan, drawers);
     planPremount(plan);
-    if (!planCarcass(plan, unit, ceilingKnown))
+    const assembled = planCarcass(plan, unit, ceiling, upright ? modules[0] : undefined);
+    if (typeof assembled !== 'boolean') return assembled;
+    if (!assembled)
       return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
-  const rails = result.interiors
-    .filter((layout) => layout.unitId === unit.id)
-    .flatMap(({ rails }) => rails.map((rail) => rail.key));
+  const rails = interiors.flatMap(({ rails }) => rails.map((rail) => rail.key));
   if (!planInterior(plan, rails)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
   installDrawers(plan, drawers);
+  installAccessories(plan, accessories);
   for (const leaf of hinged) {
     const assigned = (f: BuildGeometry['hardware'][number]) => f.assembly.parts[0] === leaf.key;
     const hinge = catalog.item(leaf.hingeItemId);
@@ -210,7 +242,10 @@ function planUnit(
       view: 'detail',
     });
   }
-  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length + glazing.length + metalSides.length) {
+  if (
+    plan.remaining.size ||
+    plan.fitted.size !== panels.length + linear.length + glazing.length + metalSides.length + accessories.length
+  ) {
     return unsupported('Nie wszystkie fizyczne elementy mają przypisaną obsługiwaną czynność montażową.');
   }
   return plan.steps;

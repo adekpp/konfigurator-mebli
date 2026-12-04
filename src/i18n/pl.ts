@@ -276,6 +276,26 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Pod drążkiem jest ${mm('height')} wolnej wysokości. Na krótkie ubrania potrzeba co najmniej ${mm('minimum')}.`;
     case 'drawer.unknownSystem':
       return 'Wybierz szufladę wewnętrzną na obsługiwanej parze prowadnic.';
+    case 'accessory.sku':
+      return `Nie znaleziono pasującego wariantu wyposażenia (${params.id}). Wybierz pozycję z listy.`;
+    case 'accessory.width':
+      return `Wyposażenie wymaga światła ${params.min}–${params.max} mm. Ta komora ma ${params.width} mm.`;
+    case 'accessory.depth':
+      return `Brakuje głębokości do montażu wyposażenia. Strefa użytkowa ma ${params.depth} mm. Sprawdź głębokość i położenie mocowań (wymagane ${params.required} mm).`;
+    case 'accessory.height':
+      return 'Wyposażenie nie mieści się na wybranej wysokości. Zmień jego położenie lub wysokość komory.';
+    case 'accessory.params':
+      return `Wyposażenie ma parametry spoza wybranego modelu: ${params.names}. Sprawdź zapis i ustawienia zestawu.`;
+    case 'accessory.load':
+      return `Planowane obciążenie windy musi mieścić się w zakresie 0–${params.max} kg.`;
+    case 'accessory.headroom':
+      return 'Zostaw co najmniej 30 mm nad podniesionym pantografem.';
+    case 'accessory.sweep':
+      return 'Opuszczany pochwyt windy koliduje z dolną granicą komory lub podłogą. Podnieś mechanizm albo zwiększ wysokość komory.';
+    case 'accessory.passage':
+      return 'Wyposażenie wymaga wolnego przejścia przez front na całą szerokość komory. Zmień układ drzwi lub komory.';
+    case 'accessory.support':
+      return 'Oba mocowania potrzebują fizycznych boków lub przegród na całej wysokości i głębokości mocowania. Zmień podział komory.';
     case 'drawer.metalMaterials':
       return 'TANDEMBOX wymaga płyty wiórowej 16 mm na dno i tył. Sprawdź materiał przypisany tym formatkom.';
     case 'drawer.metalWidth':
@@ -349,6 +369,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return 'Ustaw przegrody pod zakładkami';
     case 'standUp':
       return `Do postawienia zmontowanej szafy potrzeba ${mm('required')}, a sufit ma ${mm('ceiling')}. Sprawdź, czy możesz zmniejszyć wysokość szafy lub zmontować ją na stojąco.`;
+    case 'upright.height':
+      return `Montaż pionowy wymaga ${mm('required')} na stanowisku i w docelowym miejscu, a sufit ma ${mm('ceiling')}.`;
     case 'standUp.lower':
       return num(params, 'maxHeight') > 0 ? `Obniż szafę do ${mm('maxHeight')}` : 'Obniż szafę';
     case 'wallFixing':

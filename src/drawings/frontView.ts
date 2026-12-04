@@ -1,5 +1,6 @@
+import { accessoryFrontRect, accessoryShape } from '@/core/engine/layout/accessoryShape';
 import type { InteriorNode, InteriorRail } from '@/core/engine/layout/solve';
-import type { Panel } from '@/core/engine/types';
+import type { InteriorAccessory, Panel } from '@/core/engine/types';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import { EPS } from '@/core/numeric/tolerance';
 import { formatNumber, pl } from '@/i18n/pl';
@@ -22,6 +23,7 @@ export interface FrontDrawingInput {
   readonly panels: readonly Panel[];
   readonly nodes: readonly InteriorNode[];
   readonly rails: readonly InteriorRail[];
+  readonly accessories?: readonly InteriorAccessory[];
   readonly drawerFronts?: readonly { key: string; bounds: Bounds2 }[];
   readonly connections?: readonly { from: { key: string; at: Point2 }; to: { key: string; at: Point2 } }[];
   readonly doors?: readonly FrontDoorBox[];
@@ -160,6 +162,8 @@ export function buildFrontView(
     fitting.push({ kind: 'line', from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y } });
   }
   const connections = new Map<string, DrawingEntity>();
+  for (const a of input.accessories ?? [])
+    if (visibleInside(a.key)) for (const shape of accessoryShape(a)) fitting.push(rectangle(accessoryFrontRect(shape)));
   for (const p of input.drawerFronts ?? []) if (visibleInside(p.key)) fitting.push(rectangle(p.bounds));
   for (const { from, to } of input.connections ?? []) {
     if (!visibleInside(from.key) && !visibleInside(to.key)) continue;
