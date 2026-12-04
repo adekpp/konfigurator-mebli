@@ -1,4 +1,4 @@
-﻿import type { Diagnostic } from '@/core/engine/types';
+import type { Diagnostic } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import type { StepKey } from '@/i18n/pl';
 
@@ -7,6 +7,8 @@ export type StepStatuses = Partial<Record<StepKey, StepStatus>>;
 
 const STEPS_BY_AREA: Readonly<Record<string, StepKey>> = {
   carcass: 'dimensions',
+  leg: 'dimensions',
+  drawer: 'interior',
   back: 'dimensions',
   body: 'dimensions',
   standUp: 'dimensions',
