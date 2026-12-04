@@ -1,0 +1,285 @@
+{
+  "hardware": [
+    {
+      "itemId": "gemini-18-zestaw",
+      "name": "Sevroll Gemini 18 — zestaw okuć jednego skrzydła",
+      "verified": false,
+      "unit": "kpl",
+      "qty": 4,
+      "purchaseQty": 4
+    },
+    {
+      "itemId": "gtv-h45-mocowanie",
+      "name": "Wkręty do zamocowania pary prowadnic H45 i jej dystansów",
+      "verified": false,
+      "unit": "kpl",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "gtv-h45-prestige-500",
+      "name": "Prowadnice kulkowe H45 PRESTIGE 500 mm (para)",
+      "verified": true,
+      "unit": "kpl",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "gwozdz-1.2x16",
+      "name": "Gwóźdź 1,2×16 (do pleców HDF)",
+      "verified": false,
+      "unit": "szt",
+      "qty": 246,
+      "purchaseQty": 246
+    },
+    {
+      "itemId": "hettich-vhs-27-32",
+      "name": "Śruba z tuleją do łączenia korpusów Hettich VHS 27/32",
+      "verified": true,
+      "unit": "kpl",
+      "qty": 20,
+      "packSize": 100,
+      "packages": 1,
+      "purchaseQty": 100
+    },
+    {
+      "itemId": "katownik-meblowy",
+      "name": "Kątownik do mocowania mebla do ściany",
+      "verified": false,
+      "unit": "szt",
+      "qty": 4,
+      "purchaseQty": 4
+    },
+    {
+      "itemId": "wkret-3.5x16",
+      "name": "Wkręt do drewna 3,5×16",
+      "verified": true,
+      "unit": "szt",
+      "qty": 18,
+      "purchaseQty": 18
+    },
+    {
+      "itemId": "wkret-konfirmat-7x50",
+      "name": "Wkręt meblowy konfirmat 7×50",
+      "verified": true,
+      "unit": "szt",
+      "qty": 112,
+      "purchaseQty": 112
+    },
+    {
+      "itemId": "wspornik-drazka-koncowy-30x15",
+      "name": "Wspornik końcowy drążka owalnego 30×15 (do boku lub przegrody)",
+      "verified": true,
+      "unit": "szt",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "zaslepka-konfirmatu-biala",
+      "name": "Zaślepka łba konfirmatu, biała",
+      "verified": false,
+      "unit": "szt",
+      "qty": 44,
+      "purchaseQty": 44
+    }
+  ],
+  "linear": [
+    {
+      "itemId": "gemini-18-katownik-mini",
+      "name": "Sevroll Gemini 18 — kątownik dolny MINI 11 × 17 mm",
+      "verified": true,
+      "unit": "szt",
+      "totalLengthMm": 1774,
+      "cuts": [
+        {
+          "partKey": "szafa/lewa.ld/sliding:drzwi-ld/SK1-KD",
+          "label": "SZ1-B1-SK1-KD",
+          "length": 481,
+          "stockLength": 1700
+        },
+        {
+          "partKey": "szafa/lewa.ld/sliding:drzwi-ld/SK2-KD",
+          "label": "SZ1-B1-SK2-KD",
+          "length": 481,
+          "stockLength": 1700
+        },
+        {
+          "partKey": "szafa/prawa.pg/sliding:drzwi-pg/SK1-KD",
+          "label": "SZ1-B2-K2-SK1-KD",
+          "length": 406,
+          "stockLength": 1700
+        },
+        {
+          "partKey": "szafa/prawa.pg/sliding:drzwi-pg/SK2-KD",
+          "label": "SZ1-B2-K2-SK2-KD",
+          "length": 406,
+          "stockLength": 1700
+        }
+      ],
+      "stock": [
+        {
+          "length": 1700,
+          "qty": 2,
+          "purchaseQty": 2
+        }
+      ]
+    },
+    {
+      "itemId": "gemini-18-tor-dolny",
+      "name": "Sevroll Gemini 18 — tor dolny",
+      "verified": true,
+      "unit": "szt",
+      "totalLengthMm": 1878,
+      "cuts": [
+        {
+          "partKey": "szafa/lewa.ld/sliding:drzwi-ld/TD",
+          "label": "SZ1-B1-TD",
+          "length": 1014,
+          "stockLength": 2350
+        },
+        {
+          "partKey": "szafa/prawa.pg/sliding:drzwi-pg/TD",
+          "label": "SZ1-B2-K2-TD",
+          "length": 864,
+          "stockLength": 2350
+        }
+      ],
+      "stock": [
+        {
+          "length": 2350,
+          "qty": 1,
+          "purchaseQty": 1
+        }
+      ]
+    },
+    {
+      "itemId": "gemini-18-tor-gorny",
+      "name": "Sevroll Gemini 18 — tor górny",
+      "verified": true,
+      "unit": "szt",
+      "totalLengthMm": 1878,
+      "cuts": [
+        {
+          "partKey": "szafa/lewa.ld/sliding:drzwi-ld/TG",
+          "label": "SZ1-B1-TG",
+          "length": 1014,
+          "stockLength": 2350
+        },
+        {
+          "partKey": "szafa/prawa.pg/sliding:drzwi-pg/TG",
+          "label": "SZ1-B2-K2-TG",
+          "length": 864,
+          "stockLength": 2350
+        }
+      ],
+      "stock": [
+        {
+          "length": 2350,
+          "qty": 1,
+          "purchaseQty": 1
+        }
+      ]
+    },
+    {
+      "itemId": "gemini-18-uchwyt-linia",
+      "name": "Sevroll Gemini 18 — profil uchwytu Fiona",
+      "verified": true,
+      "unit": "szt",
+      "totalLengthMm": 9376,
+      "cuts": [
+        {
+          "partKey": "szafa/lewa.ld/sliding:drzwi-ld/SK1-PRF:L",
+          "label": "SZ1-B1-SK1-PRF:L",
+          "length": 1622,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "szafa/lewa.ld/sliding:drzwi-ld/SK1-PRF:R",
+          "label": "SZ1-B1-SK1-PRF:R",
+          "length": 1622,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "szafa/lewa.ld/sliding:drzwi-ld/SK2-PRF:L",
+          "label": "SZ1-B1-SK2-PRF:L",
+          "length": 1622,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "szafa/lewa.ld/sliding:drzwi-ld/SK2-PRF:R",
+          "label": "SZ1-B1-SK2-PRF:R",
+          "length": 1622,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "szafa/prawa.pg/sliding:drzwi-pg/SK1-PRF:L",
+          "label": "SZ1-B2-K2-SK1-PRF:L",
+          "length": 722,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "szafa/prawa.pg/sliding:drzwi-pg/SK1-PRF:R",
+          "label": "SZ1-B2-K2-SK1-PRF:R",
+          "length": 722,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "szafa/prawa.pg/sliding:drzwi-pg/SK2-PRF:L",
+          "label": "SZ1-B2-K2-SK2-PRF:L",
+          "length": 722,
+          "stockLength": 2700
+        },
+        {
+          "partKey": "szafa/prawa.pg/sliding:drzwi-pg/SK2-PRF:R",
+          "label": "SZ1-B2-K2-SK2-PRF:R",
+          "length": 722,
+          "stockLength": 2700
+        }
+      ],
+      "stock": [
+        {
+          "length": 2700,
+          "qty": 4,
+          "purchaseQty": 4
+        }
+      ]
+    },
+    {
+      "itemId": "rura-drazka-owalna-30x15",
+      "name": "Drążek owalny 30×15 mm (rura stalowa lub aluminiowa)",
+      "verified": true,
+      "unit": "mb",
+      "totalLengthMm": 861,
+      "cuts": [
+        {
+          "partKey": "szafa/prawa.pd/rail:drazek",
+          "label": "SZ1-B2-DR1",
+          "length": 861
+        }
+      ],
+      "stock": []
+    }
+  ],
+  "edgeBands": [
+    {
+      "itemId": "abs-22x0.8-bialy",
+      "name": "Obrzeże ABS 22×0,8 mm, białe",
+      "verified": true,
+      "edges": 33,
+      "lengthMm": 27684,
+      "allowanceMm": 990,
+      "totalLengthMm": 28674,
+      "metres": 28.674
+    },
+    {
+      "itemId": "egger-abs-u708-st9-43x2",
+      "name": "EGGER ABS U708 ST9 Szary jasny, 43 × 2 mm",
+      "verified": true,
+      "edges": 1,
+      "lengthMm": 864,
+      "allowanceMm": 30,
+      "totalLengthMm": 894,
+      "metres": 0.894
+    }
+  ]
+}

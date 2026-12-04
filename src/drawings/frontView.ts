@@ -86,7 +86,10 @@ export function buildFrontView(
       if (bottom && w < max.x - min.x - EPS)
         dimensions.push(dimension('x', { x: a.x, y: max.y }, { x: b.x, y: max.y }, max.y + size * 0.85));
       if (h < max.y - min.y - EPS)
-        dimensions.push(dimension('y', { x: b.x, y: a.y }, b, b.x - Math.min(size * 0.45, w * 0.08)));
+        dimensions.push({
+          ...dimension('y', { x: b.x, y: a.y }, b, b.x - Math.min(size * 0.45, w * 0.08)),
+          halo: true,
+        });
       const fontSize = Math.min(size * 0.8, (w * 0.55) / (code.length * 0.7), h * 0.24);
       moduleLabels.push({
         kind: 'text',

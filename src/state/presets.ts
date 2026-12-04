@@ -2,6 +2,7 @@
 import type { Project } from '@/core/model/schema';
 import r1a from '../../fixtures/projects/R1a-szafa-przesuwna-2s.json';
 import r1b from '../../fixtures/projects/R1b-szafa-przesuwna-3s.json';
+import r2 from '../../fixtures/projects/R2-bryly-z-szufladami.json';
 
 function decodePreset(file: unknown): Project {
   const result = decodeProjectFile(file);
@@ -27,6 +28,7 @@ const empty: Project = {
 export const presets = {
   r1a: example,
   r1b: decodePreset(r1b),
+  r2: decodePreset(r2),
   empty,
 };
 export type PresetKey = keyof typeof presets;

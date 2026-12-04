@@ -45,10 +45,13 @@ function line(from: Point2, to: Point2): string {
   return `<line x1="${n(from.x)}" y1="${n(-from.y)}" x2="${n(to.x)}" y2="${n(-to.y)}"/>`;
 }
 
-function label(position: Point2, value: string, size: number, vertical = false): string {
+function label(position: Point2, value: string, size: number, vertical = false, halo = false): string {
   const coordinates = `${n(position.x)} ${n(-position.y)}`;
   const rotation = vertical ? ` transform="rotate(-90 ${coordinates})"` : '';
-  return `<text x="${n(position.x)}" y="${n(-position.y)}" font-size="${n(size)}" text-anchor="middle" fill="#393630" stroke="none"${rotation}>${escapeXml(value)}</text>`;
+  const outline = halo
+    ? `stroke="#fff" stroke-width="${n(size * 0.22)}" stroke-linejoin="round" paint-order="stroke"`
+    : 'stroke="none"';
+  return `<text x="${n(position.x)}" y="${n(-position.y)}" font-size="${n(size)}" text-anchor="middle" fill="#393630" ${outline}${rotation}>${escapeXml(value)}</text>`;
 }
 
 function dimension(entity: Extract<DrawingEntity, { kind: 'dimension' }>, size: number): string {
@@ -77,7 +80,7 @@ function dimension(entity: Extract<DrawingEntity, { kind: 'dimension' }>, size: 
     line(a, b),
     tickAt(start),
     tickAt(end),
-    label(position, entity.label, labelSize, !horizontal),
+    label(position, entity.label, labelSize, !horizontal, entity.halo),
   ].join('');
 }
 

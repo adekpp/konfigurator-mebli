@@ -117,7 +117,7 @@ export const pl = {
     preset: 'Wzorzec szafy',
     choosePreset: 'Wybierz wzorzec',
     choosePresetHint: 'Wybierz wzorzec w kroku „Wymiary i korpus”.',
-    presets: { r1a: 'R1a · 2 skrzydła', r1b: 'R1b · 3 skrzydła' },
+    presets: { r1a: 'R1a · 2 skrzydła', r1b: 'R1b · 3 skrzydła', r2: 'R2 · nadstawki i szuflady' },
     addSliding: 'Dodaj drzwi przesuwne',
     noSlidingSystem: 'Brak dostępnego systemu drzwi przesuwnych.',
     slidingSystem: 'System drzwi',

@@ -71,12 +71,13 @@ function catalogRefs(project: Project): [string, string, boolean][] {
 }
 
 describe('pliki wzorców w fixtures/projects', () => {
-  it('są wzorce R1a, R1b i układ dwóch brył z nadstawkami', () => {
+  it('zawiera projekty referencyjne R1, R2, nadstawek i drzwi ramowych', () => {
     expect(FILES).toEqual([
       'M5-korpusy-2x2.json',
       'M5-laguna-rama-gama.json',
       'R1a-szafa-przesuwna-2s.json',
       'R1b-szafa-przesuwna-3s.json',
+      'R2-bryly-z-szufladami.json',
     ]);
   });
 
