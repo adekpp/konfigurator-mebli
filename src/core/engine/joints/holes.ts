@@ -76,7 +76,14 @@ function collide(panel: Panel, a: Hole, b: Hole): boolean {
 }
 
 export function canDrill(panel: Panel, hole: Hole, existing: readonly Hole[]): boolean {
-  return holeFits(panel, hole) && existing.every((other) => sameHole(other, hole) || !collide(panel, hole, other));
+  const occupied = hole.fastener ? { ...hole, ...hole.fastener } : hole;
+  return (
+    holeFits(panel, occupied) &&
+    existing.every(
+      (other) =>
+        sameHole(other, hole) || !collide(panel, occupied, other.fastener ? { ...other, ...other.fastener } : other),
+    )
+  );
 }
 
 export function addHole(target: Hole[], hole: Hole): void {

@@ -17,6 +17,8 @@ export interface Hole {
   readonly z: number;
   readonly dia: number;
   readonly depth: number | 'through';
+  /** Przestrzeń zajęta przez mocowanie wsuwane w punkt trasowania. Nie zmienia wymiarów pracy na karcie. */
+  readonly fastener?: { readonly dia: number; readonly depth: number };
   /** Przy pogłębieniu pod łeb głębokość może zależeć od wybranego wkrętu. */
   readonly cb?: { readonly dia: number; readonly depth?: number };
   readonly purpose: string;
@@ -34,6 +36,8 @@ export interface Panel extends PanelSize {
   readonly machining: readonly Hole[];
   /** Tolerancja wymiaru krytycznego w mm (np. wypełnienie wsuwane w profile drzwi). */
   readonly fitTolerance?: number;
+  /** Element montowany w okuciach. Katalog określa wymiar gotowy bez domyślnego obrzeża. */
+  readonly unbanded?: true;
   /** Zakres gotowej długości między powierzchniami montażowymi dla elementów szuflady. */
   readonly lengthLimits?: { readonly min: number; readonly max: number };
 }
@@ -123,6 +127,18 @@ export interface InteriorDrawer {
   readonly bottom: PartKey;
   readonly supports: readonly PartKey[];
   readonly spacers: readonly PartKey[];
+  /** Handlowe elementy szuflady metalowej. Obwiednie służą do rzutów i sprawdzenia kolizji. */
+  readonly metal?: {
+    readonly heightClass: 'M' | 'K';
+    readonly profiles: readonly {
+      key: PartKey;
+      parent: PartKey;
+      role: 'left' | 'right' | 'front' | 'frontBracket' | 'handle' | 'runner';
+      bounds: Box3;
+    }[];
+    readonly screwOffsets: readonly number[];
+    readonly runnerFront: number;
+  };
 }
 
 export interface Diagnostic {

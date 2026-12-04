@@ -1,4 +1,4 @@
-[
+﻿[
   {
     "id": "plyta-wiorowa-18-biala",
     "name": "Płyta wiórowa laminowana 18 mm, biała (uni)",
@@ -183,6 +183,31 @@
       {
         "url": "https://www.egger.com/get_download/cd2d1780-3ac8-45f3-aa4e-e19965ff85fd/Technical_Datasheet_E1E05_TSCA_P2_CE_TD-191_English.pdf?country=DK",
         "note": "Egger P2, s. 1: moduł E = 1600 N/mm² dla grubości powyżej 13 do 20 mm."
+      }
+    ]
+  },
+  {
+    "id": "kronospan-8685-sm-16",
+    "name": "Kronospan 8685 SM Biel Alpejska 16 mm",
+    "maker": "Kronospan",
+    "verified": false,
+    "kind": "chipboard",
+    "decor": "Biel Alpejska",
+    "decorCode": "8685 SM",
+    "tNom": 16,
+    "tAct": 16,
+    "sheet": {
+      "l": 2800,
+      "w": 2070
+    },
+    "grain": false,
+    "previewColor": "#F5F5F3",
+    "kgM2": 10.4,
+    "remarks": "Sprawdź grubość gotowej płyty i rzeczywistą masę partii. Projekt szacuje 10,4 kg/m² przy gęstości 650 kg/m³.",
+    "sources": [
+      {
+        "url": "https://kronosfera.pl/k/plyta-meblowa-laminowana-biel-alpejska-8685-sm-16mm-grubosc-mm-16-wymiary-2800-x-2070-mm,3312,4944",
+        "note": "Dekor 8685 SM, format handlowy 2800 × 2070 × 16 mm."
       }
     ]
   }

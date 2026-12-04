@@ -325,11 +325,14 @@ function panelRole(role: Panel['role']): MaterialRole {
 }
 
 export function PanelMaterialForm({ unit, panel, catalog, dispatch }: PanelMaterialFormProps) {
-  const role = panelRole(panel.role);
+  const role = panel.role === 'drawerBottom' && panel.unbanded ? 'drawerBox' : panelRole(panel.role);
   const override = unit.overrides?.[panel.key];
   const sharedGeometry = role === 'back' || role === 'drawerBox' || (role === 'carcass' && panel.role !== 'partition');
   const boards = catalog.data.boards.filter(
-    (board) => matchesRole(board, role, unit, catalog) && (!sharedGeometry || approxEq(board.tAct, panel.t)),
+    (board) =>
+      matchesRole(board, role, unit, catalog) &&
+      (!panel.unbanded || board.kind === 'chipboard') &&
+      (!sharedGeometry || approxEq(board.tAct, panel.t)),
   );
 
   function update(patch: { boardId: string } | { grain: string }) {
@@ -372,7 +375,11 @@ export function PanelMaterialForm({ unit, panel, catalog, dispatch }: PanelMater
         </select>
       </label>
       {sharedGeometry && (
-        <p className="text-muted-foreground text-xs">Aby zmienić grubość, wybierz materiał dla roli „{ROLES[role]}”.</p>
+        <p className="text-muted-foreground text-xs">
+          {panel.unbanded
+            ? 'System TANDEMBOX wymaga płyty wiórowej 16 mm na dno i tył.'
+            : `Aby zmienić grubość, wybierz materiał dla roli „${ROLES[role]}”.`}
+        </p>
       )}
       <label className="grid gap-1 text-sm">
         Kierunek słojów przy cięciu

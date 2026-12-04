@@ -163,6 +163,13 @@ export default function SceneViewport({
                 {partLabel?.(part.key) ?? part.key}
               </option>
             ))}
+            {result.interiors
+              ?.flatMap((l) => l.drawers.flatMap((d) => (d.metal ? [d.left, d.right] : [])))
+              .map((key) => (
+                <option key={key} value={key}>
+                  {partLabel?.(key) ?? key}
+                </option>
+              ))}
           </select>
           {model.leaves.length > 0 && (
             <Button

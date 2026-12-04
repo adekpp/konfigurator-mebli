@@ -92,6 +92,20 @@ export function buildSceneModel(
 
   for (const interior of result.interiors ?? []) {
     for (const drawer of interior.drawers) {
+      if (drawer.metal) {
+        for (const p of drawer.metal.profiles) {
+          const { min, max } = p.bounds;
+          profiles.push({
+            ...profile(
+              p.key,
+              { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 },
+              boxSize(p.bounds),
+            ),
+            partKey: p.parent,
+          });
+        }
+        continue;
+      }
       for (const key of [drawer.left, drawer.right]) {
         const side = panelByKey.get(key);
         if (!side) continue;

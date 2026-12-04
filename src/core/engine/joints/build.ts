@@ -33,7 +33,7 @@ interface JoineryInput {
 
 function edgeBands(unit: FurnitureUnit, panel: Panel): Panel['edges'] {
   const edges = { ...panel.edges };
-  if (FRONT_BAND_ROLES.has(panel.role)) edges.D1 = unit.materials.edgeThin;
+  if (!panel.unbanded && FRONT_BAND_ROLES.has(panel.role)) edges.D1 = unit.materials.edgeThin;
   if (panel.role === 'sideLeft') edges.S1 = unit.materials.edgeThin;
   if (panel.role === 'sideRight') edges.S2 = unit.materials.edgeThin;
   const override = unit.overrides?.[panel.key]?.edges;

@@ -35,7 +35,9 @@ export function assemblyIcon(symbol: keyof typeof paths, size: number): Content 
 
 export function hardwareGauge(item: ManualHardware): Content {
   if (item.kind === 'drawerRunnerPair')
-    return { text: 'Para prowadnic bocznych. Sprawdź symbol i długość na opakowaniu.', fontSize: 8 };
+    return { text: 'Para prowadnic. Sprawdź symbol i długość na opakowaniu.', fontSize: 8 };
+  if (item.kind === 'drawerComponent')
+    return { text: 'Element systemowy. Sprawdź kod, stronę i komplet na liście okuć.', fontSize: 8 };
   if (item.kind === 'drawerMountingFixings')
     return { text: 'Dobierz osobno do kupionej pary, podparcia i grubości płyt.', fontSize: 8 };
   if (!item.gauge) {

@@ -25,7 +25,7 @@ interface ItemRef {
   readonly kind: HardwareKind;
   readonly fastener?: 'screw' | 'confirmat' | 'nail';
   readonly position?: string;
-  readonly profileRole?: 'handle' | 'bottomRail';
+  readonly profileRole?: 'handle' | 'bottomRail' | 'drawerInnerFront';
 }
 
 function itemRefs(data: CatalogData): ItemRef[] {
@@ -80,6 +80,30 @@ function itemRefs(data: CatalogData): ItemRef[] {
     });
   });
   data.drawerSystems.forEach((system, i) => {
+    if (system.metal) {
+      for (const field of ['backBracket', 'frontBrackets', 'handle'] as const)
+        refs.push({ path: ['drawerSystems', i, 'metal', field], id: system.metal[field], kind: 'drawerComponent' });
+      refs.push({
+        path: ['drawerSystems', i, 'metal', 'frontProfile'],
+        id: system.metal.frontProfile,
+        kind: 'profile',
+        profileRole: 'drawerInnerFront',
+      });
+      refs.push({
+        path: ['drawerSystems', i, 'metal', 'runnerScrew'],
+        id: system.metal.runnerScrew,
+        kind: 'fastener',
+        fastener: 'screw',
+      });
+      refs.push({
+        path: ['drawerSystems', i, 'metal', 'assemblyFixings'],
+        id: system.metal.assemblyFixings,
+        kind: 'drawerMountingFixings',
+      });
+      for (const [j, variant] of system.variants.entries()) {
+        refs.push({ path: ['drawerSystems', i, 'variants', j, 'sides'], id: variant.sides, kind: 'drawerComponent' });
+      }
+    }
     system.variants.forEach(({ itemId }, j) => {
       refs.push({ path: ['drawerSystems', i, 'variants', j, 'itemId'], id: itemId, kind: 'drawerRunnerPair' });
     });
@@ -133,6 +157,18 @@ export const CatalogDataSchema = CatalogDataBaseSchema.superRefine((data, ctx) =
   });
   const items = new Map(data.hardware.map((item) => [item.id, item]));
   data.drawerSystems.forEach((system, i) => {
+    if (
+      system.metal &&
+      !data.boards.some(
+        (b) => b.id === system.metal.boardId && b.kind === 'chipboard' && b.tNom === 16 && b.tAct === 16,
+      )
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['drawerSystems', i, 'metal', 'boardId'],
+        message: 'Dno i tył TANDEMBOX wymagają płyty wiórowej 16 mm.',
+      });
+    }
     const lengths = new Set<number>();
     const itemIds = new Set<string>();
     system.variants.forEach(({ nl, itemId }, j) => {

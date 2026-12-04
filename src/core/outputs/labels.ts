@@ -119,6 +119,7 @@ export function identifyParts(
   project: Project,
   panels: readonly Panel[],
   linear: readonly LinearPart[],
+  extraKeys: readonly PartKey[] = [],
 ): ReadonlyMap<PartKey, PartIdentity> {
   const tiers = indexTiers(project);
   const items = new Map<PartKey, PartIdentity>();
@@ -137,5 +138,6 @@ export function identifyParts(
   }
   for (const panel of panels) assign(panel.key, panel);
   for (const part of linear) assign(part.key);
+  for (const key of extraKeys) assign(key);
   return items;
 }

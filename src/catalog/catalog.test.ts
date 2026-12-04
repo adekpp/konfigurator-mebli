@@ -40,6 +40,7 @@ describe('katalog — zasady ADR 0005', () => {
 
   it('lista niezweryfikowanych pozycji jest stabilna (zmiana musi być widoczna w przeglądzie PR)', () => {
     expect(defaultCatalog.unverified()).toEqual([
+      'blum-antaro-mocowania', // #100 — mocowania dna, drewnianego tyłu i dystansów.
       'drazek-owalny-30x15', // #44 — rozpiętość bez podpory, naddatek długości, znaczenie odstępu 41 mm
       'egger-h1145-st10-18', // masa powierzchniowa i grubość rzeczywista partii
       'egger-u708-st9-18',
@@ -51,6 +52,7 @@ describe('katalog — zasady ADR 0005', () => {
       'hurtownia-ogolna', // #58 — parametry do potwierdzenia po wyborze hurtowni
       'katownik-meblowy', // #57 — model kątownika
       'konfirmat-7x50', // #56 — rozstaw łączników i głębokość otworu w czole
+      'kronospan-8685-sm-16',
       'mocowanie-scienne-2-katowniki', // #57 — model kątownika, wkręty do korpusu
       'sevroll-gemini-18', // #43 — strefa torów, obrzeże wypełnienia
       'sevroll-gemini-18-oaza', // #43 — strefa torów, mocowanie, dostępność profilu

@@ -18,6 +18,7 @@ export interface FrontDrawingInput {
   readonly panels: readonly Panel[];
   readonly nodes: readonly InteriorNode[];
   readonly rails: readonly InteriorRail[];
+  readonly drawerFronts?: readonly { key: string; bounds: Bounds2 }[];
   readonly connections?: readonly { from: { key: string; at: Point2 }; to: { key: string; at: Point2 } }[];
   readonly doors?: readonly FrontDoorBox[];
 }
@@ -140,6 +141,7 @@ export function buildFrontView(
     fitting.push({ kind: 'line', from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y } });
   }
   const connections = new Map<string, DrawingEntity>();
+  for (const p of input.drawerFronts ?? []) if (visibleInside(p.key)) fitting.push(rectangle(p.bounds));
   for (const { from, to } of input.connections ?? []) {
     if (!visibleInside(from.key) && !visibleInside(to.key)) continue;
     const ends = [from.at.x, from.at.y, to.at.x, to.at.y].join(',');

@@ -18,6 +18,17 @@ export function applyMaterialOverrides(
     // Materiał dzielników i wypełnień jest już uwzględniony przy obliczaniu ich położenia.
     if (!boardId || boardId === panel.boardId || panel.role === 'slidingFilling') return configured;
     const board = catalog.board(boardId);
+    if (panel.unbanded && board?.kind !== 'chipboard') {
+      const key = 'drawer.metalMaterials';
+      diagnostics.push({
+        key,
+        ruleId: key,
+        severity: 'error',
+        params: { id: boardId },
+        targets: { parts: [panel.key] },
+      });
+      return configured;
+    }
     if (board && approxEq(board.tAct, panel.t)) return { ...configured, boardId };
     const key = board ? 'material.overrideThickness' : 'catalog.missingBoard';
     diagnostics.push({

@@ -9,10 +9,13 @@ niezależnie od kodu, i są punktem odniesienia dla wyników złotych w `fixture
 | R1b — 2400 × 2300 × 650, 3 skrzydła, 3 kolumny, plecy dzielone | `fixtures/projects/R1b-szafa-przesuwna-3s.json` | [R1b.md](R1b.md) |
 | R2 — 1950 × 2400 × 650, dwie bryły z nadstawkami i szufladami | `fixtures/projects/R2-bryly-z-szufladami.json` | [R2.md](R2.md) |
 
+Warianty stalowych szuflad sprawdzamy na przykładzie światła 564 mm oraz prowadnic 500 mm.
+Wymiary płyt, otwory, zakupy i kolejność montażu opisuje [wzorzec Blum TANDEMBOX antaro M/K](blum-tandembox-antaro.md).
+
 Dla obu szaf sprawdzamy również kolejność łączenia paneli, zużycie okuć w poszczególnych krokach oraz kolejność
 osadzania skrzydeł. [Ręczny wzorzec montażu](montaz-R1.md)
 
-Katalog: wersja `2026.12.8` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
+Katalog: wersja `2026.12.10` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
 w tych dokumentach i ręcznej akceptacji wyników złotych.
 
 ## Oznaczenia źródeł

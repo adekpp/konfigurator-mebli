@@ -8,7 +8,16 @@ import { EPS } from '@/core/numeric/tolerance';
 import { type PlacedPanel, placed } from '../joints/contact';
 import { MODULE_HEAD_CLEARANCE } from '../joints/moduleContacts';
 import { buildDrawerBox } from '../parts/drawerBox';
-import type { Diagnostic, HardwarePlacement, InteriorDrawer, Panel, SlidingFrontLayout } from '../types';
+import { buildMetalDrawer } from '../parts/metalDrawer';
+import type {
+  Diagnostic,
+  HardwarePlacement,
+  Hole,
+  InteriorDrawer,
+  LinearPart,
+  Panel,
+  SlidingFrontLayout,
+} from '../types';
 import { drawerPassage } from './drawerPassage';
 import type { InteriorNode } from './solve';
 
@@ -49,8 +58,11 @@ export function buildDrawerInserts(input: DrawersInput) {
   const panels: Panel[] = [];
   const hardware: HardwarePlacement[] = [];
   const diagnostics: Diagnostic[] = [];
+  const linear: LinearPart[] = [];
+  const marks = new Map<string, Hole[]>();
+  const result = { drawers, panels, hardware, diagnostics, linear, marks };
   const cells = [...iterateNodes(tier.interior)].filter((n) => n.kind === 'cell' && n.insert?.kind === 'drawers');
-  if (!cells.length) return { drawers, panels, hardware, diagnostics };
+  if (!cells.length) return result;
   const hosts = input.panels
     .filter((p) => p.role === 'sideLeft' || p.role === 'sideRight' || p.role === 'partition')
     .map(placed);
@@ -80,23 +92,25 @@ export function buildDrawerInserts(input: DrawersInput) {
       report('unknownSystem');
       continue;
     }
-    const wood = catalog.board(unit.materials.drawerBox ?? unit.materials.carcass);
-    const hdf = catalog.board(unit.materials.back);
+    const wood = catalog.board(system.metal?.boardId ?? unit.materials.drawerBox ?? unit.materials.carcass);
+    const hdf = system.metal ? wood : catalog.board(unit.materials.back);
     const spacerBoard = catalog.board(unit.materials.carcass);
     const connector = catalog.connector(unit.construction.connector?.systemId ?? 'konfirmat-7x50');
     const nail = catalog.item('gwozdz-1.2x16');
+    const runnerScrew = system.metal && catalog.item(system.metal.runnerScrew);
     if (
       !wood ||
-      wood.kind === 'hdf' ||
+      (system.metal ? wood.kind !== 'chipboard' : wood.kind === 'hdf') ||
       !hdf ||
-      hdf.kind !== 'hdf' ||
       !spacerBoard ||
-      !connector ||
-      nail?.kind !== 'fastener' ||
-      nail.l <= hdf.tAct ||
-      !catalog.item('gtv-h45-mocowanie')
+      (!system.metal &&
+        (hdf.kind !== 'hdf' ||
+          !connector ||
+          nail?.kind !== 'fastener' ||
+          nail.l <= hdf.tAct ||
+          !catalog.item('gtv-h45-mocowanie')))
     ) {
-      report('materials');
+      report(system.metal ? 'metalMaterials' : 'materials');
       continue;
     }
     const { min, max } = bounds;
@@ -132,11 +146,11 @@ export function buildDrawerInserts(input: DrawersInput) {
     const flexHeights = weights.length ? largestRemainder(remaining, weights, precision) : [];
     let flexIndex = 0;
     let y = min.y;
-    const boxes: NonNullable<ReturnType<typeof buildDrawerBox>>[] = [];
+    const boxes: (NonNullable<ReturnType<typeof buildDrawerBox>> | ReturnType<typeof buildMetalDrawer>)[] = [];
     for (const item of insert.items) {
       const slot = 'mm' in item.height ? item.height.mm : (flexHeights[flexIndex++] ?? 0);
       const onStackedFloor = input.stackedFloorY !== undefined && Math.abs(y - input.stackedFloorY) <= EPS;
-      const bottomGap = 3 + (onStackedFloor ? MODULE_HEAD_CLEARANCE : 0);
+      const bottomGap = (system.metal ? 0 : 3) + (onStackedFloor ? MODULE_HEAD_CLEARANCE : 0);
       const supply = catalog.deriveDrawerSystem(insert.systemId, {
         openingWidth: max.x - min.x - (layers[0] + layers[1]) * t,
         usableDepth: max.z - min.z,
@@ -147,33 +161,46 @@ export function buildDrawerInserts(input: DrawersInput) {
         precision,
       });
       if (!supply.ok) {
-        report(supply.reason, { index: boxes.length + 1 });
+        report(
+          system.metal && ['depth', 'precision', 'length', 'height'].includes(supply.reason)
+            ? `metal${supply.reason[0]?.toUpperCase()}${supply.reason.slice(1)}`
+            : supply.reason,
+          { index: boxes.length + 1, ...(system.metal && { minimum: system.metal.minSlot }) },
+        );
         break;
       }
       const z = max.z - supply.nl;
       const bottom = y + bottomGap;
-      const wall = bottom + hdf.tAct;
-      const lhs = support(hosts, min.x, true, wall, wall + supply.sideHeight, z, max.z);
-      const rhs = support(hosts, max.x, false, wall, wall + supply.sideHeight, z, max.z);
+      const wall = bottom + (system.metal ? 0 : hdf.tAct);
+      const wallTop = wall + (system.metal ? system.metal.minSlot : supply.sideHeight);
+      const lhs = support(hosts, min.x, true, wall, wallTop, z, max.z);
+      const rhs = support(hosts, max.x, false, wall, wallTop, z, max.z);
       if (!lhs || !rhs) {
         report('support');
         break;
       }
-      const built = buildDrawerBox({
+      const common = {
         prefix,
         cellId: cell.id,
         id: item.id,
         systemId: system.id,
         box: supply,
         wood,
-        hdf,
-        runnerHeight: system.profileHeight,
-        connector,
-        origin: { x: min.x + layers[0] * t + supply.sideClearance, y: bottom, z },
-        hosts: [lhs, rhs],
         layers,
         spacerBoard,
-      });
+        hosts: [lhs, rhs] as const,
+        origin: { x: min.x + layers[0] * t + supply.sideClearance, y: bottom, z },
+      };
+      const built = system.metal
+        ? runnerScrew?.kind === 'fastener' &&
+          buildMetalDrawer({ ...common, system: system.metal, sideHeight: system.profileHeight, runnerScrew })
+        : connector &&
+          buildDrawerBox({
+            ...common,
+            hdf,
+            runnerHeight: system.profileHeight,
+            connector,
+          });
       if (!built) {
         report('joint', { index: boxes.length + 1 });
         break;
@@ -186,15 +213,23 @@ export function buildDrawerInserts(input: DrawersInput) {
         drawers.push(each.drawer);
         panels.push(...each.panels);
         hardware.push(...each.hardware);
+        if ('partialHoles' in each) {
+          linear.push(...each.linear);
+          for (const { key, hole } of each.partialHoles) {
+            const here = marks.get(key) ?? [];
+            here.push(hole);
+            marks.set(key, here);
+          }
+        }
       }
       diagnostics.push({
-        ruleId: 'drawer.checkFit',
-        key: 'drawer.checkFit',
+        ruleId: system.metal ? 'drawer.metalCheck' : 'drawer.checkFit',
+        key: system.metal ? 'drawer.metalCheck' : 'drawer.checkFit',
         severity: 'info',
         params: {},
         targets: { nodes: [cell.id] },
       });
     }
   }
-  return { drawers, panels, hardware, diagnostics };
+  return result;
 }
