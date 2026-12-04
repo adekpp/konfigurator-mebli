@@ -107,6 +107,7 @@ export function InspectorPanel({
               key={project.id + unit.id}
               unit={unit}
               ceilingH={project.room?.ceilingH ?? null}
+              assemblyIssue={design.assemblyPlan.blockers.find((b) => b.unitId === unit.id)?.message}
               dispatch={dispatch}
             />
           )}

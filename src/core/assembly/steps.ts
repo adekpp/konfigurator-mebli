@@ -15,6 +15,7 @@ type StepOptions = Pick<AssemblyStep, 'action' | 'title' | 'instruction'> & {
   view?: AssemblyCamera['view'];
   focus?: readonly PartKey[];
   explode?: SignedAxis;
+  explodeDistance?: number;
   repeat?: number;
   drilling?: AssemblyStep['drilling'];
 };
@@ -97,7 +98,7 @@ export class UnitSteps {
     ];
     const focus = options.focus ?? parts.map((part) => part.key);
     const dir = options.explode;
-    const explode = dir ? [...add].map((key) => ({ key, dir, dist: 80 })) : [];
+    const explode = dir ? [...add].map((key) => ({ key, dir, dist: options.explodeDistance ?? 80 })) : [];
     const previous = this.steps.at(-1);
     this.steps.push({
       id: [this.unitId, this.workpiece?.prefix, phase, key, options.token].filter(Boolean).join('|'),
