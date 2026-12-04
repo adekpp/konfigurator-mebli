@@ -146,6 +146,7 @@ function planUnit(
   )
     return unsupported('Do końcowego gniazda drążka potrzebna jest fizyczna płyta nośna.');
   const accessories = interiors.flatMap((layout) => layout.accessories ?? []);
+  const legs = interiors.flatMap((layout) => layout.legs ?? []);
   const warnings: AssemblyStep['warnings'][number][] = [];
   if (!ceilingKnown) warnings.push('ceiling');
   if (unit.construction.wallFixing === false) warnings.push('wallFixing');
@@ -166,7 +167,7 @@ function planUnit(
     ]
       .filter(Boolean)
       .join(' '),
-    context: [...panels, ...linear, ...glazing, ...accessories].map((part) => part.key).concat(metalSides),
+    context: [...panels, ...linear, ...glazing, ...accessories, ...legs].map((part) => part.key).concat(metalSides),
     tools: ['tape'],
     warnings,
   });
@@ -208,7 +209,8 @@ function planUnit(
   }
   if (
     plan.remaining.size ||
-    plan.fitted.size !== panels.length + linear.length + glazing.length + metalSides.length + accessories.length
+    plan.fitted.size !==
+      panels.length + linear.length + glazing.length + metalSides.length + accessories.length + legs.length
   ) {
     return unsupported('Nie wszystkie fizyczne elementy mają przypisaną obsługiwaną czynność montażową.');
   }

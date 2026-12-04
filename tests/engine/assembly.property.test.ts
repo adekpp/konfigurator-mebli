@@ -97,6 +97,8 @@ function checkPlan(built: BuildResult) {
               anchor: 'P7',
               finish: 'P11',
               drawerBox: 'P2',
+              drawerFacade: 'P2',
+              leg: 'P4',
               drawerBottom: 'P2',
               drawerRunner: 'P8',
             };

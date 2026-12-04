@@ -2,6 +2,7 @@ import { buildAssemblyPlan } from '@/core/assembly/plan';
 import type { Catalog } from '@/core/catalog/types';
 import { boxSize } from '@/core/geometry/vec';
 import type { FurnitureUnit, Project, Tier } from '@/core/model/schema';
+import { iterateNodes } from '@/core/model/traverse';
 import { buildOutputs } from '@/core/outputs';
 import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
@@ -14,6 +15,7 @@ import { attachRailSupports } from './layout/rail';
 import { solveInterior } from './layout/solve';
 import { buildBackPanels } from './parts/back';
 import { buildCarcass } from './parts/carcass';
+import { buildFurnitureLegs } from './parts/furnitureLegs';
 import { DEFAULT_BACK_GROOVE, groovedBack, grooveFits } from './parts/groovedBack';
 import { applyMaterialOverrides } from './parts/materialOverrides';
 import { buildSlidingFront } from './parts/sliding';
@@ -52,8 +54,6 @@ function buildModule(
 ): ModuleResult {
   const { construction, materials } = unit;
   const { x: w, y: h, z: d } = boxSize(module.bounds);
-  const dims = { w, h, d };
-  const { min: origin } = module.bounds;
   const target = unit.bodies.length === 1 && unit.bodies[0]?.tiers.length === 1 ? unit.id : tier.id;
   const { precision } = project.cuttingService;
   const board = catalog.board(materials.carcass);
@@ -64,8 +64,28 @@ function buildModule(
     return { ...EMPTY, diagnostics: [error(target, 'catalog.missingBoard', { id: missing ?? materials.carcass })] };
   }
 
+  const applied = [...iterateNodes(tier.interior)].some(
+    (n) => n.kind === 'cell' && n.insert?.kind === 'drawers' && n.insert.placement === 'external',
+  );
+  const face = applied ? catalog.board(materials.fronts ?? materials.carcass) : undefined;
+  if (applied && !face)
+    return {
+      ...EMPTY,
+      diagnostics: [error(target, 'catalog.missingBoard', { id: materials.fronts ?? materials.carcass })],
+    };
+  const base = construction.base;
+  const onLegs = module.tierIndex === 0 && base?.kind === 'legs';
+  const foot = onLegs ? catalog.item(base?.legSystemId ?? 'gtv-bd867-100') : undefined;
+  if (onLegs && foot?.kind !== 'furnitureLeg') return { ...EMPTY, diagnostics: [error(target, 'leg.system')] };
+  const leg = foot?.kind === 'furnitureLeg' ? foot : undefined;
+  const legHeight = leg ? (base?.h ?? leg.minHeight) : 0;
+  if (leg && (legHeight < leg.minHeight || legHeight > leg.maxHeight))
+    return { ...EMPTY, diagnostics: [error(target, 'leg.height', { min: leg.minHeight, max: leg.maxHeight })] };
+  const dims = { w, h: h - legHeight, d: d - (face?.tAct ?? 0) };
+  const origin = { ...module.bounds.min, y: module.bounds.min.y + legHeight };
   const prefix = module.partPrefix;
-  const baseHeight = module.tierIndex === 0 && construction.base?.kind !== 'none' ? (construction.base?.h ?? 100) : 0;
+  const baseHeight =
+    !onLegs && module.tierIndex === 0 && construction.base?.kind !== 'none' ? (construction.base?.h ?? 100) : 0;
   const groove = backKind === 'groove' ? (construction.back?.groove ?? DEFAULT_BACK_GROOVE) : undefined;
   if (groove && backBoard && !grooveFits(groove, backBoard.tAct, board.tAct, dims.d)) {
     return { ...EMPTY, diagnostics: [error(target, 'back.grooveFit')] };
@@ -145,6 +165,19 @@ function buildModule(
     front: doors?.layout,
     ...(module.tierIndex > 0 && { stackedFloorY: carcass.opening.y0 }),
   });
+  const bottom = panels.find((p) => p.role === 'bottom');
+  const feet = leg && bottom ? buildFurnitureLegs(bottom, panels, leg, legHeight) : undefined;
+  if (leg) {
+    if (!feet) diagnostics.push(error(target, 'leg.space'));
+    else
+      diagnostics.push({
+        ruleId: 'leg.load',
+        key: 'leg.load',
+        severity: 'warning',
+        params: { name: leg.name },
+        targets: { nodes: [target] },
+      });
+  }
   panels.push(...drawers.panels);
   diagnostics.push(...drawers.diagnostics);
   const accessories = buildAccessories({
@@ -163,8 +196,11 @@ function buildModule(
     topOfColumn,
     panels: applyMaterialOverrides(
       panels.map((panel) => {
-        const extra = drawers.marks.get(panel.key);
-        return extra ? { ...panel, machining: [...panel.machining, ...extra] } : panel;
+        const extra = [
+          ...(drawers.marks.get(panel.key) ?? []),
+          ...(bottom?.key === panel.key && feet ? feet.holes : []),
+        ];
+        return extra.length ? { ...panel, machining: [...panel.machining, ...extra] } : panel;
       }),
       unit,
       catalog,
@@ -184,6 +220,7 @@ function buildModule(
       ...interiorHardware,
       ...joinery.hardware,
       ...drawers.hardware,
+      ...(feet?.hardware ?? []),
       ...accessories.hardware,
     ],
     linear: [...(doors?.linear ?? []), ...interior.linear, ...drawers.linear],
@@ -195,6 +232,7 @@ function buildModule(
         dividers: interior.dividers,
         rails: interior.rails,
         drawers: drawers.drawers,
+        ...(feet && { legs: feet.legs }),
         ...(accessories.accessories.length && { accessories: accessories.accessories }),
       },
     ],
@@ -248,12 +286,7 @@ export function build(project: Project, catalog: Catalog): BuildResult {
   const sliding: SlidingFrontLayout[] = [];
   const interiors: InteriorLayout[] = [];
   for (const unit of project.units) {
-    if (
-      unit.type !== 'wardrobe' ||
-      unit.construction.top === 'over' ||
-      unit.construction.bottom === 'over' ||
-      unit.construction.base?.kind === 'legs'
-    ) {
+    if (unit.type === 'builtIn' || unit.construction.top === 'over' || unit.construction.bottom === 'over') {
       diagnostics.push(error(unit.id, 'carcass.unsupported'));
       continue;
     }

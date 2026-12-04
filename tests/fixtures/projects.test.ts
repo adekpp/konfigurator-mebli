@@ -79,6 +79,9 @@ describe('pliki wzorców w fixtures/projects', () => {
       'R1a-szafa-przesuwna-2s.json',
       'R1b-szafa-przesuwna-3s.json',
       'R2-bryly-z-szufladami.json',
+      'R5-regal.json',
+      'R6-komoda.json',
+      'R7-rtv.json',
     ]);
   });
 
