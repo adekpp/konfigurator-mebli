@@ -18,6 +18,8 @@ Po uruchomieniu wybierz szafę R1a (dwa skrzydła) lub R1b (trzy skrzydła). Mo�
 układ wnętrza, drzwi i materiały. Projekt zapisuje się automatycznie w przeglądarce.
 W kroku „Eksport” wybierz materiał i numer arkusza, aby obejrzeć orientacyjny rozkrój. Możesz tam także
 pobrać listę formatek w CSV lub XLSX i wydrukować etykiety PDF dla poszczególnych sztuk.
+W kroku „Okucia” sprawdzisz ilości potrzebne do zamówienia. Listę okuć pobierzesz w CSV i XLSX
+zarówno z tego kroku, jak i z „Eksportu”. Każda pozycja ma oznaczenie stanu weryfikacji.
 
 Bieżący stan i plan: [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md), [`docs/plan-wdrozenia.md`](docs/plan-wdrozenia.md).
 

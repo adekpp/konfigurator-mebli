@@ -4,10 +4,12 @@ import type { Diagnostic, Panel } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { universalCsv } from '@/core/outputs/exporters/universalCsv';
 import type { CutListRow } from '@/core/outputs/types';
-import { makeCutListWorkbook } from '@/export/cutListXlsx';
+import { cutListWorkbookSheets } from '@/export/cutListXlsx';
 import { createLabelsPdf } from '@/export/exportWorkerClient';
+import { writeWorkbookInWorker } from '@/export/xlsxWorkerClient';
 import { cutListCopy as copy } from '@/i18n/cutList';
 import { Button } from '@/ui/components/ui/button';
+import { download } from './download';
 
 interface CutListExportProps {
   readonly rows: readonly CutListRow[];
@@ -15,20 +17,6 @@ interface CutListExportProps {
   readonly project: Project;
   readonly catalog: Catalog;
   readonly diagnostics: readonly Diagnostic[];
-}
-
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  try {
-    link.click();
-  } finally {
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
 }
 
 export function CutListExport({ rows, panels, project, catalog, diagnostics }: CutListExportProps) {
@@ -53,7 +41,7 @@ export function CutListExport({ rows, panels, project, catalog, diagnostics }: C
       const blob =
         format === 'csv'
           ? new Blob([universalCsv(input)], { type: 'text/csv;charset=utf-8' })
-          : await makeCutListWorkbook(input);
+          : await writeWorkbookInWorker(cutListWorkbookSheets(input));
       download(blob, `lista-formatek-${exportedAt.slice(0, 10)}.${format}`);
     } catch {
       setFailed(true);
@@ -64,6 +52,7 @@ export function CutListExport({ rows, panels, project, catalog, diagnostics }: C
 
   return (
     <section className="grid gap-3" aria-label={copy.exportHeading} aria-busy={Boolean(busy)}>
+      <h3 className="font-medium text-sm">{copy.exportHeading}</h3>
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" size="sm" disabled={unavailable || Boolean(busy)} onClick={() => void exportFile('csv')}>
           {copy.downloadCsv}

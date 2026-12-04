@@ -15,10 +15,14 @@ function encodeCell(cell: CutListCell): string {
 }
 
 /** Uniwersalne CSV dla polskiej hurtowni i Excela, kodowane przez aplikację jako UTF-8. */
+export function encodeCsvRows(rows: readonly (readonly CutListCell[])[]): string {
+  return `\ufeff${rows.map((row) => row.map(encodeCell).join(';')).join('\r\n')}\r\n`;
+}
+
 export function universalCsv(input: CutListExportInput): string {
   const rows: (readonly CutListCell[])[] = cutListIntroduction(input);
   for (const table of cutListTables(input)) {
     rows.push([], ['Materiał', table.name], table.header, ...table.rows, [], ...table.footer);
   }
-  return `\ufeff${rows.map((row) => row.map(encodeCell).join(';')).join('\r\n')}\r\n`;
+  return encodeCsvRows(rows);
 }

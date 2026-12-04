@@ -60,8 +60,15 @@ export const BoardSchema = z.strictObject({
 });
 export type Board = z.infer<typeof BoardSchema>;
 
+/** Dane zakupowe zgodne ze źródłami pozycji; tekst zamiennika identyfikuje produkt u dostawcy. */
+const purchaseCodes = {
+  manufacturerCode: z.string().trim().min(1).max(100).exactOptional(),
+  alternatives: z.array(z.string().trim().min(1).max(200)).min(1).exactOptional(),
+};
+
 export const EdgeBandSchema = z.strictObject({
   ...metaShape,
+  ...purchaseCodes,
   material: z.enum(['abs', 'pvc', 'pp', 'melamine']),
   decorCode: z.string().min(1).max(40).exactOptional(),
   decor: z.string().min(1).max(100),
@@ -74,6 +81,7 @@ export type EdgeBand = z.infer<typeof EdgeBandSchema>;
 
 const itemShape = {
   ...metaShape,
+  ...purchaseCodes,
   /** Jednostka w liście okuć. */
   unit: z.enum(['szt', 'mb', 'kpl']),
   /** Wielkość opakowania (zaokrąglanie ilości w liście zakupów). */

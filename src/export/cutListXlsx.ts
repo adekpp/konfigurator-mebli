@@ -1,21 +1,12 @@
-import type { Cell, Sheet } from 'write-excel-file/universal';
 import {
   type CutListCell,
   type CutListExportInput,
   cutListIntroduction,
   cutListTables,
 } from '@/core/outputs/exporters/cutListTables';
+import { dataCell, safeText, type WorkbookCell, type WorkbookSheet } from './xlsxCells';
 
 const COLUMN_WIDTHS = [7, 32, 22, 10, 30, 7, 13, 14, 8, 12, 21, 21, 21, 21, 46, 13, 13, 46, 30];
-
-function safeText(value: string): string {
-  return value.toWellFormed().replace(/[\p{Cc}\ufffe\uffff]/gu, (char) => ('\t\n\r'.includes(char) ? char : '�'));
-}
-
-function dataCell(value: CutListCell): Cell {
-  // Dane tekstowe trafiają do shared strings. Format 'Formula' nie jest używany nawet dla znaków = lub + na początku.
-  return typeof value === 'string' ? { type: String, value: safeText(value) } : value;
-}
 
 function sheetName(raw: string, used: Set<string>): string {
   const cleaned = safeText(raw)
@@ -38,11 +29,11 @@ function sheetName(raw: string, used: Set<string>): string {
   }
 }
 
-function heading(value: string, columnSpan: number, bold: boolean): Cell {
-  return { type: String, value: safeText(value), columnSpan, ...(bold ? { fontWeight: 'bold' } : {}) };
+function heading(value: string, columnSpan: number, bold: boolean): WorkbookCell {
+  return { value: safeText(value), columnSpan, ...(bold ? { fontWeight: 'bold' } : {}) };
 }
 
-function summaryRow(row: readonly CutListCell[]): Cell[] {
+function summaryRow(row: readonly CutListCell[]): WorkbookCell[] {
   const [first, ...rest] = row;
   if (typeof first !== 'string') return row.map(dataCell);
   return [
@@ -54,7 +45,7 @@ function summaryRow(row: readonly CutListCell[]): Cell[] {
   ];
 }
 
-export function cutListWorkbookSheets(input: CutListExportInput): Sheet<Blob>[] {
+export function cutListWorkbookSheets(input: CutListExportInput): WorkbookSheet[] {
   const used = new Set<string>();
   const intro = cutListIntroduction(input).map(summaryRow);
   return cutListTables(input).map((table) => ({
@@ -65,7 +56,7 @@ export function cutListWorkbookSheets(input: CutListExportInput): Sheet<Blob>[] 
       ...intro,
       [],
       [heading(table.name, COLUMN_WIDTHS.length, true)],
-      table.header.map((value) => ({ type: String, value, fontWeight: 'bold' })),
+      table.header.map((value) => ({ value, fontWeight: 'bold' as const })),
       ...table.rows.map((row) => row.map(dataCell)),
       [],
       ...table.footer.map(summaryRow),
@@ -73,10 +64,10 @@ export function cutListWorkbookSheets(input: CutListExportInput): Sheet<Blob>[] 
   }));
 }
 
-/** Wczytuje bibliotekę dopiero przy eksporcie, także w przeglądarce. */
+/** Zapis bezpośredni, również w Node. Interfejs przeglądarkowy wysyła te same arkusze do workera. */
 export async function makeCutListWorkbook(input: CutListExportInput): Promise<Blob> {
   const sheets = cutListWorkbookSheets(input);
   if (!sheets.length) throw new RangeError('Brak formatek do eksportu');
-  const { default: writeExcelFile } = await import('write-excel-file/universal');
-  return writeExcelFile(sheets).toBlob();
+  const { writeWorkbook } = await import('./writeWorkbook');
+  return writeWorkbook(sheets);
 }
