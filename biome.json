@@ -1,0 +1,120 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": ["**", "!docs/research", "!fixtures/golden", "!pnpm-lock.yaml"]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120,
+    "lineEnding": "lf"
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "arrowParentheses": "always"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "src/core/**",
+        "src/catalog/**",
+        "src/nesting/**",
+        "src/i18n/**",
+        "src/drawings/**",
+        "src/render/scene/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "Czysty moduł nie może zależeć od React (ADR 0002, CLAUDE.md).",
+                  "react-dom": "Czysty moduł nie może zależeć od React DOM (ADR 0002).",
+                  "three": "Czysty moduł nie może zależeć od three.js — użyj src/render/scene (dane) i src/render/three (ADR 0002).",
+                  "zustand": "Stan aplikacji należy do src/state, nie do czystych modułów (ADR 0002).",
+                  "idb-keyval": "Zapis należy do src/persistence (ADR 0002).",
+                  "comlink": "Workery należą do src/workers (ADR 0002)."
+                },
+                "patterns": [
+                  {
+                    "group": ["@react-three/*", "zustand/*", "react/*", "react-dom/*", "three/*"],
+                    "message": "Czysty moduł nie może zależeć od bibliotek UI/3D (ADR 0002)."
+                  },
+                  {
+                    "group": [
+                      "@/ui",
+                      "@/ui/*",
+                      "@/state",
+                      "@/state/*",
+                      "@/render/three",
+                      "@/render/three/*",
+                      "@/export",
+                      "@/export/*",
+                      "@/workers",
+                      "@/workers/*",
+                      "@/persistence",
+                      "@/persistence/*"
+                    ],
+                    "message": "Czysty moduł nie może importować warstwy aplikacji (kierunek importów: plan, „Struktura repozytorium”)."
+                  }
+                ]
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "Czysty moduł nie może używać DOM (ADR 0002).",
+                  "document": "Czysty moduł nie może używać DOM (ADR 0002).",
+                  "navigator": "Czysty moduł nie może używać API przeglądarki (ADR 0002).",
+                  "localStorage": "Zapis należy do src/persistence (ADR 0002).",
+                  "sessionStorage": "Zapis należy do src/persistence (ADR 0002).",
+                  "indexedDB": "Zapis należy do src/persistence (ADR 0002).",
+                  "performance": "Rdzeń jest deterministyczny — bez pomiaru czasu (ADR 0002).",
+                  "Date": "Rdzeń jest deterministyczny — datę przekazuje wywołujący (ADR 0002)."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

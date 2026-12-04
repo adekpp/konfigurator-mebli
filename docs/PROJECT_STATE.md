@@ -12,9 +12,10 @@ wymiary i dokumentację producentów. Pierwszy wzorzec: szafa wolnostojąca z dr
 ## Śledzenie
 
 - Repozytorium: https://github.com/adekpp/konfigurator-mebli (prywatne)
-- GitHub Project: _uzupełniane przy bootstrapie_
+- GitHub Project: https://github.com/users/adekpp/projects/1 („Konfigurator mebli”, pola Status i Priority)
 - Kamienie milowe: M0–M9 (opis rezultatu w każdym milestonie; szczegóły w `docs/plan-wdrozenia.md`)
-- Aktywny milestone: **M0 Fundament**
+- Epiki: #1 (M0) … #10 (M9); zadania są ich natywnymi sub-issues
+- Aktywny milestone: **M0 Fundament** (epik #1)
 
 ## Konwencje
 
