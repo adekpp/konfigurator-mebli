@@ -1,7 +1,10 @@
-﻿import type { Catalog } from '@/core/catalog/types';
+﻿import { useId, useState } from 'react';
+import { matchesSlidingFillingBoard } from '@/core/catalog/slidingFilling';
+import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
+import type { SlidingFrontLayout } from '@/core/engine/types';
 import type { FurnitureUnit } from '@/core/model/schema';
-import { pl } from '@/i18n/pl';
+import { formatMm, formatNumber, pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import { fieldClass } from './NumberField';
 
@@ -11,14 +14,17 @@ interface SlidingDoorsFormProps {
   unit: FurnitureUnit;
   catalog: Catalog;
   dispatch: (command: EditCommand) => void;
+  layout?: SlidingFrontLayout | undefined;
 }
 
-export function SlidingDoorsForm({ unit, catalog, dispatch }: SlidingDoorsFormProps) {
+export function SlidingDoorsForm({ unit, catalog, dispatch, layout }: SlidingDoorsFormProps) {
   const copy = pl.configuration;
   const tier = unit.bodies[0]?.tiers[0];
   const front = unit.fronts.find((front) => front.kind === 'sliding' && front.tierId === tier?.id);
   const systems = catalog.data.slidingSystems;
   const firstSystem = systems[0];
+  const [pickedIndex, pickLeaf] = useState(0);
+  const fillingHintId = useId();
 
   if (front?.kind !== 'sliding') {
     return tier && firstSystem ? (
@@ -41,10 +47,39 @@ export function SlidingDoorsForm({ unit, catalog, dispatch }: SlidingDoorsFormPr
     );
   }
 
+  const system = catalog.slidingSystem(front.systemId);
+  const geometry = layout?.frontId === front.id ? layout : undefined;
+  const documented = system?.maxDocumentedLeaves ?? LEAF_COUNTS.length + 1;
+  const count = front.leafCount;
+  const canChooseCount = (value: number) => value <= documented;
+  const index = Math.min(pickedIndex, (geometry?.leaves.length ?? 1) - 1);
+  const leaf = geometry?.leaves[index];
+  const partKey = leaf?.fillingKey;
+  const storedOverride = partKey === undefined ? undefined : unit.overrides?.[partKey];
+  const overriddenBoard = storedOverride?.boardId;
+  const baseBoardId = front.leaves[index]?.fillings[0]?.materialId ?? unit.materials.fronts ?? unit.materials.carcass;
+  const boards = system
+    ? catalog.data.boards.filter((board) => matchesSlidingFillingBoard(board, system.fillingT))
+    : [];
+  const isDocumentedCount = geometry === undefined || geometry.n <= documented;
+
+  function chooseBoard(boardId: string) {
+    if (partKey === undefined) return;
+    const override = { ...storedOverride };
+    if (boardId) override.boardId = boardId;
+    else delete override.boardId;
+    dispatch({
+      type: 'setPartOverride',
+      unitId: unit.id,
+      partKey,
+      override: Object.keys(override).length > 0 ? override : null,
+    });
+  }
+
   return (
     <div className="grid gap-4">
       <label className="grid gap-1 font-medium text-sm">
-        {copy.slidingSystem}
+        System i profil uchwytu
         <select
           className={fieldClass}
           value={front.systemId}
@@ -74,14 +109,26 @@ export function SlidingDoorsForm({ unit, catalog, dispatch }: SlidingDoorsFormPr
             });
           }}
         >
-          <option value="auto">{copy.automatic}</option>
-          {LEAF_COUNTS.map((count) => (
+          <option value="auto">
+            {geometry && count === 'auto' ? `${copy.automatic} (${geometry.n})` : copy.automatic}
+          </option>
+          {typeof count === 'number' && !canChooseCount(count) && (
+            <option value={count} disabled>
+              {count} · poza instrukcją
+            </option>
+          )}
+          {LEAF_COUNTS.filter(canChooseCount).map((count) => (
             <option key={count} value={count}>
               {count}
             </option>
           ))}
         </select>
       </label>
+      {!isDocumentedCount && (
+        <p className="text-sm text-destructive">
+          Instrukcja tego wariantu opisuje od 2 do {documented} skrzydeł. Zmień liczbę przed zamówieniem.
+        </p>
+      )}
       <label className="flex min-h-8 items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -93,6 +140,103 @@ export function SlidingDoorsForm({ unit, catalog, dispatch }: SlidingDoorsFormPr
         />
         {copy.softClose}
       </label>
+      {geometry && system && leaf && (
+        <>
+          <fieldset className="m-0 min-w-0 border-t pt-3">
+            <legend className="pr-2 font-medium text-sm">Skrzydła</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {geometry.leaves.map((candidate, leafIndex) => (
+                <Button
+                  key={candidate.fillingKey ?? leafIndex}
+                  type="button"
+                  size="sm"
+                  variant={index === leafIndex ? 'secondary' : 'outline'}
+                  aria-label={`Skrzydło ${leafIndex + 1}`}
+                  aria-pressed={index === leafIndex}
+                  onClick={() => pickLeaf(leafIndex)}
+                >
+                  {leafIndex + 1}
+                </Button>
+              ))}
+            </div>
+          </fieldset>
+          <label className="grid gap-1 font-medium text-sm">
+            Materiał wypełnienia
+            <select
+              className={fieldClass}
+              value={overriddenBoard ?? ''}
+              disabled={partKey === undefined || boards.length === 0}
+              onChange={(event) => chooseBoard(event.currentTarget.value)}
+            >
+              <option value="">Z projektu · {catalog.board(baseBoardId)?.name ?? baseBoardId}</option>
+              {overriddenBoard && !boards.some(({ id }) => id === overriddenBoard) && (
+                <option value={overriddenBoard} disabled>
+                  Płyta niedostępna · {overriddenBoard}
+                </option>
+              )}
+              {boards.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <dl className="grid gap-1.5 text-sm tabular-nums">
+            <div className="flex flex-wrap justify-between gap-x-2">
+              <dt className="text-muted-foreground">Skrzydło, szer. × wys.</dt>
+              <dd>
+                {formatNumber(geometry.leafW)} × {formatMm(geometry.leafH)}
+              </dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-2">
+              <dt className="text-muted-foreground">Formatka, dł. × szer.</dt>
+              <dd>
+                {formatNumber(geometry.filling.h)} × {formatMm(geometry.filling.w)}
+              </dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-2">
+              <dt className="text-muted-foreground">Masa samej płyty</dt>
+              <dd
+                className={
+                  leaf.fillingMassKg !== undefined && leaf.fillingMassKg > system.maxLeafKg
+                    ? 'font-medium text-destructive'
+                    : undefined
+                }
+              >
+                {leaf.fillingMassKg === undefined ? '—' : `ok. ${formatNumber(leaf.fillingMassKg)} kg`}
+              </dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-2">
+              <dt className="text-muted-foreground">Limit z okuciami</dt>
+              <dd>{formatNumber(system.maxLeafKg)} kg</dd>
+            </div>
+          </dl>
+          <details className="border-y py-2 text-sm">
+            <summary className="cursor-pointer font-medium">Długości torów</summary>
+            <dl className="mt-2 grid gap-2 text-muted-foreground tabular-nums">
+              {geometry.tracks.map((track) => (
+                <div key={track.itemId} className="flex flex-wrap justify-between gap-x-2">
+                  <dt>{track.position === 'top' ? 'Tor górny' : 'Tor dolny'}</dt>
+                  <dd>
+                    {formatMm(track.length)}{' '}
+                    {track.stockLength === undefined ? '· brak odcinka' : `z ${formatMm(track.stockLength)}`}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+          {system.maxFillingsPerLeaf === 1 && (
+            <div className="grid justify-items-start gap-1.5">
+              <Button type="button" size="sm" variant="outline" aria-describedby={fillingHintId} disabled>
+                Podziel wypełnienie
+              </Button>
+              <p id={fillingHintId} className="text-muted-foreground text-xs">
+                Gemini ma jedną płytę na skrzydło. Podziały i lustra przewidziano dla systemu Laguna.
+              </p>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

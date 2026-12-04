@@ -1,8 +1,8 @@
-﻿import { selectStock } from '@/core/catalog/stock';
+﻿import { matchesSlidingFillingBoard } from '@/core/catalog/slidingFilling';
+import { selectStock } from '@/core/catalog/stock';
 import type { Catalog } from '@/core/catalog/types';
 import type { Precision } from '@/core/model/cuttingService';
 import type { FurnitureUnit, SlidingFront } from '@/core/model/schema';
-import { approxEq } from '@/core/numeric/tolerance';
 import type { Diagnostic, HardwarePlacement, LinearPart, Opening, Panel, SlidingFrontLayout } from '../types';
 import { createPanel } from './panel';
 
@@ -76,11 +76,12 @@ export function buildSlidingFront({
   const handleStock = handle?.kind === 'profile' ? handle.stockLengths : undefined;
   const stockLength = handleStock && selectStock(geometry.leafH, handleStock);
   const leaves = geometry.leaves.map((leaf, index) => {
+    const leafNumber = index + 1;
+    const fillingKey = `${key}/SK${leafNumber}-WP`;
     const zCentre = opening.zFront - trackZone + (leaf.channel + 0.5) * laneDepth;
-    const worldLeaf = { ...leaf, x0: opening.x0 + leaf.x0, x1: opening.x0 + leaf.x1, zCentre };
+    const worldLeaf = { ...leaf, x0: opening.x0 + leaf.x0, x1: opening.x0 + leaf.x1, zCentre, fillingKey };
     if (depth < trackZone) return worldLeaf;
 
-    const leafNumber = index + 1;
     const fillings = front.leaves[index]?.fillings ?? [];
     const filling = fillings[0];
     if (
@@ -92,16 +93,16 @@ export function buildSlidingFront({
       return worldLeaf;
     }
 
-    const boardId = filling?.materialId ?? unit.materials.fronts ?? unit.materials.carcass;
+    const boardId =
+      unit.overrides?.[fillingKey]?.boardId ?? filling?.materialId ?? unit.materials.fronts ?? unit.materials.carcass;
     const board = catalog.board(boardId);
-    if (board?.kind !== 'chipboard' || !approxEq(board.tNom, geometry.leafT) || board.tAct > laneDepth) {
+    if (!board || !matchesSlidingFillingBoard(board, geometry.leafT) || board.tAct > laneDepth) {
       diagnostics.push(
         problem(front, 'sliding.fillingBoard', { leaf: leafNumber, id: boardId, thickness: geometry.leafT }),
       );
       return worldLeaf;
     }
 
-    const fillingKey = `${key}/SK${leafNumber}-WP`;
     panels.push({
       ...createPanel({
         key: fillingKey,
@@ -132,7 +133,8 @@ export function buildSlidingFront({
       itemId: system.kitItemId,
       position: { x: (worldLeaf.x0 + worldLeaf.x1) / 2, y: leafY0, z: zCentre },
     });
-    return { ...worldLeaf, fillingKey };
+    const fillingMassKg = (geometry.filling.h * geometry.filling.w * board.kgM2) / 1_000_000;
+    return { ...worldLeaf, fillingMassKg };
   });
 
   if (panels.length > 0 && handleStock && stockLength === undefined) {

@@ -11,6 +11,11 @@ for (const { width, columns } of [
     await dimension.fill(String(width));
     await dimension.press('Enter');
     const steps = page.getByRole('navigation', { name: 'Kroki' });
+    await steps.getByRole('button', { name: 'Drzwi przesuwne', exact: true }).click();
+    await page.getByRole('button', { name: 'Dodaj drzwi przesuwne', exact: true }).click();
+    await expect(page.getByRole('combobox', { name: 'Liczba skrzydeł' }).locator('option:checked')).toHaveText(
+      `Automatycznie (${columns})`,
+    );
     await steps.getByRole('button', { name: 'Wnętrze' }).click();
     const editor = page.getByRole('region', { name: 'Edytor wnętrza' });
     const cells = editor.getByRole('button', { name: /^Komora / });

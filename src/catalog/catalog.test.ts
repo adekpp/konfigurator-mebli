@@ -49,6 +49,7 @@ describe('katalog — zasady ADR 0005', () => {
       'konfirmat-7x50', // #56 — rozstaw łączników i głębokość otworu w czole
       'mocowanie-scienne-2-katowniki', // #57 — model kątownika, wkręty do korpusu
       'sevroll-gemini-18', // #43 — strefa torów, obrzeże wypełnienia
+      'sevroll-gemini-18-oaza', // #43 — strefa torów, mocowanie, dostępność profilu
       'system-32-podporki-d5', // #56 — głębokość otworów 12 mm
       'zaslepka-konfirmatu-biala', // #56 — model zaślepki
     ]);

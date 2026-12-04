@@ -177,6 +177,8 @@ export const SlidingDoorSystemDataSchema = z.strictObject({
   /** Grubość płyty wypełnienia, dla której system jest przeznaczony (mm). */
   fillingT: mm,
   maxLeafKg: z.number().positive().max(200),
+  /** Ostatni wariant liczby skrzydeł opisany w instrukcji producenta. */
+  maxDocumentedLeaves: z.int().min(2).max(12).exactOptional(),
   /** Ile wypełnień może mieć jedno skrzydło (Gemini 18: jedno, z płyty). */
   maxFillingsPerLeaf: z.int().min(1).max(10),
   /** Czy wypełnienia z płyty się okleja. */

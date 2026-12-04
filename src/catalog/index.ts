@@ -17,12 +17,15 @@ import wallFixings from './data/wallFixings.json';
 import { deriveSevrollGemini18 } from './sliding/sevrollGemini18';
 
 /** Wersja katalogu; zmiana wartości lub pozycji podnosi wersję (projekt zapisuje ją jako `catalogVersion`). */
-export const CATALOG_VERSION = '2026.12.2';
+export const CATALOG_VERSION = '2026.12.3';
 
 /** Preset profilu hurtowni dla nowych projektów. */
 export const DEFAULT_CUTTING_SERVICE_ID = 'hurtownia-ogolna';
 
-const slidingRegistry = new Map<string, SlidingDoorSystem['derive']>([['sevroll-gemini-18', deriveSevrollGemini18]]);
+const slidingRegistry = new Map<string, SlidingDoorSystem['derive']>([
+  ['sevroll-gemini-18', deriveSevrollGemini18],
+  ['sevroll-gemini-18-oaza', deriveSevrollGemini18],
+]);
 
 /** Surowe dane katalogu (przed walidacją). */
 export const CATALOG_DATA: unknown = {

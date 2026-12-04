@@ -67,6 +67,8 @@ export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' |
   readonly leaves: readonly (SlidingDeriveResult['leaves'][number] & {
     readonly zCentre: number;
     readonly fillingKey?: PartKey;
+    /** Masa samej płyty, bez profili i pozostałych okuć. */
+    readonly fillingMassKg?: number;
   })[];
 }
 

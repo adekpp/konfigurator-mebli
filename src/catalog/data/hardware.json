@@ -168,6 +168,22 @@
     ]
   },
   {
+    "id": "gemini-18-uchwyt-oaza",
+    "name": "Sevroll Gemini 18 — profil uchwytu Oaza",
+    "maker": "Sevroll",
+    "verified": true,
+    "unit": "szt",
+    "kind": "profile",
+    "role": "handle",
+    "stockLengths": [2700],
+    "sources": [
+      {
+        "url": "https://www.demos-trade.pl/product-file/download/55390#page=1",
+        "note": "Linia Fiona i Oaza, s. 1–2: rączka Oaza do płyty 18 mm, odcinek handlowy 2,70 m, długość cięcia równa wysokości skrzydła"
+      }
+    ]
+  },
+  {
     "id": "wkret-3.5x16",
     "name": "Wkręt do drewna 3,5×16",
     "maker": "dowolny producent",

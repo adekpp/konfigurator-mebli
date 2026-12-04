@@ -16,6 +16,7 @@ const empty: Project = {
   name: 'Pusta szafa',
   units: example.units.map((unit) => ({
     ...unit,
+    fronts: [],
     bodies: unit.bodies.map((body) => ({
       ...body,
       tiers: body.tiers.map((tier) => ({ ...tier, interior: { id: tier.interior.id, kind: 'cell' } })),
