@@ -24,6 +24,7 @@ export const PANEL_ROLES = {
   drawerLeft: axis6('+z', '-y', '+x'),
   drawerRight: axis6('-z', '-y', '-x'),
   drawerFront: axis6('+x', '-y', '-z'),
+  drawerFacade: axis6('+x', '-y', '-z'),
   drawerBack: axis6('-x', '-y', '+z'),
   drawerBottom: axis6('+z', '+x', '+y'),
   drawerSpacer: axis6('-z', '-y', '-x'),

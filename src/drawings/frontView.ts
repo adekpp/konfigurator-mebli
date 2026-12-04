@@ -1,7 +1,7 @@
 import { accessoryFrontRect, accessoryShape } from '@/core/engine/layout/accessoryShape';
 import type { NicheLayout } from '@/core/engine/layout/niche';
 import type { InteriorNode, InteriorRail } from '@/core/engine/layout/solve';
-import type { InteriorAccessory, Panel } from '@/core/engine/types';
+import type { InteriorAccessory, InteriorLeg, Panel } from '@/core/engine/types';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import { EPS } from '@/core/numeric/tolerance';
 import { formatNumber, pl } from '@/i18n/pl';
@@ -27,6 +27,8 @@ export interface FrontDrawingInput {
   readonly rails: readonly InteriorRail[];
   readonly accessories?: readonly InteriorAccessory[];
   readonly drawerFronts?: readonly { key: string; bounds: Bounds2 }[];
+  readonly legs?: readonly InteriorLeg[];
+  readonly facades?: readonly { key: string; label: string; bounds: Bounds2; handle: Bounds2 }[];
   readonly connections?: readonly { from: { key: string; at: Point2 }; to: { key: string; at: Point2 } }[];
   readonly doors?: readonly FrontDoorBox[];
 }
@@ -65,6 +67,16 @@ export function buildFrontView(
   const { panels, nodes, rails, doors = [] } = input;
   const carcass = panels.filter(({ role }) => STRUCTURE.has(role)).map((p) => rectangle(panelWorldBox(p.placement, p)));
   if (!carcass.length) return undefined;
+  const footXs = new Set<string>();
+  for (const leg of input.legs ?? []) {
+    const { x, y } = leg.centre;
+    const projected = [x, y, leg.height].join('/');
+    if (footXs.has(projected)) continue;
+    footXs.add(projected);
+    carcass.push(
+      rectangle({ min: { x: x - leg.shaftSize / 2, y }, max: { x: x + leg.shaftSize / 2, y: y + leg.height } }),
+    );
+  }
 
   const min = {
     x: Math.min(...carcass.map(({ bounds }) => bounds.min.x)),
@@ -149,6 +161,15 @@ export function buildFrontView(
       }
     }
   }
+  if (showDoors)
+    for (const facade of input.facades ?? []) {
+      frontLeaves.push({
+        ...rectangle(facade.bounds),
+        surface: 'board',
+        part: { key: facade.key, label: facade.label },
+      });
+      frontLeaves.push({ ...rectangle(facade.handle), surface: 'profile' });
+    }
   const clearModules = new Set(
     doors.filter((door) => door.fillings?.some((f) => f.kind === 'glass')).map((door) => door.modulePrefix),
   );
@@ -189,7 +210,13 @@ export function buildFrontView(
       outline.push(rectangle(panelWorldBox(panel.placement, panel)));
   }
   return {
-    title: doorsVisible ? pl.drawing.frontWithDoors : pl.drawing.frontWithoutDoors,
+    title: input.facades?.length
+      ? showDoors
+        ? 'Rzut z frontami'
+        : 'Rzut wnętrza'
+      : doorsVisible
+        ? pl.drawing.frontWithDoors
+        : pl.drawing.frontWithoutDoors,
     bounds: {
       min: { x: Math.min(min.x, niche?.leftWall ?? min.x) - size * 2.55, y: min.y - size * 0.55 },
       max: {

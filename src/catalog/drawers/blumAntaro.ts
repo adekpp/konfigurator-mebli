@@ -10,7 +10,9 @@ export const deriveBlumAntaro: DeriveDrawerSystem = (input, system) => {
     return { ok: false, reason: 'dimensions' };
   if (Math.abs(sideThickness - 16) > EPS || Math.abs(bottomThickness - 16) > EPS)
     return { ok: false, reason: 'metalMaterials' };
-  if (height + EPS < system.metal.minSlot) return { ok: false, reason: 'height' };
+  const external = input.placement === 'external';
+  const minSlot = external ? system.metal.externalMinSlot : system.metal.minSlot;
+  if (height + EPS < minSlot) return { ok: false, reason: 'height' };
   const variants = system.variants.filter((v) => nl === 'auto' || v.nl === nl);
   if (!variants.length) return { ok: false, reason: 'length' };
   const runner = variants
@@ -18,7 +20,8 @@ export const deriveBlumAntaro: DeriveDrawerSystem = (input, system) => {
     .sort((a, b) => b.nl - a.nl)[0];
   if (!runner) return { ok: false, reason: 'depth' };
   const frontLength = q(lw - 132, precision, 'down');
-  if (frontLength <= 0 || lw - 132 > 1036 + EPS) return { ok: false, reason: 'metalWidth' };
+  if (lw <= 87 || (!external && (frontLength <= 0 || lw - 132 > 1036 + EPS)))
+    return { ok: false, reason: 'metalWidth' };
   // Producent podaje nominalne wymiary płyt, bez tolerancji na rozszerzenie/zawężenie całego zestawu.
   if (!isMultipleOf(lw - 75, precision)) return { ok: false, reason: 'precision' };
   return {

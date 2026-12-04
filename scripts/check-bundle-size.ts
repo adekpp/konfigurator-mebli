@@ -36,11 +36,12 @@ import { gzipSync } from 'node:zlib';
  * Po integracji z montażem pionowym suma wynosi 862,37 kB, start 76,39 kB gzip.
  * Minifix 15 (#106) dodaje dobór złączy, wiercenia i sprawdzanie kolejności składania. Całość 866,62 kB.
  * Drzwi uchylne (#113) dodają dwa katalogi zawiasów, solver, obróbkę R3 i leniwy formularz. Całość ok. 875 kB.
+ * Wzorce R5–R7, katalog nóżek i zewnętrzne fronty szuflad (#115), po R3/R4: 77,28 kB startu i 890,80 kB łącznie.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
   // Pomiary wnęki, fizyczne mocowania i wspólny front R4 (#114); po M6 około 883,5 kB gzip.
-  totalJsGzip: 885_000,
+  totalJsGzip: 893_000,
 };
 
 export interface BundleBudgets {

@@ -65,11 +65,22 @@ export const hingeHardware: HardwareItem[] = [
     unit: 'kpl',
     spacing: 128,
     length: 168,
-    width: 13,
+    width: 14,
     projection: 25.5,
+    screwLength: 22,
+    threadDepth: 6.5,
     manufacturerCode: 'UZ-RAY-128-20M',
     verified: true,
-    sources: [{ url: 'https://gtv.com.pl/produkt/UZ-RAY-128-20M/' }],
+    sources: [
+      {
+        url: 'https://assets.gtv.com.pl/assets/attachments/karta_produktowa/UZ-RAY_GZ-RAY__KP__PL-EN-UA-HU_2025.pdf',
+        note: 'Wariant 128, rysunek ze s. 2. Większy obrys poprzeczny 14 mm.',
+      },
+      {
+        url: 'https://gtv.com.pl/produkt/UZ-RAY-128-20M/',
+        note: 'Opakowanie z dwiema śrubami M4 × 22. Strona podaje szerokość 13 mm.',
+      },
+    ],
   },
 ];
 const bands = (heights: readonly number[], masses: readonly number[]) =>

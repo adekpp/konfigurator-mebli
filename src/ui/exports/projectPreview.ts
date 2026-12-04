@@ -54,7 +54,7 @@ export async function projectPreviewPng(project: Project, design: BuildResult): 
     const y = heading + Math.floor(i / cols) * cardHeight;
     const inside = cardWidth - 40;
     const input = frontDrawingInput(design, unit);
-    const views = input.doors?.length ? [false, true] : [false];
+    const views = input.doors?.length || input.facades?.length ? [false, true] : [false];
     ctx.fillStyle = '#c9d1c9';
     ctx.fillRect(x, y, inside, 2);
     ctx.fillStyle = '#273831';
@@ -73,7 +73,11 @@ export async function projectPreviewPng(project: Project, design: BuildResult): 
       const viewX = x + index * (viewWidth + 32);
       ctx.fillStyle = '#506259';
       ctx.font = 'bold 19px Arial, sans-serif';
-      ctx.fillText(doors ? 'Drzwi zamknięte' : 'Wnętrze', viewX, y + 113);
+      ctx.fillText(
+        doors ? (input.facades?.length ? 'Fronty zamknięte' : 'Drzwi zamknięte') : 'Wnętrze',
+        viewX,
+        y + 113,
+      );
       await drawView(ctx, drawing, viewX, y + 130, viewWidth, cardHeight - 164);
     }
   }

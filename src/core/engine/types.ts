@@ -74,6 +74,8 @@ export interface HardwarePlacement {
       | 'rail'
       | 'leaf'
       | 'track'
+      | 'drawerFacade'
+      | 'leg'
       | 'drawerRunner'
       | 'drawerBox'
       | 'drawerBottom'
@@ -143,8 +145,18 @@ export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' |
   })[];
 }
 
+export interface InteriorLeg {
+  readonly shaftSize: number;
+  readonly plateSize: number;
+  readonly section: 'square' | 'round';
+  readonly key: PartKey;
+  readonly itemId: string;
+  readonly centre: Vec3;
+  readonly height: number;
+}
 export interface InteriorLayout {
   readonly hinged?: readonly HingedLeaf[];
+  readonly legs?: readonly InteriorLeg[];
   readonly unitId: string;
   readonly tierId: string;
   readonly nodes: readonly InteriorNode[];
@@ -201,6 +213,16 @@ export interface InteriorDrawer {
   readonly rightSpacer: number;
   readonly boxWidth: number;
   readonly sideClearance: number;
+  readonly facade?: {
+    readonly key: PartKey;
+    readonly handleId: string;
+    readonly handleCentre: Vec3;
+    readonly length: number;
+    readonly width: number;
+    readonly projection: number;
+    readonly pitch: number;
+    readonly stabilizers: readonly Vec3[];
+  };
   readonly runnerHeight: number;
   readonly runnerY: number;
   readonly left: PartKey;

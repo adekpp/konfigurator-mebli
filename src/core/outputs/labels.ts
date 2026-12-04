@@ -24,6 +24,7 @@ export const PANEL_NAMES: Readonly<Record<PanelRole, string>> = {
   drawerLeft: 'Bok szuflady',
   drawerRight: 'Bok szuflady',
   drawerFront: 'Czoło szuflady',
+  drawerFacade: 'Front zewnętrzny szuflady',
   drawerBack: 'Tył szuflady',
   drawerBottom: 'Dno szuflady',
   drawerSpacer: 'Dystans do prowadnicy',
@@ -68,7 +69,7 @@ function labelLayout(root: LayoutNode): ReadonlyMap<string, string> {
       if (node.insert?.kind === 'drawers') {
         for (const item of node.insert.items) {
           const code = `SF${++drawer}`;
-          for (const panel of ['BL', 'BP', 'CZ', 'TY', 'DN', 'DL', 'DP']) {
+          for (const panel of ['BL', 'BP', 'CZ', 'TY', 'DN', 'DL', 'DP', 'FZ']) {
             labels.set(`drawer:${item.id}:${panel}`, `${code}-${panel}`);
           }
         }

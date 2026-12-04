@@ -1,0 +1,165 @@
+{
+  "format": "konfigurator-mebli/projekt",
+  "schemaVersion": 3,
+  "catalogVersion": "2026.12.17",
+  "appVersion": "0.0.0",
+  "project": {
+    "schemaVersion": 3,
+    "id": "wzorzec-r7",
+    "name": "R7 — Szafka RTV z otwartą wnęką",
+    "catalogVersion": "2026.12.17",
+    "cuttingService": {
+      "presetId": "hurtownia-ogolna",
+      "name": "Hurtownia — profil ogólny",
+      "sheet": {
+        "l": 2800,
+        "w": 2070
+      },
+      "kerf": 4.4,
+      "trim": 10,
+      "minPart": {
+        "long": 240,
+        "short": 100
+      },
+      "precision": 1,
+      "tolerance": 1,
+      "bandAllowance": 30,
+      "services": {
+        "cups": false,
+        "groove": false
+      }
+    },
+    "room": {
+      "ceilingH": 2500
+    },
+    "units": [
+      {
+        "id": "n1",
+        "code": "RTV1",
+        "type": "tvUnit",
+        "dims": {
+          "w": 1800,
+          "h": 450,
+          "d": 400
+        },
+        "construction": {
+          "top": "between",
+          "bottom": "between",
+          "back": {
+            "kind": "nailed"
+          },
+          "base": {
+            "kind": "legs",
+            "h": 100,
+            "legSystemId": "gtv-sqa100-01"
+          },
+          "connector": {
+            "systemId": "konfirmat-7x50",
+            "autoSwitch": false
+          },
+          "wallFixing": true,
+          "frontGaps": {
+            "outer": 2,
+            "between": 2
+          }
+        },
+        "materials": {
+          "carcass": "plyta-wiorowa-18-biala",
+          "back": "hdf-3-bialy",
+          "edgeThin": "abs-22x0.8-bialy",
+          "fronts": "plyta-wiorowa-18-biala"
+        },
+        "bodies": [
+          {
+            "id": "n2",
+            "width": {
+              "flex": 1
+            },
+            "tiers": [
+              {
+                "id": "n3",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "kind": "split",
+                  "id": "n11",
+                  "axis": "x",
+                  "children": [
+                    {
+                      "kind": "cell",
+                      "id": "n4",
+                      "insert": {
+                        "kind": "drawers",
+                        "id": "n5",
+                        "placement": "external",
+                        "systemId": "gtv-h45-prestige",
+                        "nl": "auto",
+                        "items": [
+                          {
+                            "id": "n6",
+                            "height": {
+                              "flex": 1
+                            }
+                          }
+                        ],
+                        "spacer": "auto"
+                      }
+                    },
+                    {
+                      "kind": "cell",
+                      "id": "n7"
+                    },
+                    {
+                      "kind": "cell",
+                      "id": "n8",
+                      "insert": {
+                        "kind": "drawers",
+                        "id": "n9",
+                        "placement": "external",
+                        "systemId": "gtv-h45-prestige",
+                        "nl": "auto",
+                        "items": [
+                          {
+                            "id": "n10",
+                            "height": {
+                              "flex": 1
+                            }
+                          }
+                        ],
+                        "spacer": "auto"
+                      }
+                    }
+                  ],
+                  "sizes": [
+                    {
+                      "mm": 350
+                    },
+                    {
+                      "flex": 1
+                    },
+                    {
+                      "mm": 350
+                    }
+                  ],
+                  "dividers": [
+                    {
+                      "id": "n12",
+                      "kind": "partition"
+                    },
+                    {
+                      "id": "n13",
+                      "kind": "partition"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "fronts": []
+      }
+    ],
+    "nextId": 14
+  }
+}

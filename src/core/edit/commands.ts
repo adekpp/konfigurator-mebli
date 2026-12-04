@@ -81,6 +81,7 @@ export const EditCommandSchema = z.discriminatedUnion('type', [
     slidingFront: SlidingFrontInputSchema.exactOptional(),
   }),
   z.strictObject({ type: z.literal('removeUnit'), unitId: IdSchema }),
+  z.strictObject({ type: z.literal('setUnitType'), unitId: IdSchema, unitType: UnitTypeSchema }),
   z.strictObject({ type: z.literal('setUnitDims'), unitId: IdSchema, dims: DimsSchema.partial() }),
   z.strictObject({ type: z.literal('addBody'), unitId: IdSchema }),
   z.strictObject({ type: z.literal('addTier'), unitId: IdSchema, bodyId: IdSchema }),

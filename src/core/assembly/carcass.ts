@@ -70,6 +70,23 @@ export function planCarcass(
   located.sort((a, b) => (Math.abs(a.min.x - b.min.x) > CONTACT_TOL ? a.min.x - b.min.x : a.min.y - b.min.y));
   if (upright && (!module || ceiling === undefined))
     return uprightBlock(unit.id, 'geometry', 'Brakuje wysokości stanowiska lub obwiedni korpusu.');
+  const feet = plan.facts('leg');
+  if (feet.length) {
+    const bottom = feet[0]?.assembly.parts[0];
+    const parts = [...new Set(feet.flatMap((f) => f.assembly.parts.slice(1)))];
+    plan.add('P4', {
+      key: 'furnitureLegs',
+      action: 'attach',
+      title: 'Zamocuj nóżki do dolnego wieńca',
+      instruction:
+        'Podeprzyj osobno wieniec spodem do góry. Dopasuj płyty nóżek do punktów na karcie wierceń. Sprawdź łby wkrętów w otworach płyt i dobierz pilot do materiału. Przykręć każdą stopę czterema wkrętami. Ustaw jednakową wysokość początkową. Przy montażu pionowym przygotuj podparcie wieńca na wysokości nóżek.',
+      add: parts,
+      context: bottom ? [bottom] : [],
+      facts: feet,
+      tools: ['driver', 'level', 'depthStop'],
+      warnings: ['verifyHardware'],
+    });
+  }
   const plinths = panels.filter((p) => p.role === 'plinthFront' || p.role === 'plinthRear');
   const camFrame = unit.construction.connector?.systemId === 'minifix-15-m200';
   if (camFrame) {
@@ -229,8 +246,9 @@ export function planCarcass(
     key: 'raise',
     action: 'raise',
     title: 'Postaw korpus w dwie osoby',
-    instruction:
-      'Sprawdź prześwit na całej drodze obrotu i usuń przeszkody. W dwie osoby podeprzyjcie korpus i postawcie go, obracając wokół dolnej przedniej krawędzi.',
+    instruction: feet.length
+      ? 'Użyjcie stabilnych podpór i sprzętu odpowiedniego do masy korpusu. Unieście go ze znacznym prześwitem pod nóżkami, obróćcie pod kontrolą i opuśćcie pionowo na wszystkie stopy. Podczas obrotu chrońcie nóżki przed bocznym naciskiem.'
+      : 'Sprawdź prześwit na całej drodze obrotu i usuń przeszkody. W dwie osoby podeprzyjcie korpus i postawcie go, obracając wokół dolnej przedniej krawędzi.',
     context: frame,
     warnings: ceiling !== undefined ? ['twoPersons'] : ['twoPersons', 'ceiling'],
   });

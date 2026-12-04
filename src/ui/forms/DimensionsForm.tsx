@@ -1,27 +1,56 @@
+import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import { initialNiche } from '@/core/engine/layout/niche';
 import { DEFAULT_BACK_GROOVE } from '@/core/engine/parts/groovedBack';
 import { type Construction, DimsSchema, type FurnitureUnit } from '@/core/model/schema';
+import { iterateNodes } from '@/core/model/traverse';
 import { pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import { fieldClass, NumberField } from './NumberField';
 
 interface DimensionsFormProps {
   unit: FurnitureUnit;
+  catalog: Catalog;
   ceilingH: number | null;
   assemblyIssue?: string | undefined;
   dispatch: (command: EditCommand) => void;
 }
 
+function hasExternalDrawers(node: FurnitureUnit['bodies'][number]['tiers'][number]['interior']): boolean {
+  return [...iterateNodes(node)].some(
+    (cell) => cell.kind === 'cell' && cell.insert?.kind === 'drawers' && cell.insert.placement === 'external',
+  );
+}
+
 const DIMENSIONS = ['w', 'h', 'd'] as const;
 
-export function DimensionsForm({ unit, ceilingH, assemblyIssue, dispatch }: DimensionsFormProps) {
+export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatch }: DimensionsFormProps) {
   const copy = pl.configuration;
   const { construction } = unit;
   const setConstruction = (patch: Partial<Construction>) =>
     dispatch({ type: 'setConstruction', unitId: unit.id, construction: { ...construction, ...patch } });
   const base = construction.base;
   const baseKind = base?.kind ?? 'plinth';
+  const legs = catalog.data.hardware.filter((item) => item.kind === 'furnitureLeg');
+  const footId = base?.legSystemId ?? 'gtv-bd867-100';
+  const foot = legs.find((item) => item.id === footId);
+  const setFoot = (id: string) => {
+    const next = legs.find((item) => item.id === id);
+    if (!next) return;
+    const h = Math.min(
+      next.maxHeight,
+      Math.max(next.minHeight, baseKind === 'legs' ? (base?.h ?? next.minHeight) : next.minHeight),
+    );
+    setConstruction({ base: { kind: 'legs', legSystemId: id, h } });
+  };
+  const gaps = construction.frontGaps ?? { outer: 2, between: 2 };
+  const typeNames: Record<FurnitureUnit['type'], string> = {
+    wardrobe: 'Szafa wolnostojąca',
+    builtIn: 'Szafa wnękowa',
+    shelving: 'Regał',
+    chest: 'Komoda',
+    tvUnit: 'Szafka RTV',
+  };
   const backKind = construction.back?.kind ?? 'nailed';
   const assembly = construction.assembly;
   const setAssembly = (patch: Partial<NonNullable<Construction['assembly']>>) =>
@@ -32,7 +61,33 @@ export function DimensionsForm({ unit, ceilingH, assemblyIssue, dispatch }: Dime
     <div className="grid gap-6">
       <fieldset className="grid min-w-0 gap-3">
         <legend className="mb-3 font-semibold text-sm">{copy.dimensions}</legend>
-        {unit.type === 'builtIn' && <p className="text-sm">Wymiary korpusów wynikają z pomiarów w kroku Wnęka.</p>}
+        <label className="grid gap-1 font-medium text-sm">
+          Rodzaj mebla
+          <select
+            className={fieldClass}
+            value={unit.type}
+            onChange={(e) => {
+              const unitType = (Object.keys(typeNames) as FurnitureUnit['type'][]).find(
+                (key) => key === e.currentTarget.value,
+              );
+              if (unitType) dispatch({ type: 'setUnitType', unitId: unit.id, unitType });
+            }}
+          >
+            {Object.entries(typeNames)
+              .filter(([key]) => key !== 'builtIn' || unit.type === 'builtIn')
+              .map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+          </select>
+        </label>
+        {unit.type === 'builtIn' && (
+          <p className="text-sm">
+            Wymiary korpusów wynikają z pomiarów w kroku Wnęka. Zmiana rodzaju mebla usuwa pomiary, blendy i wspólne
+            drzwi wnęki z torami. Możesz ją cofnąć.
+          </p>
+        )}
         {(unit.type === 'wardrobe' || (unit.type === 'builtIn' && !unit.niche)) && (
           <Button
             variant="outline"
@@ -182,15 +237,42 @@ export function DimensionsForm({ unit, ceilingH, assemblyIssue, dispatch }: Dime
           <select
             className={fieldClass}
             value={baseKind}
-            onChange={(event) =>
-              setConstruction({ base: { kind: event.currentTarget.value === 'none' ? 'none' : 'plinth' } })
-            }
+            onChange={(event) => {
+              const kind = event.currentTarget.value;
+              if (kind === 'legs' && legs[0]) setFoot(legs[0].id);
+              else setConstruction({ base: { kind: kind === 'none' ? 'none' : 'plinth' } });
+            }}
           >
-            {baseKind === 'legs' && <option value="legs">{copy.legs}</option>}
+            <option value="legs">{copy.legs}</option>
             <option value="plinth">{copy.plinth}</option>
             <option value="none">{copy.none}</option>
           </select>
         </label>
+        {baseKind === 'legs' && (
+          <>
+            <label className="grid gap-1 font-medium text-sm">
+              Model nóżek
+              <select className={fieldClass} value={footId} onChange={(e) => setFoot(e.currentTarget.value)}>
+                {!foot && <option value={base?.legSystemId ?? ''}>{base?.legSystemId ?? 'Wybierz model nóżek'}</option>}
+                {legs.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} · {item.manufacturerCode}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {foot && (
+              <NumberField
+                label="Wysokość nóżek"
+                value={base?.h ?? foot.minHeight}
+                min={foot.minHeight}
+                max={foot.maxHeight}
+                step="any"
+                onCommit={(h) => setConstruction({ base: { kind: 'legs', legSystemId: foot.id, h } })}
+              />
+            )}
+          </>
+        )}
         {baseKind === 'plinth' && (
           <>
             <NumberField
@@ -238,6 +320,30 @@ export function DimensionsForm({ unit, ceilingH, assemblyIssue, dispatch }: Dime
           />
           {copy.wallFixing}
         </label>
+        {(unit.type === 'chest' ||
+          unit.type === 'tvUnit' ||
+          construction.frontGaps ||
+          unit.bodies.some((body) => body.tiers.some((tier) => hasExternalDrawers(tier.interior)))) && (
+          <fieldset className="grid gap-3">
+            <legend className="font-medium text-sm">Szczeliny frontów</legend>
+            {(
+              [
+                ['outer', 'Szczelina przy obrysie korpusu'],
+                ['between', 'Szczelina między frontami'],
+              ] as const
+            ).map(([key, label]) => (
+              <NumberField
+                key={key}
+                label={label}
+                value={gaps[key]}
+                min={0}
+                max={10}
+                step="any"
+                onCommit={(v) => setConstruction({ frontGaps: { ...gaps, [key]: v } })}
+              />
+            ))}
+          </fieldset>
+        )}
       </fieldset>
     </div>
   );

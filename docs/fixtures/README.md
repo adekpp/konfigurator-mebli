@@ -10,6 +10,9 @@ niezależnie od kodu, i są punktem odniesienia dla wyników złotych w `fixture
 | R2 — 1950 × 2400 × 650, dwie bryły z nadstawkami i szufladami | `fixtures/projects/R2-bryly-z-szufladami.json` | [R2.md](R2.md) |
 | R3 — 1000 × 2200 × 600, dwa fronty uchylne, drążek i szuflady | `fixtures/projects/R3-szafa-uchylna.json` | [R3.md](R3.md) |
 | R4 — zabudowa nierównej wnęki, trzy korpusy i wspólne drzwi | `fixtures/projects/R4-zabudowa-wnekowa.json` | [R4.md](R4.md) |
+| R5 — regał 800 × 1800 × 350 | `fixtures/projects/R5-regal.json` | [R5](R5-R7.md#r5) |
+| R6 — komoda 1000 × 800 × 450 | `fixtures/projects/R6-komoda.json` | [R6](R5-R7.md#r6) |
+| R7 — szafka RTV 1800 × 450 × 400 | `fixtures/projects/R7-rtv.json` | [R7](R5-R7.md#r7) |
 | M5 — szafa montowana pionowo przy suficie 2375 mm | `fixtures/projects/M5-montaz-pionowy.json` | [Plan i granice dostępu](montaz-pionowy.md) |
 
 Warianty stalowych szuflad sprawdzamy na przykładzie światła 564 mm oraz prowadnic 500 mm.

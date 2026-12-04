@@ -1,0 +1,57 @@
+{
+  "hardware": [
+    {
+      "itemId": "gwozdz-1.2x16",
+      "name": "Gwóźdź 1,2×16 (do pleców HDF)",
+      "verified": false,
+      "unit": "szt",
+      "qty": 56,
+      "purchaseQty": 56
+    },
+    {
+      "itemId": "katownik-meblowy",
+      "name": "Kątownik do mocowania mebla do ściany",
+      "verified": false,
+      "unit": "szt",
+      "qty": 2,
+      "purchaseQty": 2
+    },
+    {
+      "itemId": "podporka-polki-d5",
+      "name": "Podpórka półki Ø5, stalowa",
+      "verified": true,
+      "unit": "szt",
+      "qty": 8,
+      "purchaseQty": 8
+    },
+    {
+      "itemId": "wkret-konfirmat-7x50",
+      "name": "Wkręt meblowy konfirmat 7×50",
+      "verified": true,
+      "unit": "szt",
+      "qty": 24,
+      "purchaseQty": 24
+    },
+    {
+      "itemId": "zaslepka-konfirmatu-biala",
+      "name": "Zaślepka łba konfirmatu, biała",
+      "verified": false,
+      "unit": "szt",
+      "qty": 24,
+      "purchaseQty": 24
+    }
+  ],
+  "linear": [],
+  "edgeBands": [
+    {
+      "itemId": "abs-22x0.8-bialy",
+      "name": "Obrzeże ABS 22×0,8 mm, białe",
+      "verified": true,
+      "edges": 10,
+      "lengthMm": 8874,
+      "allowanceMm": 300,
+      "totalLengthMm": 9174,
+      "metres": 9.174
+    }
+  ]
+}

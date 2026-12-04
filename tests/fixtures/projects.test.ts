@@ -93,6 +93,9 @@ describe('pliki wzorców w fixtures/projects', () => {
       'R2-bryly-z-szufladami.json',
       'R3-szafa-uchylna.json',
       'R4-zabudowa-wnekowa.json',
+      'R5-regal.json',
+      'R6-komoda.json',
+      'R7-rtv.json',
     ]);
   });
 

@@ -114,6 +114,20 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
       return ok({ ...project, units: project.units.filter((u) => u.id !== cmd.unitId) });
     }
 
+    case 'setUnitType': {
+      const current = project.units.find((u) => u.id === cmd.unitId);
+      if (!current) return refuse('unitNotFound', { unitId: cmd.unitId });
+      if (current.type === cmd.unitType) return ok(project);
+      if (cmd.unitType === 'builtIn')
+        return applyCommand(project, { type: 'setNiche', unitId: current.id, niche: initialNiche(current.dims) });
+      return withUnit(project, cmd.unitId, (unit) => ({
+        ...omit(unit, 'niche'),
+        type: cmd.unitType,
+        code: nextUnitCode(project, cmd.unitType),
+        fronts: unit.fronts.filter((f) => f.kind !== 'sliding' || f.mount !== 'niche'),
+      }));
+    }
+
     case 'setUnitDims':
       return withUnit(project, cmd.unitId, (unit) => ({
         ...unit,

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="-117.692 -597.692 1947.692 623.077" font-family="Roboto, Arial, sans-serif">
+  <title>Rzut z frontami</title>
+  <g data-layer="BACK" stroke="none" fill="#f5f2eb" stroke-width="0">
+    <rect x="2" y="-448" width="1796" height="346"/>
+  </g>
+  <g data-layer="INTERIOR" stroke="#474139" fill="#e3d8c6" stroke-width="2.308">
+    <rect x="368" y="-432" width="18" height="314"/>
+    <rect x="1414" y="-432" width="18" height="314"/>
+    <rect x="30.5" y="-397" width="18" height="273"/>
+    <rect x="337.5" y="-397" width="18" height="273"/>
+    <rect x="48.5" y="-397" width="289" height="273"/>
+    <rect x="31.5" y="-124" width="323" height="3"/>
+    <rect x="1444.5" y="-397" width="18" height="273"/>
+    <rect x="1751.5" y="-397" width="18" height="273"/>
+    <rect x="1462.5" y="-397" width="289" height="273"/>
+    <rect x="1445.5" y="-124" width="323" height="3"/>
+  </g>
+  <g data-layer="STRUCTURE" stroke="#393630" fill="#e8e1d3" stroke-width="2.769">
+    <rect x="0" y="-450" width="18" height="350"/>
+    <rect x="1782" y="-450" width="18" height="350"/>
+    <rect x="18" y="-450" width="1764" height="18"/>
+    <rect x="18" y="-118" width="1764" height="18"/>
+    <rect x="43.25" y="-100" width="30" height="100"/>
+    <rect x="362" y="-100" width="30" height="100"/>
+    <rect x="885" y="-100" width="30" height="100"/>
+    <rect x="1408" y="-100" width="30" height="100"/>
+    <rect x="1726.75" y="-100" width="30" height="100"/>
+  </g>
+  <g data-layer="DOORS_FRONT" stroke="#433e34" fill="#dacbb4" stroke-width="3.231">
+    <rect fill="#dfcbb1" x="2" y="-448" width="374" height="346"/>
+    <rect fill="#a5abaa" x="105" y="-435" width="168" height="14"/>
+    <rect fill="#dfcbb1" x="1424" y="-448" width="374" height="346"/>
+    <rect fill="#a5abaa" x="1527" y="-435" width="168" height="14"/>
+  </g>
+  <g data-layer="DIMENSIONS" stroke="#57554c" fill="none" stroke-width="1.846">
+    <line x1="0" y1="-450" x2="0" y2="-559.938"/><line x1="1800" y1="-450" x2="1800" y2="-559.938"/><line x1="0" y1="-551.538" x2="1800" y2="-551.538"/><line x1="-6" y1="-545.538" x2="6" y2="-557.538"/><line x1="1794" y1="-545.538" x2="1806" y2="-557.538"/><text x="900" y="-563.538" font-size="46.154" text-anchor="middle" fill="#393630" stroke="none">1800</text>
+    <line x1="0" y1="0" x2="-70.708" y2="0"/><line x1="0" y1="-450" x2="-70.708" y2="-450"/><line x1="-62.308" y1="0" x2="-62.308" y2="-450"/><line x1="-68.308" y1="6" x2="-56.308" y2="-6"/><line x1="-68.308" y1="-444" x2="-56.308" y2="-456"/><text x="-74.308" y="-225" font-size="46.154" text-anchor="middle" fill="#393630" stroke="none" transform="rotate(-90 -74.308 -225)">450</text>
+    <line x1="18" y1="-450" x2="18" y2="-499.015"/><line x1="368" y1="-450" x2="368" y2="-499.015"/><line x1="18" y1="-490.615" x2="368" y2="-490.615"/><line x1="12" y1="-484.615" x2="24" y2="-496.615"/><line x1="362" y1="-484.615" x2="374" y2="-496.615"/><text x="193" y="-502.615" font-size="46.154" text-anchor="middle" fill="#393630" stroke="none">350</text>
+    <line x1="386" y1="-450" x2="386" y2="-499.015"/><line x1="1414" y1="-450" x2="1414" y2="-499.015"/><line x1="386" y1="-490.615" x2="1414" y2="-490.615"/><line x1="380" y1="-484.615" x2="392" y2="-496.615"/><line x1="1408" y1="-484.615" x2="1420" y2="-496.615"/><text x="900" y="-502.615" font-size="46.154" text-anchor="middle" fill="#393630" stroke="none">1028</text>
+    <line x1="1432" y1="-450" x2="1432" y2="-499.015"/><line x1="1782" y1="-450" x2="1782" y2="-499.015"/><line x1="1432" y1="-490.615" x2="1782" y2="-490.615"/><line x1="1426" y1="-484.615" x2="1438" y2="-496.615"/><line x1="1776" y1="-484.615" x2="1788" y2="-496.615"/><text x="1607" y="-502.615" font-size="46.154" text-anchor="middle" fill="#393630" stroke="none">350</text>
+  </g>
+</svg>

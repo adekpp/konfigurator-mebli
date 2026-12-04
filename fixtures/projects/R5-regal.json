@@ -1,0 +1,149 @@
+{
+  "format": "konfigurator-mebli/projekt",
+  "schemaVersion": 3,
+  "catalogVersion": "2026.12.17",
+  "appVersion": "0.0.0",
+  "project": {
+    "schemaVersion": 3,
+    "id": "wzorzec-r5",
+    "name": "R5 — Regał otwarty",
+    "catalogVersion": "2026.12.17",
+    "cuttingService": {
+      "presetId": "hurtownia-ogolna",
+      "name": "Hurtownia — profil ogólny",
+      "sheet": {
+        "l": 2800,
+        "w": 2070
+      },
+      "kerf": 4.4,
+      "trim": 10,
+      "minPart": {
+        "long": 240,
+        "short": 100
+      },
+      "precision": 1,
+      "tolerance": 1,
+      "bandAllowance": 30,
+      "services": {
+        "cups": false,
+        "groove": false
+      }
+    },
+    "room": {
+      "ceilingH": 2500
+    },
+    "units": [
+      {
+        "id": "n1",
+        "code": "RG1",
+        "type": "shelving",
+        "dims": {
+          "w": 800,
+          "h": 1800,
+          "d": 350
+        },
+        "construction": {
+          "top": "between",
+          "bottom": "between",
+          "back": {
+            "kind": "nailed"
+          },
+          "base": {
+            "kind": "none"
+          },
+          "connector": {
+            "systemId": "konfirmat-7x50",
+            "autoSwitch": false
+          },
+          "wallFixing": true
+        },
+        "materials": {
+          "carcass": "plyta-wiorowa-18-biala",
+          "back": "hdf-3-bialy",
+          "edgeThin": "abs-22x0.8-bialy",
+          "fronts": "plyta-wiorowa-18-biala"
+        },
+        "bodies": [
+          {
+            "id": "n2",
+            "width": {
+              "flex": 1
+            },
+            "tiers": [
+              {
+                "id": "n3",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "kind": "split",
+                  "id": "n9",
+                  "axis": "y",
+                  "children": [
+                    {
+                      "kind": "cell",
+                      "id": "n4"
+                    },
+                    {
+                      "kind": "cell",
+                      "id": "n5"
+                    },
+                    {
+                      "kind": "cell",
+                      "id": "n6"
+                    },
+                    {
+                      "kind": "cell",
+                      "id": "n7"
+                    },
+                    {
+                      "kind": "cell",
+                      "id": "n8"
+                    }
+                  ],
+                  "sizes": [
+                    {
+                      "flex": 1
+                    },
+                    {
+                      "flex": 1
+                    },
+                    {
+                      "flex": 1
+                    },
+                    {
+                      "flex": 1
+                    },
+                    {
+                      "flex": 1
+                    }
+                  ],
+                  "dividers": [
+                    {
+                      "id": "n10",
+                      "kind": "fixedShelf"
+                    },
+                    {
+                      "id": "n11",
+                      "kind": "adjShelf"
+                    },
+                    {
+                      "id": "n12",
+                      "kind": "fixedShelf"
+                    },
+                    {
+                      "id": "n13",
+                      "kind": "adjShelf"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "fronts": []
+      }
+    ],
+    "nextId": 14
+  }
+}

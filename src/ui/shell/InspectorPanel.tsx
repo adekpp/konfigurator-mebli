@@ -97,7 +97,7 @@ export function InspectorPanel({
       {step === 'dimensions' && (
         <div className="grid gap-5">
           <label className="grid gap-1 font-medium text-sm">
-            {pl.configuration.preset}
+            {unit?.type === 'wardrobe' || unit?.type === 'builtIn' ? pl.configuration.preset : 'Wzorzec mebla'}
             <select
               className={fieldClass}
               value={preset}
@@ -108,18 +108,20 @@ export function InspectorPanel({
               }}
             >
               {!preset && <option value="">{pl.configuration.choosePreset}</option>}
-              <option value="r1a">{pl.configuration.presets.r1a}</option>
-              <option value="r1b">{pl.configuration.presets.r1b}</option>
-              <option value="r2">{pl.configuration.presets.r2}</option>
-              <option value="r3">{pl.configuration.presets.r3}</option>
-              <option value="r4">R4 · zabudowa wnękowa</option>
-              <option value="empty">Pusta szafa</option>
+              {Object.entries(presets).map(([key, p]) => (
+                <option key={key} value={key}>
+                  {Object.hasOwn(pl.configuration.presets, key)
+                    ? pl.configuration.presets[key as keyof typeof pl.configuration.presets]
+                    : p.name}
+                </option>
+              ))}
             </select>
           </label>
           {unit && (
             <DimensionsForm
               key={project.id + unit.id}
               unit={unit}
+              catalog={catalog}
               ceilingH={project.room?.ceilingH ?? null}
               assemblyIssue={design.assemblyPlan.blockers.find((b) => b.unitId === unit.id)?.message}
               dispatch={dispatch}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="-65.385 -882.051 1082.051 896.154" font-family="Roboto, Arial, sans-serif">
+  <title>Rzut wnętrza</title>
+  <g data-layer="BACK" stroke="none" fill="#f5f2eb" stroke-width="0">
+    <rect x="2" y="-798" width="996" height="696"/>
+  </g>
+  <g data-layer="INTERIOR" stroke="#474139" fill="#e3d8c6" stroke-width="1.282">
+    <rect x="55.5" y="-144" width="889" height="16"/>
+    <rect x="55.5" y="-310" width="889" height="16"/>
+    <rect x="55.5" y="-476" width="889" height="16"/>
+    <rect x="55.5" y="-642" width="889" height="16"/>
+  </g>
+  <g data-layer="STRUCTURE" stroke="#393630" fill="#e8e1d3" stroke-width="1.538">
+    <rect x="0" y="-800" width="18" height="700"/>
+    <rect x="982" y="-800" width="18" height="700"/>
+    <rect x="18" y="-800" width="964" height="18"/>
+    <rect x="18" y="-118" width="964" height="18"/>
+    <rect x="31" y="-100" width="50" height="100"/>
+    <rect x="475" y="-100" width="50" height="100"/>
+    <rect x="919" y="-100" width="50" height="100"/>
+  </g>
+  <g data-layer="DIMENSIONS" stroke="#57554c" fill="none" stroke-width="1.026">
+    <line x1="0" y1="-800" x2="0" y2="-861.077"/><line x1="1000" y1="-800" x2="1000" y2="-861.077"/><line x1="0" y1="-856.41" x2="1000" y2="-856.41"/><line x1="-3.333" y1="-853.077" x2="3.333" y2="-859.744"/><line x1="996.667" y1="-853.077" x2="1003.333" y2="-859.744"/><text x="500" y="-863.077" font-size="25.641" text-anchor="middle" fill="#393630" stroke="none">1000</text>
+    <line x1="0" y1="0" x2="-39.282" y2="0"/><line x1="0" y1="-800" x2="-39.282" y2="-800"/><line x1="-34.615" y1="0" x2="-34.615" y2="-800"/><line x1="-37.949" y1="3.333" x2="-31.282" y2="-3.333"/><line x1="-37.949" y1="-796.667" x2="-31.282" y2="-803.333"/><text x="-41.282" y="-400" font-size="25.641" text-anchor="middle" fill="#393630" stroke="none" transform="rotate(-90 -41.282 -400)">800</text>
+  </g>
+</svg>

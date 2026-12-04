@@ -21,6 +21,7 @@ interface Input {
   spacerBoard: Board;
   sideHeight: number;
   runnerScrew: { d: number; l: number };
+  external: boolean;
 }
 const bounds = (x: number, y: number, z: number, w: number, h: number, d: number): Box3 => ({
   min: { x, y, z },
@@ -52,7 +53,9 @@ export function buildMetalDrawer(input: Input) {
   const sideY = y + (system.heightClass === 'M' ? 95.5 : 127.5) - sideHeight;
   const left = key('BL'),
     right = key('BP'),
-    front = key('CZ');
+    front = key(input.external ? 'FZ' : 'CZ');
+  const bottomY = input.external ? y + 9 : sideY;
+  const backZ = input.external ? frontZ - box.bottomDepth - wood.tAct : z;
   const bottom = createPanel({
     key: key('DN'),
     role: 'drawerBottom',
@@ -60,7 +63,7 @@ export function buildMetalDrawer(input: Input) {
     l: box.bottomDepth,
     w: box.bottomWidth,
     t: wood.tAct,
-    min: { x: x + 37.5, y: sideY, z: z + wood.tAct },
+    min: { x: x + 37.5, y: bottomY, z: backZ + wood.tAct },
   });
   const back = createPanel({
     key: key('TY'),
@@ -69,7 +72,7 @@ export function buildMetalDrawer(input: Input) {
     l: box.endWidth,
     w: system.backHeight,
     t: wood.tAct,
-    min: { x: x + (lw - box.endWidth) / 2, y: sideY, z },
+    min: { x: x + (lw - box.endWidth) / 2, y: bottomY, z: backZ },
   });
   type Geometry = NonNullable<InteriorDrawer['metal']>['profiles'][number];
   const profiles: Geometry[] = [];
@@ -114,7 +117,9 @@ export function buildMetalDrawer(input: Input) {
     }
     const backEdge = i === 0 ? x + (lw - box.endWidth) / 2 + 9 : x + (lw + box.endWidth) / 2 - 9;
     for (const down of system.heightClass === 'M' ? [20, 52] : [22, 54, 86]) {
-      backHoles.push(mark(back, '-z', { x: backEdge, y: sideY + system.backHeight - down, z }, 'blumBackMark'));
+      backHoles.push(
+        mark(back, '-z', { x: backEdge, y: bottomY + system.backHeight - down, z: backZ }, 'blumBackMark'),
+      );
     }
     // Rysunek przekrojowy podaje 37,5 mm na okucia po każdej stronie dna. Modele profili są obwiedniami poglądowymi.
     const edgeX = i === 0 ? x : x + lw - 37.5;
@@ -128,42 +133,44 @@ export function buildMetalDrawer(input: Input) {
       { key: `${side}/runner`, parent: side, role: 'runner', bounds: bounds(edgeX, y, z, 37.5, 33, nl) },
     );
   }
-  const frontX = x + (lw - supply.frontLength) / 2;
-  // Zespół czoła łączy boki z odcinkiem Z31L1036A poprzez dwa mocowania ZIF.71.
-  // Obwiednie uchwytu i mocowań są uproszczone do prezentacji. Wymiary cięcia pochodzą z katalogu.
-  const frontY = y + 3;
-  const lip = 37.5;
-  const bracketWidth = frontX - (x + lip);
-  profiles.push(
-    {
-      key: front,
-      parent: front,
-      role: 'front',
-      bounds: bounds(frontX, frontY, frontZ - 20, supply.frontLength, 97.9, 8),
-    },
-    {
-      key: `${front}/L`,
-      parent: front,
-      role: 'frontBracket',
-      bounds: bounds(x + lip, frontY, frontZ - 20, bracketWidth, 97.9, 8),
-    },
-    {
-      key: `${front}/P`,
-      parent: front,
-      role: 'frontBracket',
-      bounds: bounds(frontX + supply.frontLength, frontY, frontZ - 20, bracketWidth, 97.9, 8),
-    },
-    {
-      key: `${front}/handle`,
-      parent: front,
-      role: 'handle',
-      bounds: bounds(x + lw / 2 - 20, sideY + 24, frontZ - 12, 40, 28, 12),
-    },
-  );
+  if (!input.external) {
+    const frontX = x + (lw - supply.frontLength) / 2;
+    // Zespół czoła łączy boki z odcinkiem Z31L1036A poprzez dwa mocowania ZIF.71.
+    // Obwiednie uchwytu i mocowań są uproszczone do prezentacji. Wymiary cięcia pochodzą z katalogu.
+    const frontY = y + 3;
+    const lip = 37.5;
+    const bracketWidth = frontX - (x + lip);
+    profiles.push(
+      {
+        key: front,
+        parent: front,
+        role: 'front',
+        bounds: bounds(frontX, frontY, frontZ - 20, supply.frontLength, 97.9, 8),
+      },
+      {
+        key: `${front}/L`,
+        parent: front,
+        role: 'frontBracket',
+        bounds: bounds(x + lip, frontY, frontZ - 20, bracketWidth, 97.9, 8),
+      },
+      {
+        key: `${front}/P`,
+        parent: front,
+        role: 'frontBracket',
+        bounds: bounds(frontX + supply.frontLength, frontY, frontZ - 20, bracketWidth, 97.9, 8),
+      },
+      {
+        key: `${front}/handle`,
+        parent: front,
+        role: 'handle',
+        bounds: bounds(x + lw / 2 - 20, sideY + 24, frontZ - 12, 40, 28, 12),
+      },
+    );
+  }
   add(supply.sides, 'drawerBox', [left, right], { x, y: sideY, z });
   add(system.backBracket, 'drawerBox', [back.key, left, right], { x, y: sideY, z });
   add(system.assemblyFixings, 'drawerBox', [back.key, bottom.key], { x, y: sideY, z });
-  for (const item of [system.frontBrackets, system.handle])
+  for (const item of input.external ? [] : [system.frontBrackets, system.handle])
     add(item, 'drawerBottom', [front], { x: x + lw / 2, y: sideY, z: frontZ });
   add(box.runnerItemId, 'drawerRunner', [left, right, ...hosts.map((p) => p.key)], { x, y: runnerY, z });
   const drawer: InteriorDrawer = {
@@ -187,9 +194,9 @@ export function buildMetalDrawer(input: Input) {
     rightSpacer: layers[1] * spacerBoard.tAct,
     metal: { heightClass: system.heightClass, profiles, screwOffsets: supply.screwOffsets, runnerFront: frontZ },
   };
-  const linear: LinearPart[] = [
-    { key: front, itemId: system.frontProfile, length: supply.frontLength, stockLength: 1036 },
-  ];
+  const linear: LinearPart[] = input.external
+    ? []
+    : [{ key: front, itemId: system.frontProfile, length: supply.frontLength, stockLength: 1036 }];
   return {
     drawer,
     panels: [
