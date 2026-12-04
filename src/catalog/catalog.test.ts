@@ -51,10 +51,19 @@ describe('katalog — zasady ADR 0005', () => {
       'hurtownia-ogolna', // #58 — parametry do potwierdzenia po wyborze hurtowni
       'katownik-meblowy', // #57 — model kątownika
       'konfirmat-7x50', // #56 — rozstaw łączników i głębokość otworu w czole
+      'kronospan-8685-sm-16',
+      'laguna-rama-gama', // #95 — seria archiwalna, dostępność i kompletacja.
+      'laguna-rama-kliny-16',
+      'laguna-rama-kliny-szklo',
+      'laguna-rama-okucia',
+      'laguna-rama-ramiak',
+      'laguna-rama-tor-dolny',
+      'laguna-rama-uchwyt',
       'mocowanie-scienne-2-katowniki', // #57 — model kątownika, wkręty do korpusu
       'sevroll-gemini-18', // #43 — strefa torów, obrzeże wypełnienia
       'sevroll-gemini-18-oaza', // #43 — strefa torów, mocowanie, dostępność profilu
       'system-32-podporki-d5', // #56 — głębokość otworów 12 mm
+      'szklo-bezbarwne-4',
       'zaslepka-konfirmatu-biala', // #56 — model zaślepki
     ]);
   });

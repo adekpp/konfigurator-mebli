@@ -1,8 +1,10 @@
 import type { LinearPart, Panel, SlidingFrontLayout } from '@/core/engine/types';
+import { collectFrame, type FramedLeaf, planFramedLeaf } from './framedLeaf';
 import type { UnitSteps } from './steps';
 
 interface Leaf {
-  readonly filling: Panel;
+  readonly filling: { key: string; panel?: Panel };
+  readonly frame?: FramedLeaf;
   readonly profiles: readonly LinearPart[];
   readonly channel: number;
   readonly number: number;
@@ -34,12 +36,22 @@ export function collectFronts(
       );
     });
     const leaves = [];
+    const system = plan.catalog.slidingSystem(layout.systemId);
     for (const [index, leaf] of layout.leaves.entries()) {
-      const filling = leaf.fillingKey && plan.panels.get(leaf.fillingKey);
-      if (!filling || tracks.length !== layout.tracks.length) return undefined;
+      const key = leaf.fillingKey;
+      const panel = key && plan.panels.get(key);
+      if (!key || !system || tracks.length !== layout.tracks.length) return undefined;
       const leafPrefix = `${layout.partPrefix}/SK${index + 1}-`;
       const profiles = linearByItem.filter((part) => part.key.startsWith(leafPrefix));
-      leaves.push({ filling, profiles, channel: leaf.channel, number: index + 1 });
+      const frame = system.frame && collectFrame(leaf, profiles);
+      if (system.frame ? !frame : !panel) return undefined;
+      leaves.push({
+        filling: { key, ...(panel && { panel }) },
+        profiles,
+        ...(frame && { frame }),
+        channel: leaf.channel,
+        number: index + 1,
+      });
     }
     const code = codes?.get(layout.tierId);
     fronts.push({ layout, leaves, tracks, code: code ? `${code} · ` : '' });
@@ -47,21 +59,26 @@ export function collectFronts(
   return fronts;
 }
 
-function keys({ filling, profiles }: Leaf): string[] {
-  return [filling.key, ...profiles.map((p) => p.key)];
+function keys({ filling, frame, profiles }: Leaf): string[] {
+  return [...(frame ? frame.fillings.map((f) => f.key) : [filling.key]), ...profiles.map((p) => p.key)];
 }
 
 export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
-  for (const { leaves, code } of fronts) {
+  for (const { leaves, layout, code } of fronts) {
+    const system = plan.catalog.slidingSystem(layout.systemId);
+    if (system?.frame) {
+      for (const leaf of leaves) if (leaf.frame) planFramedLeaf(plan, leaf.frame, leaf.number, system, code);
+      continue;
+    }
     const groups = Map.groupBy(leaves, ({ filling, profiles }) =>
       JSON.stringify([
-        filling.boardId,
-        filling.grain,
-        filling.l,
-        filling.w,
-        filling.t,
-        filling.edges,
-        filling.machining,
+        filling.panel?.boardId,
+        filling.panel?.grain,
+        filling.panel?.l,
+        filling.panel?.w,
+        filling.panel?.t,
+        filling.panel?.edges,
+        filling.panel?.machining,
         profiles.map(({ itemId, length }) => [itemId, length]),
         plan.facts('leaf', ({ assembly }) => assembly.parts.includes(filling.key)).map((item) => item.itemId),
       ]),
@@ -91,6 +108,7 @@ export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
 
 export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[]): void {
   for (const { layout, tracks, leaves, code } of fronts) {
+    const framed = leaves.some((leaf) => leaf.frame);
     for (const track of tracks) {
       const item = plan.catalog.item(track.itemId);
       if (item?.kind !== 'track') continue;
@@ -104,8 +122,9 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[])
         token: track.key,
         action: 'attach',
         title: `Zamontuj ${top ? 'górny' : 'dolny'} tor ${plan.labels[track.key]}`,
-        instruction:
-          'Ustal położenie w świetle korpusu według instrukcji systemu. Sprawdź, czy dostarczone stopery lub pozycjonery trzeba wsunąć w kanał przed przykręceniem. Sprawdź równoległość torów, zaznacz pozycje wkrętów i przykręć tor do wieńca.',
+        instruction: framed
+          ? 'Ustaw tor zgodnie z przekrojem RAMA/GAMA, rys. 7 na s. 3. Zachowaj orientację względem frontu zabudowy, pion obu torów i rozstaw kanałów. Załóż elementy ustalające i zamocuj tor metodą wskazaną dla dostarczonego zestawu i podłoża.'
+          : 'Ustal położenie w świetle korpusu według instrukcji systemu. Sprawdź, czy dostarczone stopery lub pozycjonery trzeba wsunąć w kanał przed przykręceniem. Sprawdź równoległość torów, zaznacz pozycje wkrętów i przykręć tor do wieńca.',
         add: [track.key],
         context: host ? [host.key] : [],
         facts,
@@ -123,10 +142,11 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[])
         token: leaf.filling.key,
         action: 'hang',
         title: `${code}Osadź skrzydło ${leaf.number} w ${lane} torze`,
-        instruction:
-          'W dwie osoby osadźcie złożone skrzydło w odpowiednich kanałach górnego i dolnego toru zgodnie z instrukcją systemu. Sprawdźcie osadzenie prowadników i wózków przed zwolnieniem podparcia.',
+        instruction: framed
+          ? 'Na stabilnym podparciu sprawdźcie gotową ramę i mocowanie wypełnień. W dwie osoby, z osprzętem odpowiednim do masy skrzydła, wprowadźcie górne prowadniki w wybrany kanał. Ustawcie i opuśćcie dolne wózki na odpowiadający mu tor (rys. 9). Sprawdźcie prowadzenie przed zwolnieniem podparcia.'
+          : 'W dwie osoby osadźcie złożone skrzydło w odpowiednich kanałach górnego i dolnego toru zgodnie z instrukcją systemu. Sprawdźcie osadzenie prowadników i wózków przed zwolnieniem podparcia.',
         context,
-        focus: [leaf.filling.key],
+        focus: leaf.frame ? leaf.frame.fillings.map((f) => f.key) : [leaf.filling.key],
         warnings: ['twoPersons', 'orientation'],
         view: 'front',
       });
@@ -136,11 +156,12 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[])
       token: layout.frontId,
       action: 'adjust',
       title: `${code}Wyreguluj skrzydła`,
-      instruction:
-        'Wyreguluj wózki zgodnie z instrukcją systemu. Sprawdź pion skrzydeł, zakładki i swobodny przesuw w całym zakresie. Jeśli dostarczono szczotki, sprawdź ich ułożenie i luz według instrukcji dostawcy.',
+      instruction: framed
+        ? 'Kluczem imbusowym 4 mm ustaw dolne wózki według rys. 10 na s. 4 instrukcji RAMA/GAMA. Sprawdź pion obu krawędzi, osadzenie górnych prowadników, zakładki i swobodny przejazd każdego skrzydła.'
+        : 'Wyreguluj wózki zgodnie z instrukcją systemu. Sprawdź pion skrzydeł, zakładki i swobodny przesuw w całym zakresie. Jeśli dostarczono szczotki, sprawdź ich ułożenie i luz według instrukcji dostawcy.',
       context: leaves.flatMap(keys),
       focus: leaves.map((leaf) => leaf.filling.key),
-      tools: ['driver', 'level'],
+      tools: framed ? ['hex4', 'level'] : ['driver', 'level'],
       view: 'front',
     });
     if (layout.softCloseName) {
