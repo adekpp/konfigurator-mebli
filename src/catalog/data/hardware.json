@@ -39,7 +39,8 @@
   {
     "id": "podporka-polki-d5",
     "name": "Podpórka półki Ø5, stalowa",
-    "maker": "Häfele (282.24.710) lub odpowiednik",
+    "maker": "Häfele lub odpowiednik",
+    "manufacturerCode": "282.24.710",
     "verified": true,
     "unit": "szt",
     "kind": "shelfPin",
@@ -92,7 +93,8 @@
   {
     "id": "podpora-drazka-srodkowa-hettich-41",
     "name": "Podpora środkowa drążka owalnego 30×15, podwieszana pod półką (odstęp 41 mm)",
-    "maker": "Hettich (9120560)",
+    "maker": "Hettich",
+    "manufacturerCode": "9120560",
     "verified": true,
     "unit": "szt",
     "kind": "railSupport",

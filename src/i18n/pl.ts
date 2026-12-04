@@ -126,7 +126,6 @@ export const pl = {
     softClose: 'Domykacze',
     numberRange: (min: number, max: number, whole: boolean) =>
       `Wpisz wartość od ${formatNumber(min)} do ${formatMm(max)}${whole ? ' w pełnych milimetrach.' : '.'}`,
-    stepUnavailable: 'Ten krok będzie dostępny w kolejnej wersji.',
     stepStatus: {
       done: 'Ustawienia gotowe',
       warning: 'Sprawdź ostrzeżenia',

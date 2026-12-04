@@ -10,6 +10,7 @@ import { DiagnosticsPanel } from '@/ui/diagnostics/DiagnosticsPanel';
 import { SelectedElement } from '@/ui/diagnostics/SelectedElement';
 import { diagnosticTargets } from '@/ui/diagnosticTargets';
 import { CutListExport } from '@/ui/exports/CutListExport';
+import { HardwareList } from '@/ui/exports/HardwareList';
 import { CuttingServiceForm } from '@/ui/forms/CuttingServiceForm';
 import { DimensionsForm } from '@/ui/forms/DimensionsForm';
 import { MaterialsForm, PanelMaterialForm } from '@/ui/forms/MaterialsForm';
@@ -124,16 +125,26 @@ export function InspectorPanel({
           />
         </div>
       )}
-      {step === 'export' && (
+      {(step === 'export' || step === 'hardware') && (
         <div className="grid gap-5">
-          <CutListExport
-            rows={design.cutList}
-            panels={design.panels}
-            project={project}
+          {step === 'export' && (
+            <CutListExport
+              rows={design.cutList}
+              panels={design.panels}
+              project={project}
+              catalog={catalog}
+              diagnostics={design.diagnostics}
+            />
+          )}
+          <HardwareList
+            bom={design.bom}
             catalog={catalog}
             diagnostics={design.diagnostics}
+            showItems={step === 'hardware'}
           />
-          <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
+          {step === 'export' && (
+            <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
+          )}
         </div>
       )}
       {step === 'materials' &&
@@ -142,7 +153,6 @@ export function InspectorPanel({
         ) : (
           <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>
         ))}
-      {step === 'hardware' ? <p className="text-muted-foreground text-sm">{pl.configuration.stepUnavailable}</p> : null}
       {panel && <SelectedElement panel={panel} design={design} catalog={catalog} />}
       {panel &&
         panelUnit &&
