@@ -16,11 +16,12 @@
     "topTrackItemId": "gemini-18-tor-gorny",
     "bottomTrackItemId": "gemini-18-tor-dolny",
     "handleItemId": "gemini-18-uchwyt-linia",
+    "bottomRail": { "itemId": "gemini-18-katownik-mini", "widthDeduction": 33 },
     "trackScrews": { "itemId": "wkret-3.5x16", "endOffset": 50, "pitchTop": 200, "pitchBottom": 400 },
     "sources": [
       {
         "url": "https://demos-trade.sk/product-file/download/55390",
-        "note": "Sevroll Gemini 18, s. 1–2, profil Fiona: płyta laminowana 18 mm, ≤ 50 kg na skrzydło, 2–5 skrzydeł, zakładka 17 mm, h = H − 42 (−44 dla Top SV i Central SV), hp = h − 2, dp = d − 7; przekroje torów 76 i 53 mm"
+        "note": "Sevroll Gemini 18, s. 1–2, profil Fiona: płyta laminowana 18 mm, ≤ 50 kg na skrzydło, 2–5 skrzydeł, zakładka 17 mm, h = H − 42 (−44 dla Top SV i Central SV), hp = h − 2, dp = d − 7, kątownik dolny MINI dk = d − 33. Przekroje torów 76 i 53 mm."
       },
       {
         "url": "https://hurtownia.komandor.pl/podkarpackie/wp-content/uploads/2018/05/Kallisto-instrukcja.pdf",
@@ -53,11 +54,12 @@
     "topTrackItemId": "gemini-18-tor-gorny",
     "bottomTrackItemId": "gemini-18-tor-dolny",
     "handleItemId": "gemini-18-uchwyt-oaza",
+    "bottomRail": { "itemId": "gemini-18-katownik-k2-decor", "widthDeduction": 48 },
     "trackScrews": { "itemId": "wkret-3.5x16", "endOffset": 50, "pitchTop": 200, "pitchBottom": 400 },
     "sources": [
       {
         "url": "https://www.demos-trade.pl/product-file/download/55390#page=2",
-        "note": "Sevroll Gemini 18, s. 1–2, profil Oaza: płyta laminowana 18 mm, ≤ 50 kg na skrzydło, 2–5 skrzydeł, zakładka 31 mm, h = H − 42 (−44 dla Top SV i Central SV), hp = h − 2, dp = d − 7; tory Gemini-Decor i Gemini-Decor II"
+        "note": "Sevroll Gemini 18, s. 1–2, profil Oaza: płyta laminowana 18 mm, ≤ 50 kg na skrzydło, 2–5 skrzydeł, zakładka 31 mm, h = H − 42 (−44 dla Top SV i Central SV), hp = h − 2, dp = d − 7, kątownik dolny K2 Decor dk = d − 48. Tory Gemini-Decor i Gemini-Decor II."
       },
       {
         "url": "https://hurtownia.komandor.pl/podkarpackie/wp-content/uploads/2018/05/Kallisto-instrukcja.pdf#page=11",

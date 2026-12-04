@@ -58,6 +58,7 @@ export interface Opening {
 
 /** Układ zamkniętych drzwi w układzie świata bryły. */
 export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' | 'overlapCentres'> {
+  readonly partPrefix: string;
   readonly frontId: string;
   readonly tierId: string;
   readonly systemId: string;

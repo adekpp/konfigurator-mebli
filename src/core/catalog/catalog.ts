@@ -24,6 +24,7 @@ interface ItemRef {
   readonly kind: HardwareKind;
   readonly fastener?: 'screw' | 'confirmat' | 'nail';
   readonly position?: string;
+  readonly profileRole?: 'handle' | 'bottomRail';
 }
 
 function itemRefs(data: CatalogData): ItemRef[] {
@@ -57,7 +58,19 @@ function itemRefs(data: CatalogData): ItemRef[] {
       kind: 'track',
       position: 'bottom',
     });
-    refs.push({ path: ['slidingSystems', i, 'handleItemId'], id: s.handleItemId, kind: 'profile' });
+    refs.push({
+      path: ['slidingSystems', i, 'handleItemId'],
+      id: s.handleItemId,
+      kind: 'profile',
+      profileRole: 'handle',
+    });
+    if (s.bottomRail)
+      refs.push({
+        path: ['slidingSystems', i, 'bottomRail', 'itemId'],
+        id: s.bottomRail.itemId,
+        kind: 'profile',
+        profileRole: 'bottomRail',
+      });
     refs.push({
       path: ['slidingSystems', i, 'trackScrews', 'itemId'],
       id: s.trackScrews.itemId,
@@ -72,13 +85,14 @@ function itemRefs(data: CatalogData): ItemRef[] {
 }
 
 function describeItem(ref: ItemRef): string {
-  return [ref.kind, ref.fastener, ref.position].filter(Boolean).join('/');
+  return [ref.kind, ref.fastener, ref.position, ref.profileRole].filter(Boolean).join('/');
 }
 
 function matches(item: HardwareItem, ref: ItemRef): boolean {
   if (item.kind !== ref.kind) return false;
   if (ref.fastener && (item.kind !== 'fastener' || item.fastener !== ref.fastener)) return false;
   if (ref.position && !('position' in item && item.position === ref.position)) return false;
+  if (ref.profileRole && (item.kind !== 'profile' || item.role !== ref.profileRole)) return false;
   return true;
 }
 

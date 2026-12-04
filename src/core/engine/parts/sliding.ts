@@ -75,6 +75,12 @@ export function buildSlidingFront({
   const handle = catalog.item(system.handleItemId);
   const handleStock = handle?.kind === 'profile' ? handle.stockLengths : undefined;
   const stockLength = handleStock && selectStock(geometry.leafH, handleStock);
+  const rail = geometry.bottomRail;
+  const railItem = rail && catalog.item(rail.itemId);
+  const railStock =
+    rail && railItem?.kind === 'profile' && railItem.stockLengths
+      ? selectStock(rail.length, railItem.stockLengths)
+      : undefined;
   const leaves = geometry.leaves.map((leaf, index) => {
     const leafNumber = index + 1;
     const fillingKey = `${key}/SK${leafNumber}-WP`;
@@ -128,6 +134,13 @@ export function buildSlidingFront({
         ...(stockLength === undefined ? {} : { stockLength }),
       });
     }
+    if (rail) {
+      linear.push({
+        key: `${key}/SK${leafNumber}-KD`,
+        ...rail,
+        ...(railStock === undefined ? {} : { stockLength: railStock }),
+      });
+    }
     // Punkt odniesienia dla zapotrzebowania na okucia. Zawartość kompletu nie jest potwierdzona (#43).
     hardware.push({
       itemId: system.kitItemId,
@@ -141,6 +154,9 @@ export function buildSlidingFront({
     diagnostics.push(problem(front, 'sliding.handleStock', { id: system.handleItemId, length: geometry.leafH }));
   }
   if (depth >= trackZone) {
+    if (panels.length && rail && railStock === undefined) {
+      diagnostics.push(problem(front, 'sliding.railStock', { id: rail.itemId, length: rail.length }));
+    }
     for (const track of geometry.tracks) {
       if (track.stockLength === undefined) {
         diagnostics.push(problem(front, 'sliding.trackStock', { id: track.itemId, length: track.length }));
@@ -169,6 +185,7 @@ export function buildSlidingFront({
     ...parts,
     layout: {
       ...geometry,
+      partPrefix: key,
       frontId: front.id,
       tierId,
       systemId: system.id,

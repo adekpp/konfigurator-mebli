@@ -300,8 +300,8 @@ powstają niezależnie od kodu; oczekiwane diagnostyki są częścią wzorca):
   (> 2050 mm) na przegrodzie najbliższej środka.
 
 Pierwszy system: **Sevroll Gemini 18** (wzory dla dowolnej liczby skrzydeł, wypełnienie z tej samej płyty 18 mm co
-korpus). Długości cięcia profili i dokładna głębokość strefy torów Gemini nie są potwierdzone → `verified: false`,
-weryfikacja w karcie technicznej Sevroll **przed zamrożeniem wzorca drzwi**. Laguna RAMA/GAMA (podziały wypełnień,
+korpus). Instrukcja Sevroll potwierdza długości cięcia uchwytów i kątowników MINI / K2 Decor.
+Głębokość strefy torów i zasady mocowania wymagają potwierdzenia przed zamrożeniem wzorca drzwi (#43). Laguna RAMA/GAMA (podziały wypełnień,
 lustra) dochodzi w M5 — to tylko nowy wpis katalogu za tym samym interfejsem.
 
 | Milestone | Zakres | Wynik / akceptacja |

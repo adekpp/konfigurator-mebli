@@ -7,6 +7,7 @@
 import { expose, transfer } from 'comlink';
 import type { ExportWorkerApi } from '@/export/exportWorkerApi';
 import { createCalibrationSheetPdf } from '@/export/pdf/calibrationSheet';
+import { createDoorOrderPdf } from '@/export/pdf/doorOrder';
 import { fetchPdfFonts, type PdfFontFiles } from '@/export/pdf/fonts';
 import { createLabelsPdf } from '@/export/pdf/labels';
 
@@ -28,6 +29,10 @@ const api: ExportWorkerApi = {
   },
   async createLabelsPdf(panels, creationDate) {
     const pdf = await createLabelsPdf(await loadFonts(), panels, creationDate);
+    return transfer(pdf, [pdf.buffer]);
+  },
+  async createDoorOrderPdf(order, creationDate) {
+    const pdf = await createDoorOrderPdf(await loadFonts(), order, creationDate);
     return transfer(pdf, [pdf.buffer]);
   },
 };

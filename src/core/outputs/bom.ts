@@ -1,6 +1,7 @@
 ﻿import type { Catalog, HardwareItem } from '@/core/catalog/types';
 import type { HardwarePlacement, LinearPart, Panel, PartKey } from '@/core/engine/types';
 import { PANEL_EDGES } from '@/core/geometry/panelFrame';
+import { planLinearStock } from './linearStock';
 import type { BillOfMaterials, BomEdgeBandRow, BomHardwareRow, BomLinearRow, LinearCut } from './types';
 
 function purchase(qty: number, packSize: number | undefined) {
@@ -32,15 +33,15 @@ function linearRows(
   linear: readonly LinearPart[],
   catalog: Catalog,
   labels: Readonly<Record<PartKey, string>>,
+  kerf: number,
 ): readonly BomLinearRow[] {
   const byItem = new Map<string, LinearCut[]>();
   for (const part of linear) {
-    const { key: partKey, itemId, length, stockLength } = part;
+    const { key: partKey, itemId, length } = part;
     const cut = {
       partKey,
       label: labels[partKey] ?? partKey,
       length,
-      ...(stockLength === undefined ? {} : { stockLength }),
     };
     const cuts = byItem.get(itemId);
     if (cuts) cuts.push(cut);
@@ -50,18 +51,28 @@ function linearRows(
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([itemId, cuts]) => {
       const item = catalog.item(itemId);
+      const totalLengthMm = cuts.reduce((sum, cut) => sum + cut.length, 0);
+      const lengths = item?.kind === 'track' || item?.kind === 'profile' ? item.stockLengths : undefined;
       const stockCounts = new Map<number, number>();
-      let totalLengthMm = 0;
-      for (const cut of cuts) {
-        totalLengthMm += cut.length;
-        if (cut.stockLength !== undefined) {
-          stockCounts.set(cut.stockLength, (stockCounts.get(cut.stockLength) ?? 0) + 1);
+      const cutStocks = new Map<PartKey, number>();
+      if (lengths) {
+        for (const bar of planLinearStock(cuts, lengths, kerf).bars) {
+          stockCounts.set(bar.length, (stockCounts.get(bar.length) ?? 0) + 1);
+          for (const { part } of bar.cuts) cutStocks.set(part.partKey, bar.length);
         }
       }
       const stock = [...stockCounts.entries()]
         .sort(([a], [b]) => a - b)
         .map(([length, qty]) => ({ length, qty, ...purchase(qty, item?.pack) }));
-      return { ...itemDetails(itemId, item), totalLengthMm, cuts, stock };
+      return {
+        ...itemDetails(itemId, item),
+        totalLengthMm,
+        cuts: cuts.map((cut) => {
+          const stockLength = cutStocks.get(cut.partKey);
+          return stockLength === undefined ? cut : { ...cut, stockLength };
+        }),
+        stock,
+      };
     });
 }
 
@@ -107,12 +118,13 @@ export function buildBom(input: {
   readonly linear: readonly LinearPart[];
   readonly catalog: Catalog;
   readonly bandAllowance: number;
+  readonly kerf: number;
   readonly partLabels: Readonly<Record<PartKey, string>>;
 }): BillOfMaterials {
   const { panels, hardware, linear, catalog, bandAllowance, partLabels } = input;
   return {
     hardware: hardwareRows(hardware, catalog),
-    linear: linearRows(linear, catalog, partLabels),
+    linear: linearRows(linear, catalog, partLabels, input.kerf),
     edgeBands: edgeBandRows(panels, catalog, bandAllowance),
   };
 }

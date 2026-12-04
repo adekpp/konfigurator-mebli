@@ -39,7 +39,8 @@ Projekt: `fixtures/projects/R1b-szafa-przesuwna-3s.json`. Konwencje, oznaczenia 
 - Masa skrzydła (tylko płyta): 2,120 · 0,791 · 11,7 = 19,6 kg ≤ 50 kg.
 - Tory TG i TD: po 2364, odcinek handlowy 3000 (2350 < 2364).
 - Wkręty torów: TG ⌈(2364 − 100) / 200⌉ + 1 = ⌈11,32⌉ + 1 = 13; TD ⌈2264 / 400⌉ + 1 = ⌈5,66⌉ + 1 = 7; razem 20.
-- Profil uchwytu Fiona: 2 na skrzydło × 2122 → 6 odcinków [?].
+- Profil uchwytu Fiona: 2 na skrzydło × 2122 → 6 odcinków z 6 sztang 2700 mm.
+- Kątownik dolny MINI: 798 − 33 = 765 mm na skrzydło. Przy rzazie 4,4 mm z jednej sztangi 2350 mm otrzymujemy 3 × 765 mm, a po trzech cięciach zostaje 41,8 mm.
 
 ## 4. Wnętrze
 
@@ -163,6 +164,7 @@ Zaokrąglenie szerokości PL1 i PL2 o 0,5 mm nie zmienia liczby gwoździ.
 | `gemini-18-tor-dolny` | 1 × 2364 (odcinek 3000) | § 3 |
 | `wkret-3.5x16` | 20 szt. | § 3 |
 | `gemini-18-uchwyt-linia` | 6 × 2122 | § 3 |
+| `gemini-18-katownik-mini` | 3 × 765 (1 sztanga 2350) | § 3 |
 
 Poza listą — jak w R1a.
 

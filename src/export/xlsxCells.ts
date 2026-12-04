@@ -1,7 +1,11 @@
 import type { Sheet } from 'write-excel-file/universal';
 
 /** Arkusze wysyłane do workera zawierają wyłącznie dane klonowalne. */
-export type WorkbookCell = string | number | null | { value: string; columnSpan?: number; fontWeight?: 'bold' };
+export type WorkbookCell =
+  | string
+  | number
+  | null
+  | { value: string; columnSpan?: number; fontWeight?: 'bold'; wrap?: boolean };
 
 export interface WorkbookSheet extends Pick<Sheet<Blob>, 'sheet' | 'columns' | 'orientation' | 'stickyRowsCount'> {
   data: WorkbookCell[][];

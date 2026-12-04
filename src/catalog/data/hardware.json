@@ -186,6 +186,38 @@
     ]
   },
   {
+    "id": "gemini-18-katownik-mini",
+    "name": "Sevroll Gemini 18 — kątownik dolny MINI 11 × 17 mm",
+    "maker": "Sevroll",
+    "verified": true,
+    "unit": "szt",
+    "kind": "profile",
+    "role": "bottomRail",
+    "stockLengths": [1700, 2350, 3000],
+    "sources": [
+      {
+        "url": "https://www.demos-trade.eu/product-file/download/55390",
+        "note": "Sevroll Gemini 18, s. 1–2. Fiona: jeden kątownik MINI na dolnej krawędzi skrzydła, 11 × 17 mm. Odcinki 1,70 / 2,35 / 3,00 m. Długość cięcia to szerokość skrzydła pomniejszona o 33 mm."
+      }
+    ]
+  },
+  {
+    "id": "gemini-18-katownik-k2-decor",
+    "name": "Sevroll Gemini 18 — kątownik dolny K2 Decor",
+    "maker": "Sevroll",
+    "verified": true,
+    "unit": "szt",
+    "kind": "profile",
+    "role": "bottomRail",
+    "stockLengths": [1700, 2350, 3000],
+    "sources": [
+      {
+        "url": "https://www.demos-trade.eu/product-file/download/55390",
+        "note": "Sevroll Gemini 18, s. 1–2. Oaza: jeden kątownik K2 Decor na dolnej krawędzi skrzydła. Odcinki 1,70 / 2,35 / 3,00 m. Długość cięcia to szerokość skrzydła pomniejszona o 48 mm."
+      }
+    ]
+  },
+  {
     "id": "wkret-3.5x16",
     "name": "Wkręt do drewna 3,5×16",
     "maker": "dowolny producent",
