@@ -25,6 +25,7 @@ const yesNo = (value: boolean) => (value ? 'Tak' : 'Nie');
 export function doorOrderForm(data: SlidingDoorDocuments): DoorOrderForm {
   const setRows: Row[] = [];
   const leafRows: Row[] = [];
+  const detailedRows: Row[] = [];
   for (const front of data.fronts) {
     const ref = `${front.unitCode} / ${front.frontId}`;
     setRows.push([
@@ -36,7 +37,7 @@ export function doorOrderForm(data: SlidingDoorDocuments): DoorOrderForm {
       front.softClose ? (front.softCloseName ?? 'Tak') : 'Nie',
     ]);
     for (const leaf of front.leaves) {
-      const filling = leaf.filling;
+      const filling = leaf.fillings.length === 1 ? leaf.fillings[0] : undefined;
       const material = filling?.materialName ?? 'Do ustalenia';
       leafRows.push([
         ref,
@@ -44,9 +45,17 @@ export function doorOrderForm(data: SlidingDoorDocuments): DoorOrderForm {
         leaf.channel === 0 ? 'Tylny' : 'Przedni',
         leaf.width,
         leaf.height,
-        filling?.grain ? `${material} (słoje wzdłuż wysokości)` : material,
+        leaf.fillings.length > 1
+          ? `Podział na ${leaf.fillings.length} części`
+          : filling?.grain
+            ? `${material} (słoje wzdłuż wysokości)`
+            : material,
         filling?.thickness ?? null,
       ]);
+      if (leaf.fillings.length > 1 || filling?.kind === 'glass' || filling?.kind === 'mirror') {
+        for (const [i, piece] of leaf.fillings.entries())
+          detailedRows.push([ref, leaf.number, i + 1, piece.width, piece.height, piece.materialName, piece.thickness]);
+      }
     }
   }
   return {
@@ -77,6 +86,23 @@ export function doorOrderForm(data: SlidingDoorDocuments): DoorOrderForm {
         ],
         rows: leafRows,
       },
+      ...(detailedRows.length
+        ? [
+            {
+              title: 'Wypełnienia według położenia w skrzydle',
+              headers: [
+                'Mebel / front',
+                'Skrzydło',
+                'Nr od dołu',
+                'Szer. cięcia (mm)',
+                'Wys. cięcia (mm)',
+                'Materiał',
+                'Grubość (mm)',
+              ],
+              rows: detailedRows,
+            },
+          ]
+        : []),
     ],
     warnings: data.orderWarnings,
   };
@@ -92,6 +118,51 @@ export function slidingDoorOrderCsv(data: SlidingDoorDocuments): string {
 
 export function slidingDoorOrderPdf(data: SlidingDoorDocuments, date: Date): Promise<Uint8Array<ArrayBuffer>> {
   return runExportWorker((api) => api.createDoorOrderPdf(doorOrderForm(data), date));
+}
+
+/** Jedna pozycja na fizyczną taflę z jej etykietą i końcowymi wymiarami do cięcia. */
+export function glazingOrder(data: SlidingDoorDocuments) {
+  const rows: Row[] = [];
+  for (const front of data.fronts) {
+    for (const leaf of front.leaves) {
+      for (const [index, pane] of leaf.fillings.entries()) {
+        if (pane.kind === 'board') continue;
+        rows.push([
+          front.unitCode,
+          front.frontId,
+          leaf.number,
+          index + 1,
+          pane.label,
+          pane.kind === 'mirror' ? 'Lustro' : 'Szkło',
+          pane.materialName,
+          pane.width,
+          pane.height,
+          pane.thickness,
+          1,
+          pane.edgeFinish,
+          pane.safety,
+          pane.notes,
+        ]);
+      }
+    }
+  }
+  const header = [
+    'Moduł',
+    'Front',
+    'Skrzydło',
+    'Nr od dołu',
+    'Etykieta',
+    'Rodzaj',
+    'Materiał',
+    'Szerokość (mm)',
+    'Wysokość (mm)',
+    'Grubość (mm)',
+    'Ilość',
+    'Krawędzie',
+    'Zabezpieczenie',
+    'Uwagi',
+  ];
+  return { count: rows.length, csv: encodeCsvRows([header, ...rows]) };
 }
 
 function sheet(name: string, widths: number[], header: string[], rows: Row[]): WorkbookSheet {
@@ -120,24 +191,21 @@ export function slidingDoorCutSheets(data: SlidingDoorDocuments): WorkbookSheet[
     yesNo(cut.verified),
   ]);
   const fillings = data.fronts.flatMap((front) =>
-    front.leaves.flatMap(({ number, filling }) =>
-      filling
-        ? [
-            [
-              front.unitCode,
-              number,
-              filling.label,
-              filling.materialId,
-              filling.materialName,
-              filling.width,
-              filling.height,
-              filling.thickness,
-              filling.grain ? 'wzdłuż wysokości' : 'bez kierunku',
-              yesNo(filling.verified),
-              filling.notes || null,
-            ],
-          ]
-        : [],
+    front.leaves.flatMap(({ number, fillings }) =>
+      fillings.map((filling, index) => [
+        front.unitCode,
+        number,
+        filling.label,
+        filling.materialId,
+        filling.materialName,
+        filling.width,
+        filling.height,
+        filling.thickness,
+        filling.grain ? 'wzdłuż wysokości' : 'bez kierunku',
+        yesNo(filling.verified),
+        filling.notes || null,
+        index + 1,
+      ]),
     ),
   );
   const layout: Row[] = [];
@@ -170,7 +238,7 @@ export function slidingDoorCutSheets(data: SlidingDoorDocuments): WorkbookSheet[
     ),
     sheet(
       'Wypełnienia',
-      [14, 14, 24, 30, 47, 21, 21, 16, 21, 17, 35],
+      [14, 14, 24, 30, 47, 21, 21, 16, 21, 17, 35, 16],
       [
         'Mebel',
         'Nr skrzydła',
@@ -183,6 +251,7 @@ export function slidingDoorCutSheets(data: SlidingDoorDocuments): WorkbookSheet[
         'Kierunek słojów',
         'Zweryfikowano',
         'Uwagi',
+        'Nr od dołu',
       ],
       fillings,
     ),

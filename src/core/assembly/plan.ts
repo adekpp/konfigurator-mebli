@@ -57,6 +57,23 @@ function planUnit(
     );
   }
   const errors = [...new Set(diagnostics.filter((d) => d.severity === 'error').map((d) => d.key))];
+  const invalidFilling = diagnostics.find((d) => d.key === 'sliding.frameMaterial');
+  if (invalidFilling) {
+    const { leaf, section, id } = invalidFilling.params;
+    return blocker(
+      unit,
+      'buildError',
+      errors,
+      `Skrzydło ${leaf}, wypełnienie ${section}: sprawdź materiał „${id}”. Rama wymaga zgodnej płyty 16/18 mm lub tafli 4 mm wybranego rodzaju.`,
+    );
+  }
+  if (errors.includes('sliding.frameSoftClose'))
+    return blocker(
+      unit,
+      'buildError',
+      errors,
+      'Brakuje potwierdzonego wariantu domykacza dla archiwalnej RAMA/GAMA. Wyłącz domykacz lub wybierz potwierdzony system.',
+    );
   if (errors.length)
     return blocker(unit, 'buildError', errors, 'Przed montażem rozwiąż błędy projektu przypisane do tego mebla.');
   const ceilingKnown = ceiling !== undefined;
@@ -91,6 +108,9 @@ function planUnit(
   const hardware = result.hardware.filter(({ assembly }) => assembly.parts[0]?.startsWith(prefix));
   const plan = new UnitSteps(unit.id, catalog, panels, linear, hardware, labels);
   const layouts = result.sliding.filter((layout) => layout.partPrefix.startsWith(prefix));
+  const glazing = layouts.flatMap((layout) =>
+    layout.leaves.flatMap((leaf) => leaf.fillings.filter((f) => f.kind !== 'board')),
+  );
   const codes = modular
     ? new Map(modules.map((m) => [m.tierId, moduleCode(unit, m.bodyIndex, m.tierIndex)]))
     : undefined;
@@ -121,7 +141,7 @@ function planUnit(
     ]
       .filter(Boolean)
       .join(' '),
-    context: [...panels, ...linear].map((part) => part.key),
+    context: [...panels, ...linear, ...glazing].map((part) => part.key),
     tools: ['tape'],
     warnings,
   });
@@ -159,7 +179,7 @@ function planUnit(
       view: 'detail',
     });
   }
-  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length) {
+  if (plan.remaining.size || plan.fitted.size !== panels.length + linear.length + glazing.length) {
     return unsupported('Nie wszystkie fizyczne elementy mają przypisaną obsługiwaną czynność montażową.');
   }
   return plan.steps;

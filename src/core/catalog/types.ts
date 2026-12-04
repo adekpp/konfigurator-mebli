@@ -7,7 +7,7 @@
  */
 import { z } from 'zod';
 import { CuttingServiceProfileSchema, type Precision } from '@/core/model/cuttingService';
-import { CatalogIdSchema } from '@/core/model/schema';
+import { CatalogIdSchema, type Filling } from '@/core/model/schema';
 
 export const SourceSchema = z.strictObject({
   url: z.string().regex(/^https:\/\/\S+$/, 'Źródło musi być adresem https://'),
@@ -59,6 +59,16 @@ export const BoardSchema = z.strictObject({
   E: z.number().positive().max(20_000).exactOptional(),
 });
 export type Board = z.infer<typeof BoardSchema>;
+
+export const GlassSchema = z.strictObject({
+  ...metaShape,
+  kind: z.enum(['mirror', 'glass']),
+  t: mm,
+  kgM2: z.number().positive(),
+  edgeFinish: z.string().min(1),
+  safety: z.string().min(1),
+});
+export type Glass = z.infer<typeof GlassSchema>;
 
 /** Dane zakupowe zgodne ze źródłami pozycji; tekst zamiennika identyfikuje produkt u dostawcy. */
 const purchaseCodes = {
@@ -146,7 +156,7 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     ...itemShape,
     kind: z.literal('profile'),
-    role: z.enum(['handle', 'topRail', 'bottomRail']),
+    role: z.enum(['handle', 'topRail', 'bottomRail', 'horizontalRail', 'divider']),
     stockLengths: z.array(z.int().positive()).min(1).exactOptional(),
   }),
 ]);
@@ -251,6 +261,16 @@ export const SlidingDoorSystemDataSchema = z.strictObject({
   ...metaShape,
   /** Grubość płyty wypełnienia, dla której system jest przeznaczony (mm). */
   fillingT: mm,
+  boardThicknesses: z.array(mm).min(1).exactOptional(),
+  glassT: mm.exactOptional(),
+  frame: z
+    .strictObject({
+      horizontalItemId: CatalogIdSchema,
+      dividerItemId: CatalogIdSchema,
+      boardWedgeItemId: CatalogIdSchema,
+      glassWedgeItemId: CatalogIdSchema,
+    })
+    .exactOptional(),
   maxLeafKg: z.number().positive().max(200),
   /** Ostatni wariant liczby skrzydeł opisany w instrukcji producenta. */
   maxDocumentedLeaves: z.int().min(2).max(12).exactOptional(),
@@ -269,7 +289,9 @@ export const SlidingDoorSystemDataSchema = z.strictObject({
   /** Kątownik przy dolnej krawędzi skrzydła, jeśli przewiduje go system. */
   bottomRail: z.strictObject({ itemId: CatalogIdSchema, widthDeduction: mm }).exactOptional(),
   /** Wkręty torów: pierwszy od końca, potem maks. co `pitchTop` (tor górny) / `pitchBottom` (dolny). */
-  trackScrews: z.strictObject({ itemId: CatalogIdSchema, endOffset: mm, pitchTop: mm.min(1), pitchBottom: mm.min(1) }),
+  trackScrews: z
+    .strictObject({ itemId: CatalogIdSchema, endOffset: mm, pitchTop: mm.min(1), pitchBottom: mm.min(1) })
+    .exactOptional(),
 });
 export type SlidingDoorSystemData = z.infer<typeof SlidingDoorSystemDataSchema>;
 
@@ -281,6 +303,7 @@ export interface SlidingDeriveInput {
   /** Liczba skrzydeł. */
   readonly n: number | 'auto';
   readonly softClose: boolean;
+  readonly leaves?: readonly { readonly fillings: readonly Pick<Filling, 'kind' | 'height'>[] }[];
   /** Dokładność profilu hurtowni. Domyślnie 1 mm. */
   readonly precision?: Precision;
 }
@@ -289,25 +312,49 @@ export interface SlidingTrack {
   readonly itemId: string;
   readonly position: 'top' | 'bottom';
   readonly length: number;
+  /** Obwiednia profilu i odsunięcie jego przedniej krawędzi od frontu zabudowy (mm). */
+  readonly section?: { readonly depth: number; readonly height: number; readonly frontOffset: number };
   /** Najkrótszy dostępny odcinek mieszczący cięcie. Brak, gdy żaden nie wystarcza. */
   readonly stockLength: number | undefined;
-  readonly screwItemId: string;
+  readonly screwItemId?: string;
   /** Położenia wkrętów wzdłuż toru od lewego końca. Tor wierci się na miejscu. */
   readonly screws: readonly number[];
 }
 
 /** Wynik wzorów systemu przesuwnego. */
+export interface FramedLeaf {
+  /** Wymiary do zamówienia i odległość dolnej krawędzi od dołu gotowej ramy. */
+  readonly sections: readonly { readonly width: number; readonly height: number; readonly y: number }[];
+  readonly railLength: number;
+  readonly dividerCentres: readonly number[];
+  /** Przekroje z karty danego profilu. */
+  readonly handleWidth: number;
+  readonly handleDepth: number;
+  readonly railHeight: number;
+  readonly railDepth: number;
+  readonly dividerHeight: number;
+}
+
 export interface SlidingDeriveResult {
   readonly n: number;
   readonly leafW: number;
   readonly leafH: number;
+  /** Odległość od górnej krawędzi światła do góry ramiaka. */
+  readonly topInset?: number;
+  /** Odległość między płaszczyznami skrzydeł w sąsiednich kanałach. */
+  readonly channelPitch?: number;
   /** Nominalna grubość płyty skrzydła; geometria formatki używa grubości rzeczywistej. */
   readonly leafT: number;
   /** Wariant domykacza, dla którego wyliczono wysokość skrzydła (jeśli włączony). */
   readonly softCloseName?: string;
   readonly channels: readonly number[];
   /** Zakres X każdego skrzydła w świetle otworu i tor (0 = tylny). */
-  readonly leaves: readonly { readonly x0: number; readonly x1: number; readonly channel: number }[];
+  readonly leaves: readonly {
+    readonly x0: number;
+    readonly x1: number;
+    readonly channel: number;
+    readonly frame?: FramedLeaf;
+  }[];
   /** Środki zakładek (X w świetle otworu), od lewej. */
   readonly overlapCentres: readonly number[];
   /** Wymiary wypełnienia z płyty (gotowe, mm). */
@@ -349,6 +396,7 @@ export type CuttingServicePreset = z.infer<typeof CuttingServicePresetSchema>;
 
 export const CATALOG_SECTIONS = [
   'boards',
+  'glass',
   'edgeBands',
   'hardware',
   'connectors',
@@ -365,6 +413,7 @@ export const CatalogDataBaseSchema = z.strictObject({
   /** Wersja katalogu (zapisywana w projekcie jako `catalogVersion`). */
   version: z.string().min(1).max(50),
   boards: z.array(BoardSchema),
+  glass: z.array(GlassSchema).default([]),
   edgeBands: z.array(EdgeBandSchema),
   hardware: z.array(HardwareItemSchema),
   connectors: z.array(ConnectorSystemSchema),
@@ -384,6 +433,7 @@ export interface Catalog {
   /** Dowolna pozycja po id (id są unikalne w całym katalogu). */
   find(id: string): { readonly section: CatalogSection; readonly entry: CatalogMeta } | undefined;
   board(id: string): Board | undefined;
+  glass(id: string): Glass | undefined;
   edgeBand(id: string): EdgeBand | undefined;
   item(id: string): HardwareItem | undefined;
   connector(id: string): ConnectorSystem | undefined;

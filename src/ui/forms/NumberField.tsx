@@ -1,4 +1,4 @@
-﻿import { useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { formatNumber, pl } from '@/i18n/pl';
 import { cn } from '@/ui/lib/utils';
 

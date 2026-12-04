@@ -1,5 +1,5 @@
 /** Wymiary w mm, szerokość i wysokość przy zamontowanym skrzydle. */
-export interface DoorFilling {
+interface FillingDimensions {
   label: string;
   materialId: string;
   materialName: string;
@@ -11,12 +11,16 @@ export interface DoorFilling {
   notes: string;
 }
 
+export type DoorFilling = FillingDimensions &
+  ({ kind: 'board' } | { kind: 'mirror' | 'glass'; edgeFinish: string; safety: string });
+
 export interface DoorLeaf {
   number: number;
   channel: number;
   width: number;
   height: number;
-  filling: DoorFilling | null;
+  /** Kolejność od dołu skrzydła, tak samo jak w geometrii i zamówieniu dla szklarza. */
+  fillings: DoorFilling[];
 }
 
 export interface DoorOrder {

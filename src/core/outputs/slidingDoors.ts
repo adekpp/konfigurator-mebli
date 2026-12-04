@@ -16,17 +16,38 @@ export type {
 } from './slidingDoorTypes';
 
 /** Korzysta z wymiarów do cięcia i nadpisań materiałowych tej samej formatki, która trafia do hurtowni. */
-function fillingForLeaf(
-  key: string | undefined,
+function fillingForOrder(
+  part: SlidingFrontLayout['leaves'][number]['fillings'][number],
   list: ReadonlyMap<string, CutListRow>,
   build: BuildResult,
   catalog: Catalog,
 ): DoorFilling | null {
-  const row = key && list.get(key);
-  if (!row || !key) return null;
+  const { key } = part;
+  const label = build.partLabels[key] ?? key;
+  if (part.kind !== 'board') {
+    const glass = catalog.glass(part.materialId);
+    if (!glass || glass.kind !== part.kind) return null;
+    return {
+      kind: part.kind,
+      label,
+      materialId: glass.id,
+      materialName: glass.name,
+      thickness: part.thickness,
+      width: part.width,
+      height: part.height,
+      edgeFinish: glass.edgeFinish,
+      safety: glass.safety,
+      grain: false,
+      verified: glass.verified,
+      notes: glass.remarks ?? '',
+    };
+  }
+  const row = list.get(key);
+  if (!row) return null;
   const board = catalog.board(row.boardId);
   return {
-    label: build.partLabels[key] ?? key,
+    kind: 'board',
+    label,
     materialId: row.boardId,
     materialName: board?.name ?? row.boardId,
     width: row.cutW,
@@ -131,13 +152,23 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
         );
       }
       const leaves = layout.leaves.map((leaf, index) => {
-        const filling = fillingForLeaf(leaf.fillingKey, panels, build, catalog);
-        if (filling) warnIfUnverified(catalog.board(filling.materialId));
-        else {
+        const fills = leaf.fillings.flatMap((part) => {
+          const filling = fillingForOrder(part, panels, build, catalog);
+          if (!filling) return [];
+          warnIfUnverified(
+            filling.kind === 'board' ? catalog.board(filling.materialId) : catalog.glass(filling.materialId),
+          );
+          return [filling];
+        });
+        const requested = front.leaves[index]?.fillings;
+        if (
+          fills.length !== Math.max(1, requested?.length ?? 0) ||
+          requested?.some((part, i) => part.kind !== fills[i]?.kind)
+        ) {
           complete = false;
           warnings.add(`${code} — brak formatki wypełnienia skrzydła ${index + 1}.`);
         }
-        return { number: index + 1, channel: leaf.channel, width: layout.leafW, height: layout.leafH, filling };
+        return { number: index + 1, channel: leaf.channel, width: layout.leafW, height: layout.leafH, fillings: fills };
       });
       fronts.push({
         unitCode: code,

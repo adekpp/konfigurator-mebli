@@ -4,6 +4,7 @@ import type { Catalog } from '@/core/catalog/types';
 import type { Precision } from '@/core/model/cuttingService';
 import type { FurnitureUnit, SlidingFront } from '@/core/model/schema';
 import type { Diagnostic, HardwarePlacement, LinearPart, Opening, Panel, SlidingFrontLayout } from '../types';
+import { buildFramedLeaf } from './framedLeaf';
 import { createPanel } from './panel';
 
 interface SlidingParts {
@@ -55,6 +56,7 @@ export function buildSlidingFront({
     h,
     n: front.leafCount,
     softClose: front.softClose,
+    leaves: front.leaves,
     precision,
   });
   if (!geometry) {
@@ -63,15 +65,16 @@ export function buildSlidingFront({
   }
 
   const { trackZone } = system;
+  if (system.frame && front.softClose) diagnostics.push(problem(front, 'sliding.frameSoftClose'));
   const depth = opening.zFront - opening.zRear;
   if (depth <= geometry.frontClearance) {
     diagnostics.push(problem(front, 'sliding.frontDepth', { depth, required: geometry.frontClearance }));
   }
 
   const key = `${prefix}/sliding:${front.id}`;
-  // Położenia podglądu: dwa kanały w strefie torów i płyta pośrodku prostokąta skrzydła.
-  const laneDepth = trackZone / new Set(geometry.channels).size;
-  const leafY0 = opening.y0 + (h - geometry.leafH) / 2;
+  const channelCount = new Set(geometry.channels).size;
+  const laneDepth = trackZone / channelCount;
+  const leafY0 = opening.y1 - (geometry.topInset ?? (h - geometry.leafH) / 2) - geometry.leafH;
   const handle = catalog.item(system.handleItemId);
   const handleStock = handle?.kind === 'profile' ? handle.stockLengths : undefined;
   const stockLength = handleStock && selectStock(geometry.leafH, handleStock);
@@ -84,9 +87,46 @@ export function buildSlidingFront({
   const leaves = geometry.leaves.map((leaf, index) => {
     const leafNumber = index + 1;
     const fillingKey = `${key}/SK${leafNumber}-WP`;
-    const zCentre = opening.zFront - trackZone + (leaf.channel + 0.5) * laneDepth;
-    const worldLeaf = { ...leaf, x0: opening.x0 + leaf.x0, x1: opening.x0 + leaf.x1, zCentre, fillingKey };
+    // Podgląd wyśrodkowany w torze. Rozstaw kanałów ramy pochodzi z przekroju zakładki.
+    const zCentre =
+      opening.zFront - trackZone / 2 + (leaf.channel - (channelCount - 1) / 2) * (geometry.channelPitch ?? laneDepth);
+    const worldLeaf = {
+      ...leaf,
+      x0: opening.x0 + leaf.x0,
+      x1: opening.x0 + leaf.x1,
+      zCentre,
+      fillingKey,
+      fillings: [],
+    };
     if (depth < trackZone) return worldLeaf;
+
+    if (system.frame) {
+      const framed = buildFramedLeaf({
+        key,
+        unit,
+        front,
+        index,
+        system,
+        catalog,
+        shape: leaf.frame,
+        x0: worldLeaf.x0,
+        x1: worldLeaf.x1,
+        y0: leafY0,
+        leafH: geometry.leafH,
+        z: zCentre,
+      });
+      panels.push(...framed.panels);
+      hardware.push(...framed.hardware);
+      linear.push(...framed.linear);
+      diagnostics.push(...framed.diagnostics);
+      return {
+        ...worldLeaf,
+        fillingKey: framed.fillings[0]?.key ?? fillingKey,
+        fillings: framed.fillings,
+        profiles: framed.profiles,
+        ...('fillingMassKg' in framed ? { fillingMassKg: framed.fillingMassKg } : {}),
+      };
+    }
 
     const fillings = front.leaves[index]?.fillings ?? [];
     const filling = fillings[0];
@@ -109,6 +149,11 @@ export function buildSlidingFront({
       return worldLeaf;
     }
 
+    const min = {
+      x: worldLeaf.x0 + (geometry.leafW - geometry.filling.w) / 2,
+      y: leafY0 + (geometry.leafH - geometry.filling.h) / 2,
+      z: zCentre - board.tAct / 2,
+    };
     panels.push({
       ...createPanel({
         key: fillingKey,
@@ -117,11 +162,7 @@ export function buildSlidingFront({
         l: geometry.filling.h,
         w: geometry.filling.w,
         t: board.tAct,
-        min: {
-          x: worldLeaf.x0 + (geometry.leafW - geometry.filling.w) / 2,
-          y: leafY0 + (geometry.leafH - geometry.filling.h) / 2,
-          z: zCentre - board.tAct / 2,
-        },
+        min,
       }),
       fitTolerance: 0.5,
     });
@@ -148,7 +189,21 @@ export function buildSlidingFront({
       position: { x: (worldLeaf.x0 + worldLeaf.x1) / 2, y: leafY0, z: zCentre },
     });
     const fillingMassKg = (geometry.filling.h * geometry.filling.w * board.kgM2) / 1_000_000;
-    return { ...worldLeaf, fillingMassKg };
+    return {
+      ...worldLeaf,
+      fillingMassKg,
+      fillings: [
+        {
+          key: fillingKey,
+          kind: 'board' as const,
+          materialId: boardId,
+          width: geometry.filling.w,
+          height: geometry.filling.h,
+          thickness: board.tAct,
+          bounds: { min, max: { x: min.x + geometry.filling.w, y: min.y + geometry.filling.h, z: min.z + board.tAct } },
+        },
+      ],
+    };
   });
 
   if (panels.length > 0 && handleStock && stockLength === undefined) {
@@ -171,10 +226,11 @@ export function buildSlidingFront({
         length: track.length,
         stockLength: track.stockLength,
       });
-      if (track.screws.length === 0) {
+      if (system.trackScrews && track.screws.length === 0) {
         diagnostics.push(problem(front, 'sliding.trackScrews', { id: track.itemId, length: track.length }));
       }
       for (const x of track.screws) {
+        if (!track.screwItemId) continue;
         hardware.push({
           itemId: track.screwItemId,
           assembly: { action: 'track', parts: [trackKey] },
