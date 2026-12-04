@@ -7,6 +7,7 @@ import { installAccessories } from './accessories';
 import { planCarcass, planInterior } from './carcass';
 import { assembleDrawers, installDrawers } from './drawers';
 import { collectFronts, planFrontInstallation, planLeaves } from './fronts';
+import { hangHinged, prepareHingedLeaves } from './hinged';
 import { moduleClearance, planModules } from './modules';
 import { planDrilling, planPremount } from './preparation';
 import { UnitSteps } from './steps';
@@ -184,10 +185,12 @@ function planUnit(
     if (!assembled)
       return unsupported('Brakuje dostępnego połączenia lub podparcia potrzebnego do zestawienia korpusów.');
     planLeaves(plan, fronts);
+    prepareHingedLeaves(plan, hinged);
     assembleDrawers(plan, drawers);
   } else {
     planDrilling(plan);
     planLeaves(plan, fronts);
+    prepareHingedLeaves(plan, hinged);
     assembleDrawers(plan, drawers);
     planPremount(plan);
     const assembled = planCarcass(plan, unit, ceiling, upright ? modules[0] : undefined);
@@ -201,34 +204,7 @@ function planUnit(
   }
   installDrawers(plan, drawers);
   installAccessories(plan, accessories);
-  for (const leaf of hinged) {
-    const assigned = (f: BuildGeometry['hardware'][number]) => f.assembly.parts[0] === leaf.key;
-    const hinge = catalog.item(leaf.hingeItemId);
-    plan.add('P9', {
-      key: 'prepareHinged',
-      token: leaf.key,
-      action: 'premount',
-      title: `Zamontuj okucia frontu ${labels[leaf.key]}`,
-      instruction: `Ułóż front licem A do siebie. Sprawdź puszki Ø35 i krawędź D1 z karty. Osadź zawiasy ${hinge?.manufacturerCode ?? ''}, wyprostuj ramiona i przykręć mocowania. ${leaf.pullId ? 'Przykręć uchwyt przez otwory od lica wewnętrznego. ' : ''}Przykręć prowadniki do ${labels[leaf.support]} według odpowiadających im par otworów.`,
-      facts: [
-        ...plan.facts('hinge', assigned),
-        ...plan.facts('frontPull', assigned),
-        ...plan.facts('hingePlate', assigned),
-      ],
-      context: [leaf.key, leaf.support],
-      tools: ['driver', 'tape'],
-    });
-    plan.add('P9', {
-      key: 'hangHinged',
-      token: leaf.key,
-      action: 'hang',
-      title: `Zawieś front ${labels[leaf.key]}`,
-      instruction: `Podeprzyj skrzydło, wprowadź ramiona we właściwe prowadniki i sprawdź każde zatrzaśnięcie. Wyreguluj wysokość, nałożenie i głębokość.${leaf.adjustment ? ` Korekta nałożenia względem ustawienia fabrycznego: ${leaf.adjustment.toLocaleString('pl-PL')} mm.` : ''} Sprawdź szczeliny, otwarcie ${leaf.angle}° i pełny wysuw wyposażenia.`,
-      add: [leaf.key],
-      context: [leaf.support],
-      tools: ['level', 'driver'],
-    });
-  }
+  hangHinged(plan, hinged);
   planFrontInstallation(plan, fronts);
   const caps = plan.facts('finish');
   if (caps.length) {

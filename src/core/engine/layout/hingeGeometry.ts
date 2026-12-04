@@ -144,7 +144,7 @@ export function prepareHinged(
       }
       const w = q((right - left - (front.leaves - 1) * 3) / front.leaves, service.precision, 'down');
       const h = q(top - y, service.precision, 'down');
-      const x = i === 0 ? left : right - w;
+      const x = side === 'L' ? left : right - w;
       const z = inset ? opening.zFront - board.tAct : opening.zFront + 1.5;
       const mode = inset ? 'inset' : mount.shared ? 'half' : 'full';
       const overlay = side === 'L' ? box.min.x - left : right - box.max.x;
@@ -162,7 +162,7 @@ export function prepareHinged(
         diagnostics.push(hingeError(front.id, 'size', { width: w, height: h, mass: massKg }));
         break;
       }
-      const pull = front.handleId ? catalog.item(front.handleId):undefined;
+      const pull = front.handleId ? catalog.item(front.handleId) : undefined;
       if (front.handleId && pull?.kind !== 'frontPull') {
         diagnostics.push(hingeError(front.id, 'pull'));
         break;

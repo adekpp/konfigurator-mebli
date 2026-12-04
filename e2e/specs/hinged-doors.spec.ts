@@ -3,6 +3,25 @@ import { expect, test } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
+test('przypisuje i usuwa front wybranej komory bez zmiany sąsiedniej', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Wzorzec szafy').selectOption('r3');
+  await page.getByRole('navigation', { name: 'Kroki' }).getByRole('button', { name: 'Wnętrze', exact: true }).click();
+  const cells = page.getByRole('region', { name: 'Edytor wnętrza' }).getByRole('button', { name: /^Komora / });
+  await cells.first().press('Enter');
+  await page.getByRole('button', { name: 'Usuń front uchylny' }).click();
+  await page.getByLabel('Obszar frontu').selectOption('n5');
+  await page.getByRole('button', { name: 'Dodaj drzwi uchylne' }).click();
+  await page.getByLabel('Skrzydła uchylne').selectOption('R');
+  await expect(page.getByText(/SZ1-DU1 ·/)).toContainText('71B3550');
+  await cells.nth(1).press('Enter');
+  await expect(page.getByRole('button', { name: 'Dodaj drzwi uchylne' })).toBeVisible();
+  await cells.first().press('Enter');
+  await page.getByRole('button', { name: 'Usuń front uchylny' }).click();
+  await page.getByRole('button', { name: 'Cofnij', exact: true }).click();
+  await expect(page.getByLabel('Skrzydła uchylne')).toHaveValue('R');
+});
+
 test('zmienia osadzenie i zawiasy R3, zleca puszki hurtowni i pobiera paczkę z instrukcją', async ({ page }, info) => {
   test.setTimeout(120_000);
   await page.goto('/');

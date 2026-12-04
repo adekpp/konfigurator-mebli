@@ -51,13 +51,17 @@ export function decimalForCutList(value: number): string {
   return String(Number(value.toFixed(8))).replace('.', ',');
 }
 
-export function cutListIntroduction({ projectName, exportedAt, profile }: CutListExportInput): CutListCell[][] {
+export function cutListIntroduction({ projectName, exportedAt, profile, rows }: CutListExportInput): CutListCell[][] {
   return [
     ['Lista formatek', projectName],
     ['Data eksportu', exportedAt],
     ['Profil hurtowni', profile.name],
     ['Jednostka', 'mm'],
-    ['Wymiar gotowy zawiera obrzeża. Długość jest wzdłuż słojów. D1 to krawędź przednia.'],
+    [
+      rows.some((r) => r.partKeys.some((key) => key.includes('/hinged:')))
+        ? 'Wymiar gotowy zawiera obrzeża. Długość jest wzdłuż słojów. Na frontach uchylnych D1 wyznacza stronę zawiasów, a lico A stronę wnętrza szafy.'
+        : 'Wymiar gotowy zawiera obrzeża. Długość jest wzdłuż słojów. D1 to krawędź przednia.',
+    ],
     ['Wymiar do cięcia = wymiar gotowy pomniejszony o grubość obrzeży po przeciwnych stronach.'],
     ['Tolerancja wymiaru (± mm)', profile.tolerance],
   ];
@@ -70,7 +74,9 @@ function describeOperation(hole: Hole): string {
   const counterbore = cb
     ? `, pogłębienie Ø${decimalForCutList(cb.dia)}${cb.depth === undefined ? '' : ` × ${decimalForCutList(cb.depth)}`}`
     : '';
-  return `${face}: ${at}, ${drill}${counterbore} (${purpose === 'hingeCup' ? 'puszka zawiasu' : purpose})`;
+  const operation =
+    purpose === 'hingeCup' ? `puszka zawiasu, B ${decimalForCutList(y - dia / 2)} mm od gotowej krawędzi D1` : purpose;
+  return `${face}: ${at}, ${drill}${counterbore} (${operation})`;
 }
 
 function usableSheetArea(profile: CuttingServiceProfile, board: Board | undefined): number {

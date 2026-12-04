@@ -129,7 +129,8 @@ export function buildDrawerInserts(input: DrawersInput) {
     for (const leaf of doorLeaves) {
       const m = hosts.find((h) => h.panel.key === leaf.host.key);
       if (!m) continue;
-      const inset = leaf.system.variants[leaf.variant].armProjection + 3;
+      const variant = leaf.system.variants[leaf.variant];
+      const inset = Math.max(variant.doorProjection, variant.armProjection) + Math.abs(leaf.adjustment) + 3;
       if (leaf.side === 'L') passage.start = Math.max(passage.start, m.box.max.x + inset);
       else passage.end = Math.min(passage.end, m.box.min.x - inset);
       if (Math.abs(leaf.side === 'L' ? m.box.max.x - min.x : m.box.min.x - max.x) < EPS) {

@@ -101,4 +101,29 @@ describe('R3 – skrzydła, okucia i obróbka', () => {
       hingeItemId: 'blum-110-inset',
     });
   });
+  it('odsuwa zawias od przedniej krawędzi półki stałej w rzeczywistej szafie', () => {
+    const p = reference();
+    const root = p.units[0]?.bodies[0]?.tiers[0]?.interior;
+    if (root?.kind !== 'split' || root.children[1]?.kind !== 'split') throw Error('Brak pól R3');
+    root.children[1].sizes = [{ mm: 707 }, { flex: 1 }];
+    const r = build(p, catalog);
+    const [left, right] = r.interiors[0]?.hinged ?? [];
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(left?.hinges).toEqual([201.5, 833.8, 1466.2, 2098.5]);
+    // Półka od 118+707 do 843. Ramię nie może znaleźć się w tym zakresie ani dotykać płyty.
+    expect(right?.hinges).toHaveLength(4);
+    expect(right?.hinges.every((y) => y + 57 / 2 + 2 <= 825 || y - 57 / 2 - 2 >= 843)).toBe(true);
+  });
+  it('zgłasza zbyt mały dystans przy wysuwie i zbyt płytką komorę dla szuflady', () => {
+    const p = reference();
+    const root = p.units[0]?.bodies[0]?.tiers[0]?.interior;
+    if (root?.kind !== 'split' || root.children[1]?.kind !== 'split') throw Error('Brak pól R3');
+    const cell = root.children[1].children[0];
+    if (cell?.kind !== 'cell' || cell.insert?.kind !== 'drawers') throw Error('Brak szuflady');
+    cell.insert.spacer = 0;
+    expect(build(p, catalog).diagnostics.map((d) => d.key)).toContain('drawer.passage');
+    expect(variant({ style: 'inset', hingeSystemId: 'gtv-echc-prestige' }).diagnostics.map((d) => d.key)).toContain(
+      'drawer.depth',
+    );
+  });
 });

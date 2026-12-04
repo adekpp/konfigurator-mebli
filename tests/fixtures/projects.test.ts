@@ -64,6 +64,18 @@ function catalogRefs(project: Project): [string, string, boolean][] {
           front.systemId,
           defaultCatalog.slidingSystem(front.systemId) !== undefined,
         ]);
+      } else {
+        refs.push([
+          `${unit.code}: zawiasy ${front.id}`,
+          front.hingeSystemId,
+          defaultCatalog.hingeSystem(front.hingeSystemId) !== undefined,
+        ]);
+        if (front.handleId)
+          refs.push([
+            `${unit.code}: uchwyt ${front.id}`,
+            front.handleId,
+            defaultCatalog.item(front.handleId)?.kind === 'frontPull',
+          ]);
       }
     }
   }

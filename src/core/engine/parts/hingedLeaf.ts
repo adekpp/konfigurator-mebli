@@ -2,8 +2,10 @@ import type { Catalog } from '@/core/catalog/types';
 import { faceTowards, panelWorldBox } from '@/core/geometry/panelFrame';
 import type { Box3 } from '@/core/geometry/vec';
 import type { FurnitureUnit } from '@/core/model/schema';
+import { q } from '@/core/numeric/round';
 import { canDrill, drill } from '../joints/holes';
 import { type HingedDraft, hingeError } from '../layout/hingeGeometry';
+import type { InteriorRail } from '../layout/rail';
 import type { Diagnostic, HardwarePlacement, HingedLeaf, Hole, Panel } from '../types';
 import { createPanel } from './panel';
 
@@ -17,15 +19,23 @@ export function placeHinges(
   unit: FurnitureUnit,
   catalog: Catalog,
   by: Hole['by'],
+  rails: readonly InteriorRail[],
 ) {
   const hosts = new Map<string, Hole[]>();
   const parts: Panel[] = [],
     leaves: HingedLeaf[] = [],
     hardware: HardwarePlacement[] = [],
     diagnostics: Diagnostic[] = [];
-  const shelves = structure
-    .filter((p) => p.role === 'fixedShelf' || p.role === 'adjShelf' || p.role === 'drawerSpacer')
+  const obstacles = structure
+    .filter(
+      (p) => p.role === 'fixedShelf' || p.role === 'adjShelf' || p.role === 'drawerSpacer' || p.role === 'partition',
+    )
     .map((p) => panelWorldBox(p.placement, p));
+  for (const r of rails)
+    obstacles.push({
+      min: { x: r.from.x, y: r.from.y - r.height / 2, z: r.from.z - r.width / 2 },
+      max: { x: r.to.x, y: r.to.y + r.height / 2, z: r.to.z + r.width / 2 },
+    });
   for (const d of drafts) {
     const { min, max } = d.bounds;
     const left = d.side === 'L';
@@ -51,8 +61,12 @@ export function placeHinges(
       hinges: number[] = [];
     const facts: HardwarePlacement[] = [];
     const add = (itemId: string, action: HardwarePlacement['assembly']['action'], x: number, y: number, z: number) =>
-      facts.push({ itemId, position: { x, y, z }, assembly: { action, parts: [d.key, d.host.key] } });
-    const avoid = shelves.filter(
+      facts.push({
+        itemId,
+        position: { x, y, z },
+        assembly: { action, parts: action === 'hingePlate' ? [d.key, d.host.key] : [d.key] },
+      });
+    const avoid = obstacles.filter(
       (b) =>
         b.min.z < hostBox.max.z &&
         b.max.z > hostBox.max.z - d.system.armLength &&
@@ -66,7 +80,7 @@ export function placeHinges(
       const base = min.y + 100 + ((max.y - min.y - 200) * i) / (d.count - 1);
       let found = false;
       for (const shift of [0, 20, -20, 32, -32, 40, -40, 64, -64, 96, -96]) {
-        const y = base + shift;
+        const y = q(base + shift, 0.1);
         if (
           y < min.y + 90 ||
           y > max.y - 90 ||

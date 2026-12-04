@@ -169,6 +169,7 @@ function buildModule(
     unit,
     catalog,
     project.cuttingService.services.cups ? 'service' : 'diy',
+    interior.rails,
   );
   diagnostics.push(...hinged.diagnostics, ...mounted.diagnostics);
   panels.push(...mounted.parts);
