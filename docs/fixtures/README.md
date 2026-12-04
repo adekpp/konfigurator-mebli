@@ -7,6 +7,7 @@ niezależnie od kodu, i są punktem odniesienia dla wyników złotych w `fixture
 |---|---|---|
 | R1a — 1600 × 2300 × 650, 2 skrzydła, 2 kolumny | `fixtures/projects/R1a-szafa-przesuwna-2s.json` | [R1a.md](R1a.md) |
 | R1b — 2400 × 2300 × 650, 3 skrzydła, 3 kolumny, plecy dzielone | `fixtures/projects/R1b-szafa-przesuwna-3s.json` | [R1b.md](R1b.md) |
+| R2 — 1950 × 2400 × 650, dwie bryły z nadstawkami i szufladami | `fixtures/projects/R2-bryly-z-szufladami.json` | [R2.md](R2.md) |
 
 Dla obu szaf sprawdzamy również kolejność łączenia paneli, zużycie okuć w poszczególnych krokach oraz kolejność
 osadzania skrzydeł. [Ręczny wzorzec montażu](montaz-R1.md)

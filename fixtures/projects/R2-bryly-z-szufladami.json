@@ -1,0 +1,229 @@
+{
+  "format": "konfigurator-mebli/projekt",
+  "schemaVersion": 3,
+  "catalogVersion": "2026.12.8",
+  "appVersion": "0.0.0",
+  "project": {
+    "schemaVersion": 3,
+    "id": "wzorzec-r2",
+    "name": "R2 — dwie bryły z nadstawkami i szufladami",
+    "catalogVersion": "2026.12.8",
+    "cuttingService": {
+      "presetId": "hurtownia-ogolna",
+      "name": "Hurtownia — profil ogólny",
+      "sheet": {
+        "l": 2800,
+        "w": 2070
+      },
+      "kerf": 4.4,
+      "trim": 10,
+      "minPart": {
+        "long": 240,
+        "short": 100
+      },
+      "precision": 1,
+      "tolerance": 1,
+      "bandAllowance": 30,
+      "services": {
+        "cups": false,
+        "groove": false
+      }
+    },
+    "room": {
+      "ceilingH": 2700
+    },
+    "units": [
+      {
+        "id": "szafa",
+        "code": "SZ1",
+        "type": "wardrobe",
+        "dims": {
+          "w": 1950,
+          "h": 2400,
+          "d": 650
+        },
+        "construction": {
+          "back": {
+            "kind": "nailed"
+          },
+          "base": {
+            "kind": "plinth",
+            "h": 100
+          },
+          "wallFixing": true
+        },
+        "materials": {
+          "carcass": "plyta-wiorowa-18-biala",
+          "back": "hdf-3-bialy",
+          "edgeThin": "abs-22x0.8-bialy"
+        },
+        "bodies": [
+          {
+            "id": "lewa",
+            "width": {
+              "mm": 1050
+            },
+            "tiers": [
+              {
+                "id": "ld",
+                "height": {
+                  "mm": 1800
+                },
+                "interior": {
+                  "id": "ld-root",
+                  "kind": "split",
+                  "axis": "x",
+                  "sizes": [
+                    {
+                      "mm": 530
+                    },
+                    {
+                      "flex": 1
+                    }
+                  ],
+                  "dividers": [
+                    {
+                      "id": "ld-przegroda",
+                      "kind": "partition"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "id": "ld-szuflady",
+                      "kind": "cell",
+                      "insert": {
+                        "id": "stos",
+                        "kind": "drawers",
+                        "placement": "internal",
+                        "systemId": "gtv-h45-prestige",
+                        "nl": "auto",
+                        "spacer": "auto",
+                        "items": [
+                          {
+                            "id": "pierwsza",
+                            "height": {
+                              "mm": 200
+                            }
+                          },
+                          {
+                            "id": "druga",
+                            "height": {
+                              "mm": 230
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "id": "ld-otwarta",
+                      "kind": "cell"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "lg",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "id": "lg-c",
+                  "kind": "cell"
+                }
+              }
+            ]
+          },
+          {
+            "id": "prawa",
+            "width": {
+              "flex": 1
+            },
+            "tiers": [
+              {
+                "id": "pd",
+                "height": {
+                  "flex": 2
+                },
+                "interior": {
+                  "id": "pd-c",
+                  "kind": "cell",
+                  "insert": {
+                    "id": "drazek",
+                    "kind": "rail",
+                    "systemId": "drazek-owalny-30x15"
+                  }
+                }
+              },
+              {
+                "id": "pg",
+                "height": {
+                  "flex": 1
+                },
+                "interior": {
+                  "id": "pg-root",
+                  "kind": "split",
+                  "axis": "y",
+                  "children": [
+                    {
+                      "id": "pg-c1",
+                      "kind": "cell"
+                    },
+                    {
+                      "id": "pg-c2",
+                      "kind": "cell"
+                    }
+                  ],
+                  "sizes": [
+                    {
+                      "flex": 1
+                    },
+                    {
+                      "flex": 1
+                    }
+                  ],
+                  "dividers": [
+                    {
+                      "id": "polka",
+                      "kind": "fixedShelf",
+                      "boardId": "egger-u708-st9-25"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "overrides": {
+          "szafa/prawa.pg/div:polka": {
+            "edges": {
+              "D1": "egger-abs-u708-st9-43x2"
+            }
+          }
+        },
+        "fronts": [
+          {
+            "kind": "sliding",
+            "id": "drzwi-ld",
+            "mount": "inCarcass",
+            "tierId": "ld",
+            "systemId": "sevroll-gemini-18",
+            "leafCount": 2,
+            "softClose": false,
+            "leaves": []
+          },
+          {
+            "kind": "sliding",
+            "id": "drzwi-pg",
+            "mount": "inCarcass",
+            "tierId": "pg",
+            "systemId": "sevroll-gemini-18",
+            "leafCount": 2,
+            "softClose": false,
+            "leaves": []
+          }
+        ]
+      }
+    ],
+    "nextId": 1
+  }
+}

@@ -22,6 +22,8 @@ export type DrawingEntity =
       /** Współrzędna linii wymiarowej na osi prostopadłej do pomiaru. */
       readonly at: number;
       readonly label: string;
+      /** Liczba wymiarowa wewnątrz rzutu może przecinać krawędź półki lub drzwi. */
+      readonly halo?: boolean;
     };
 
 export interface DrawingLayer {

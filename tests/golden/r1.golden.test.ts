@@ -14,6 +14,7 @@ const EXPORTED_AT = '2026-12-04T00:00:00.000Z';
 describe.each([
   ['R1a', 'R1a-szafa-przesuwna-2s.json'],
   ['R1b', 'R1b-szafa-przesuwna-3s.json'],
+  ['R2', 'R2-bryly-z-szufladami.json'],
 ])('wyniki złote %s', (fixture, file) => {
   const raw = readFileSync(new URL(`../../fixtures/projects/${file}`, import.meta.url), 'utf8');
   const decoded = decodeProjectJson(raw);
@@ -32,7 +33,7 @@ describe.each([
     expectGolden(fixture, file, toSvgString(view));
   });
 
-  // Ręczne wymiary gotowe i do cięcia, obrzeża, słoje i ilości: docs/fixtures/R1a.md oraz R1b.md, §6.
+  // Ręczne wymiary i bilanse podano dla każdego projektu w docs/fixtures/.
   it('zachowuje bajty listy formatek CSV', () => {
     const csv = universalCsv({
       rows: result.cutList,
