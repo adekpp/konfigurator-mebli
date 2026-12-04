@@ -11,7 +11,7 @@ niezależnie od kodu, i są punktem odniesienia dla wyników złotych w `fixture
 Dla obu szaf sprawdzamy również kolejność łączenia paneli, zużycie okuć w poszczególnych krokach oraz kolejność
 osadzania skrzydeł. [Ręczny wzorzec montażu](montaz-R1.md)
 
-Katalog: wersja `2026.12.7` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
+Katalog: wersja `2026.12.8` (`src/catalog/`). Każda zmiana katalogu, która zmienia wynik wzorca, wymaga poprawki
 w tych dokumentach i ręcznej akceptacji wyników złotych.
 
 ## Oznaczenia źródeł

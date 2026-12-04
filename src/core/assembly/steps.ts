@@ -32,14 +32,15 @@ function stepHardware(facts: readonly HardwarePlacement[]): AssemblyStep['hardwa
 
 /** Jeden przebieg montażu jednego mebla. Druga szafa ma osobną historię i zależności. */
 export class UnitSteps {
-  readonly steps: AssemblyStep[] = [];
-  readonly fitted = new Set<PartKey>();
+  readonly steps: AssemblyStep[];
+  readonly fitted: Set<PartKey>;
   readonly remaining: Set<HardwarePlacement>;
   readonly panels: ReadonlyMap<PartKey, Panel>;
   readonly linearLengths: ReadonlyMap<PartKey, number>;
   readonly unitId: string;
   readonly catalog: Catalog;
   readonly labels: Readonly<Record<PartKey, string>>;
+  readonly workpiece?: { prefix: string; code: string };
   pose: AssemblyCamera['pose'] = 'standing';
 
   constructor(
@@ -49,17 +50,27 @@ export class UnitSteps {
     linear: readonly LinearPart[],
     facts: readonly HardwarePlacement[],
     labels: Readonly<Record<PartKey, string>>,
+    scope?: { parent: UnitSteps; prefix: string; code: string },
   ) {
     this.unitId = unitId;
     this.catalog = catalog;
     this.labels = labels;
     this.panels = new Map(panels.map((panel) => [panel.key, panel]));
     this.linearLengths = new Map(linear.map((part) => [part.key, part.length]));
-    this.remaining = new Set(facts);
+    this.steps = scope?.parent.steps ?? [];
+    this.fitted = scope?.parent.fitted ?? new Set();
+    this.remaining = scope?.parent.remaining ?? new Set(facts);
+    if (scope) this.workpiece = { prefix: scope.prefix, code: scope.code };
   }
 
   facts(action: HardwareAction, where?: (fact: HardwarePlacement) => boolean): HardwarePlacement[] {
-    return [...this.remaining].filter((fact) => fact.assembly.action === action && (!where || where(fact)));
+    const prefix = this.workpiece && `${this.workpiece.prefix}/`;
+    return [...this.remaining].filter(
+      (fact) =>
+        fact.assembly.action === action &&
+        (!prefix || fact.assembly.parts.every((key) => key.startsWith(prefix))) &&
+        (!where || where(fact)),
+    );
   }
 
   add(phase: Phase, options: StepOptions): void {
@@ -89,12 +100,12 @@ export class UnitSteps {
     const explode = dir ? [...add].map((key) => ({ key, dir, dist: 80 })) : [];
     const previous = this.steps.at(-1);
     this.steps.push({
-      id: [this.unitId, phase, key, options.token].filter(Boolean).join('|'),
+      id: [this.unitId, this.workpiece?.prefix, phase, key, options.token].filter(Boolean).join('|'),
       unitId: this.unitId,
       phase,
       action,
       titleKey: `assembly.${key}`,
-      title,
+      title: this.workpiece ? `${this.workpiece.code} · ${title}` : title,
       instruction,
       parts,
       hardware: stepHardware(facts),
@@ -102,7 +113,13 @@ export class UnitSteps {
       warnings: [...warnings],
       repeat,
       drilling,
-      camera: { pose: this.pose, view: options.view ?? 'iso', focus, explode },
+      camera: {
+        pose: this.pose,
+        view: options.view ?? 'iso',
+        focus,
+        explode,
+        ...(this.workpiece && { workpiece: this.workpiece.prefix }),
+      },
       dependsOn: previous ? [previous.id] : [],
     });
   }

@@ -11,7 +11,7 @@ export interface ViewportFocus {
 }
 
 export interface Viewport3DProps {
-  readonly result: BuildResult;
+  readonly result: Pick<BuildResult, 'panels' | 'sliding' | 'interiors' | 'linear' | 'hardware'>;
   readonly catalog?: SceneCatalog;
   readonly selectedKey: PartKey | null;
   readonly onSelect: (key: PartKey | null) => void;

@@ -13,6 +13,7 @@ export type AssemblyAction =
   | 'square'
   | 'nail'
   | 'raise'
+  | 'seat'
   | 'level'
   | 'fix'
   | 'insert'
@@ -29,13 +30,16 @@ export type AssemblyTool =
   | 'driver'
   | 'hammer'
   | 'level'
-  | 'wallDetector';
+  | 'wallDetector'
+  | 'handling';
 
 export interface AssemblyCamera {
   /** Orientacja korpusu na stanowisku; luźne elementy pokazuje widok detail/top. */
   readonly pose: 'standing' | 'lyingOnLeft' | 'lyingOnBack' | 'frontDown';
   readonly view: 'iso' | 'front' | 'top' | 'detail';
   readonly focus: readonly PartKey[];
+  /** Na stanowisku roboczym obraca się tylko ten korpus, niezależnie od złożonych już sąsiadów. */
+  readonly workpiece?: string;
   /** Kierunek od montowanej pozycji i przesunięcie poglądowe w mm w osiach szafy. */
   readonly explode: readonly { readonly key: PartKey; readonly dir: SignedAxis; readonly dist: number }[];
 }

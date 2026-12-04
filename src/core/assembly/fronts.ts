@@ -9,6 +9,7 @@ interface Leaf {
 }
 
 interface Front {
+  readonly code: string;
   readonly layout: SlidingFrontLayout;
   readonly leaves: readonly Leaf[];
   readonly tracks: readonly LinearPart[];
@@ -18,6 +19,7 @@ export function collectFronts(
   plan: UnitSteps,
   layouts: readonly SlidingFrontLayout[],
   linear: readonly LinearPart[],
+  codes?: ReadonlyMap<string, string>,
 ): Front[] | undefined {
   const fronts = [];
   for (const layout of layouts) {
@@ -39,7 +41,8 @@ export function collectFronts(
       const profiles = linearByItem.filter((part) => part.key.startsWith(leafPrefix));
       leaves.push({ filling, profiles, channel: leaf.channel, number: index + 1 });
     }
-    fronts.push({ layout, leaves, tracks });
+    const code = codes?.get(layout.tierId);
+    fronts.push({ layout, leaves, tracks, code: code ? `${code} · ` : '' });
   }
   return fronts;
 }
@@ -49,7 +52,7 @@ function keys({ filling, profiles }: Leaf): string[] {
 }
 
 export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
-  for (const { leaves } of fronts) {
+  for (const { leaves, code } of fronts) {
     const groups = Map.groupBy(leaves, ({ filling, profiles }) =>
       JSON.stringify([
         filling.boardId,
@@ -72,7 +75,7 @@ export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
         key: 'assembleLeaf',
         token: first.filling.key,
         action: 'assemble',
-        title: 'Przygotuj skrzydło na płasko',
+        title: `${code}Przygotuj skrzydło na płasko`,
         instruction:
           'Na czystej powierzchni złóż wypełnienie, profile i komplet okuć zgodnie z instrukcją dostarczonego systemu. W skrzydłach złożonych przez dostawcę sprawdź kompletność. Odstaw gotowe skrzydła w zabezpieczonym miejscu.',
         add: parts,
@@ -87,12 +90,14 @@ export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
 }
 
 export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[]): void {
-  for (const { layout, tracks, leaves } of fronts) {
+  for (const { layout, tracks, leaves, code } of fronts) {
     for (const track of tracks) {
       const item = plan.catalog.item(track.itemId);
       if (item?.kind !== 'track') continue;
       const top = item.position === 'top';
-      const hosts = [...plan.panels.values()].filter((p) => p.role === (top ? 'top' : 'bottom'));
+      const host = plan.panels.get(
+        `${layout.partPrefix.slice(0, layout.partPrefix.lastIndexOf('/'))}/${top ? 'top' : 'bottom'}`,
+      );
       const facts = plan.facts('track', ({ assembly }) => assembly.parts.includes(track.key));
       plan.add('P9', {
         key: 'track',
@@ -102,7 +107,7 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[])
         instruction:
           'Ustal położenie w świetle korpusu według instrukcji systemu. Sprawdź, czy dostarczone stopery lub pozycjonery trzeba wsunąć w kanał przed przykręceniem. Sprawdź równoległość torów, zaznacz pozycje wkrętów i przykręć tor do wieńca.',
         add: [track.key],
-        context: hosts.map((p) => p.key),
+        context: host ? [host.key] : [],
         facts,
         tools: ['tape', 'pencil', 'drill', 'driver'],
         warnings: ['orientation'],
@@ -117,7 +122,7 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[])
         key: 'hangLeaf',
         token: leaf.filling.key,
         action: 'hang',
-        title: `Osadź skrzydło ${leaf.number} w ${lane} torze`,
+        title: `${code}Osadź skrzydło ${leaf.number} w ${lane} torze`,
         instruction:
           'W dwie osoby osadźcie złożone skrzydło w odpowiednich kanałach górnego i dolnego toru zgodnie z instrukcją systemu. Sprawdźcie osadzenie prowadników i wózków przed zwolnieniem podparcia.',
         context,
@@ -130,7 +135,7 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[])
       key: 'adjustLeaf',
       token: layout.frontId,
       action: 'adjust',
-      title: 'Wyreguluj skrzydła',
+      title: `${code}Wyreguluj skrzydła`,
       instruction:
         'Wyreguluj wózki zgodnie z instrukcją systemu. Sprawdź pion skrzydeł, zakładki i swobodny przesuw w całym zakresie. Jeśli dostarczono szczotki, sprawdź ich ułożenie i luz według instrukcji dostawcy.',
       context: leaves.flatMap(keys),
@@ -143,7 +148,7 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[])
         key: 'softClose',
         token: layout.frontId,
         action: 'adjust',
-        title: 'Sprawdź i wyreguluj domykacz',
+        title: `${code}Sprawdź i wyreguluj domykacz`,
         instruction: `Projekt przewiduje ${layout.softCloseName}. Potwierdź dokładny wariant i zawartość dostawy. Ustaw domykacz i aktywator zgodnie z instrukcją tego wariantu, następnie sprawdź łagodne domknięcie.`,
         context: leaves.map((leaf) => leaf.filling.key),
         tools: ['driver'],

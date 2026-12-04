@@ -95,7 +95,11 @@ function project(face: PanelFace, { l, w }: PanelSize, { x, y, z }: Hole) {
   }
 }
 
-const PURPOSE_NAMES: Readonly<Record<string, string>> = { confirmat: 'Konfirmat', shelfPin: 'Podpórka półki' };
+const PURPOSE_NAMES: Readonly<Record<string, string>> = {
+  confirmat: 'Konfirmat',
+  shelfPin: 'Podpórka półki',
+  moduleConnector: 'Śruba łącząca korpusy',
+};
 
 function describe(hole: Hole) {
   const purposeName = PURPOSE_NAMES[hole.purpose] ?? hole.purpose;

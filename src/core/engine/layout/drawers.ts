@@ -6,6 +6,7 @@ import { iterateNodes } from '@/core/model/traverse';
 import { largestRemainder } from '@/core/numeric/distribute';
 import { EPS } from '@/core/numeric/tolerance';
 import { type PlacedPanel, placed } from '../joints/contact';
+import { MODULE_HEAD_CLEARANCE } from '../joints/moduleContacts';
 import { buildDrawerBox } from '../parts/drawerBox';
 import type { Diagnostic, HardwarePlacement, InteriorDrawer, Panel, SlidingFrontLayout } from '../types';
 import { drawerPassage } from './drawerPassage';
@@ -20,6 +21,7 @@ interface DrawersInput {
   nodes: readonly InteriorNode[];
   panels: readonly Panel[];
   front: SlidingFrontLayout | undefined;
+  stackedFloorY?: number;
 }
 
 function support(
@@ -133,11 +135,12 @@ export function buildDrawerInserts(input: DrawersInput) {
     const boxes: NonNullable<ReturnType<typeof buildDrawerBox>>[] = [];
     for (const item of insert.items) {
       const slot = 'mm' in item.height ? item.height.mm : (flexHeights[flexIndex++] ?? 0);
+      const onStackedFloor = input.stackedFloorY !== undefined && Math.abs(y - input.stackedFloorY) <= EPS;
+      const bottomGap = 3 + (onStackedFloor ? MODULE_HEAD_CLEARANCE : 0);
       const supply = catalog.deriveDrawerSystem(insert.systemId, {
         openingWidth: max.x - min.x - (layers[0] + layers[1]) * t,
         usableDepth: max.z - min.z,
-        // 3 mm dolnego luzu ruchowego oddziela HDF od wieńca lub półki pod szufladą.
-        height: slot - 3,
+        height: slot - bottomGap,
         sideThickness: wood.tAct,
         bottomThickness: hdf.tAct,
         nl: insert.nl,
@@ -148,7 +151,7 @@ export function buildDrawerInserts(input: DrawersInput) {
         break;
       }
       const z = max.z - supply.nl;
-      const bottom = y + 3;
+      const bottom = y + bottomGap;
       const wall = bottom + hdf.tAct;
       const lhs = support(hosts, min.x, true, wall, wall + supply.sideHeight, z, max.z);
       const rhs = support(hosts, max.x, false, wall, wall + supply.sideHeight, z, max.z);

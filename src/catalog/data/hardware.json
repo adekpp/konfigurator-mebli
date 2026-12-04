@@ -1,4 +1,44 @@
-﻿[
+[
+  {
+    "id": "hettich-vhs-27-32",
+    "name": "Śruba z tuleją do łączenia korpusów Hettich VHS 27/32",
+    "maker": "Hettich",
+    "manufacturerCode": "079659",
+    "kind": "moduleConnector",
+    "unit": "kpl",
+    "pack": 100,
+    "holeDia": 5,
+    "minGrip": 28,
+    "maxGrip": 36,
+    "verified": true,
+    "remarks": "Śruba M4 i tuleja do dwóch płyt o podanej łącznej grubości. Opakowanie fabryczne zawiera 100 kompletów. Sprawdź możliwość zamówienia na sztuki u dostawcy.",
+    "sources": [
+      {
+        "url": "https://catalog.hettich.com/General/TuI/pl_PL/catalogs/TuI_pl_PL/pdf/save/bk_1301.pdf",
+        "note": "Hettich, Technika i Zastosowanie, s. 1295. VHS 27/32, art. 079659, otwór 5 mm, zakres 28–36 mm, śruba M4 × 15 mm, opakowanie 100 sztuk."
+      }
+    ]
+  },
+  {
+    "id": "hettich-vhs-32-35",
+    "name": "Śruba z tuleją do łączenia korpusów Hettich VHS 32/35",
+    "maker": "Hettich",
+    "manufacturerCode": "079660",
+    "kind": "moduleConnector",
+    "unit": "kpl",
+    "pack": 100,
+    "holeDia": 5,
+    "minGrip": 36,
+    "maxGrip": 44,
+    "verified": true,
+    "remarks": "Śruba M4 i tuleja do dwóch płyt o podanej łącznej grubości. Opakowanie fabryczne zawiera 100 kompletów. Sprawdź możliwość zamówienia na sztuki u dostawcy.",
+    "sources": [
+      {
+        "url": "https://catalog.hettich.com/General/TuI/pl_PL/catalogs/TuI_pl_PL/pdf/save/bk_1301.pdf",
+        "note": "Hettich, Technika i Zastosowanie, s. 1295. VHS 32/35, art. 079660, otwór 5 mm, zakres 36–44 mm, śruba M4 × 15 mm, opakowanie 100 sztuk."
+      }
+    ]
+  },
   {
     "id": "wkret-konfirmat-7x50",
     "name": "Wkręt meblowy konfirmat 7×50",

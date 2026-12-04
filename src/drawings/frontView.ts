@@ -14,9 +14,11 @@ export interface FrontDoorBox {
 }
 
 export interface FrontDrawingInput {
+  readonly modules?: readonly { bounds: Bounds2; partPrefix: string; code: string; bottom: boolean; doors: boolean }[];
   readonly panels: readonly Panel[];
   readonly nodes: readonly InteriorNode[];
   readonly rails: readonly InteriorRail[];
+  readonly connections?: readonly { from: { key: string; at: Point2 }; to: { key: string; at: Point2 } }[];
   readonly doors?: readonly FrontDoorBox[];
 }
 
@@ -70,8 +72,29 @@ export function buildFrontView(
     dimension('y', min, { x: min.x, y: max.y }, min.x - size * 1.35),
   ];
 
-  const outerSplit = nodes.find(({ parentId }) => parentId === undefined);
-  if (outerSplit?.axis === 'x') {
+  const modules = input.modules ?? [];
+  const modular = modules.length > 1;
+  const moduleLabels: DrawingEntity[] = [];
+  if (modular) {
+    for (const { bounds, code, bottom } of modules) {
+      const { min: a, max: b } = bounds;
+      const w = b.x - a.x;
+      const h = b.y - a.y;
+      if (bottom && w < max.x - min.x - EPS)
+        dimensions.push(dimension('x', { x: a.x, y: max.y }, { x: b.x, y: max.y }, max.y + size * 0.85));
+      if (h < max.y - min.y - EPS)
+        dimensions.push(dimension('y', { x: b.x, y: a.y }, b, b.x - Math.min(size * 0.45, w * 0.08)));
+      const fontSize = Math.min(size * 0.8, (w * 0.55) / (code.length * 0.7), h * 0.24);
+      moduleLabels.push({
+        kind: 'text',
+        value: code,
+        position: { x: a.x + w * 0.31, y: b.y - Math.min(h * 0.45, size * 2.8) },
+        fontSize,
+      });
+    }
+  }
+  const outerSplit = !modular && nodes.find(({ parentId }) => parentId === undefined);
+  if (outerSplit && outerSplit.axis === 'x') {
     for (const { parentId, bounds } of nodes) {
       if (parentId !== outerSplit.id) continue;
       dimensions.push(
@@ -80,7 +103,7 @@ export function buildFrontView(
     }
   }
 
-  if (!doorsVisible) {
+  if (!doorsVisible && !modular) {
     const splitById = new Map(nodes.flatMap((node) => (node.axis === 'y' ? [[node.id, node.bounds]] : [])));
     for (const { parentId, bounds } of nodes) {
       const parent = parentId === undefined ? undefined : splitById.get(parentId);
@@ -101,21 +124,30 @@ export function buildFrontView(
       const target = channel === 0 ? rearLeaves : frontLeaves;
       target.push(rectangle({ min: { x: x0, y: y0 }, max: { x: x1, y: y1 } }));
     }
-  } else {
-    for (const panel of panels) {
-      if (panel.role === 'back') backing.push(rectangle(panelWorldBox(panel.placement, panel)));
-      if (INTERIOR.has(panel.role)) inside.push(rectangle(panelWorldBox(panel.placement, panel)));
-    }
-    for (const { from, to } of rails) {
-      fitting.push({ kind: 'line', from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y } });
-    }
+  }
+  const closed = new Set(modules.filter((m) => m.doors).map((m) => m.partPrefix));
+  const visibleInside = (key: string) => !doorsVisible || (modular && !closed.has(key.slice(0, key.lastIndexOf('/'))));
+  for (const panel of panels) {
+    if (!visibleInside(panel.key)) continue;
+    if (panel.role === 'back') backing.push(rectangle(panelWorldBox(panel.placement, panel)));
+    if (INTERIOR.has(panel.role)) inside.push(rectangle(panelWorldBox(panel.placement, panel)));
+  }
+  for (const { key, from, to } of rails) {
+    if (!visibleInside(key)) continue;
+    fitting.push({ kind: 'line', from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y } });
+  }
+  const connections = new Map<string, DrawingEntity>();
+  for (const { from, to } of input.connections ?? []) {
+    if (!visibleInside(from.key) && !visibleInside(to.key)) continue;
+    const ends = [from.at.x, from.at.y, to.at.x, to.at.y].join(',');
+    connections.set(ends, { kind: 'line', from: from.at, to: to.at });
   }
 
   return {
     title: doorsVisible ? pl.drawing.frontWithDoors : pl.drawing.frontWithoutDoors,
     bounds: {
       min: { x: min.x - size * 2.55, y: min.y - size * 0.55 },
-      max: { x: max.x + size * 0.65, y: max.y + size * 3.2 },
+      max: { x: max.x + size * 0.65, y: max.y + size * (modular ? 3.6 : 3.2) },
     },
     textSize: size,
     layers: [
@@ -123,8 +155,12 @@ export function buildFrontView(
       { name: 'FITTINGS', style: 'fitting', entities: fitting },
       { name: 'INTERIOR', style: 'interior', entities: inside },
       { name: 'STRUCTURE', style: 'structure', entities: carcass },
+      ...(connections.size
+        ? [{ name: 'MODULE_CONNECTORS', style: 'fitting' as const, entities: [...connections.values()] }]
+        : []),
       { name: 'DOORS_REAR', style: 'rearDoor', entities: rearLeaves },
       { name: 'DOORS_FRONT', style: 'door', entities: frontLeaves },
+      { name: 'MODULES', style: 'dimension', entities: moduleLabels },
       { name: 'DIAGNOSTICS', style: 'highlight', entities: highlightedAreas.map(rectangle) },
       { name: 'DIMENSIONS', style: 'dimension', entities: dimensions },
     ],

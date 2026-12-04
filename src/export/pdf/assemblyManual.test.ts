@@ -3,7 +3,9 @@ import { getDocument, OPS, type PDFPageProxy, Util } from 'pdfjs-dist/legacy/bui
 import { expect, it } from 'vitest';
 import { defaultCatalog } from '@/catalog';
 import { build } from '@/core/engine/build';
+import { decodeProjectFile } from '@/core/model/file';
 import { presets } from '@/state/presets';
+import modularProject from '../../../fixtures/projects/M5-korpusy-2x2.json';
 import { type AssemblyManualData, assemblyManualData, TOOL_NAMES } from '../assemblyManualData';
 import { createAssemblyManualPdf, type ManualImages } from './assemblyManual';
 import { PDF_FONT_URLS } from './fonts';
@@ -73,6 +75,39 @@ async function geometry(page: PDFPageProxy) {
 }
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.02;
+
+it('drukuje osadzenie nadstawek, ich prześwit, pięć rzeczywistych styków i kolejność wyposażenia', async () => {
+  const decoded = decodeProjectFile(modularProject);
+  if (!decoded.ok) throw Error('Brak wzorca dwóch brył z nadstawkami');
+  const design = build(decoded.project, defaultCatalog);
+  const data = assemblyManualData(decoded.project, design, defaultCatalog);
+  const pdf = getDocument({ data: await createAssemblyManualPdf(fonts, data, images(data), date), verbosity: 0 });
+  try {
+    const doc = await pdf.promise;
+    const pages = await Promise.all(Array.from({ length: doc.numPages }, (_, i) => doc.getPage(i + 1).then(text)));
+    expect(doc.numPages).toBe(83);
+    expect(pages.at(-1)).toContain('mocowanie do ściany wykonane w krokach 46, 63');
+    expect(pages.at(-1)).toContain('Sprawdź wszystkie połączenia korpusów wykonane w krokach');
+    const indexed = (fragment: string) => pages.findIndex((p) => p.includes(fragment));
+    const base = indexed('Ustaw i wypoziomuj SZ1-B2');
+    const top = indexed('Osadź nadstawkę SZ1-B2-K2 na SZ1-B2');
+    const fitting = indexed('Osadź drążek');
+    expect(base).toBeGreaterThan(0);
+    expect(top).toBeGreaterThan(base);
+    expect(fitting).toBeGreaterThan(top);
+    expect(pages[top]).toContain('300 mm');
+    expect(pages[top]).toContain('25 mm');
+    expect(pages[top]).toContain('Podnośnik');
+    expect(pages.filter((p) => p.includes('Połącz SZ1-'))).toHaveLength(5);
+    expect(pages.some((p) => p.includes('Szacowana masa płyt'))).toBe(true);
+    for (const [index, step] of data.steps.entries()) {
+      const stepPage = pages.find((p) => p.includes(`Krok ${index + 1} z ${data.steps.length}`));
+      expect(stepPage?.replace(/\s/gu, ''), step.title).toContain(step.title.replace(/\s/gu, ''));
+    }
+  } finally {
+    await pdf.destroy();
+  }
+}, 30_000);
 
 it.each([
   ['r1a', 37],

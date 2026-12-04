@@ -71,8 +71,8 @@ function catalogRefs(project: Project): [string, string, boolean][] {
 }
 
 describe('pliki wzorców w fixtures/projects', () => {
-  it('są wzorce R1a i R1b', () => {
-    expect(FILES).toEqual(['R1a-szafa-przesuwna-2s.json', 'R1b-szafa-przesuwna-3s.json']);
+  it('są wzorce R1a, R1b i układ dwóch brył z nadstawkami', () => {
+    expect(FILES).toEqual(['M5-korpusy-2x2.json', 'R1a-szafa-przesuwna-2s.json', 'R1b-szafa-przesuwna-3s.json']);
   });
 
   describe.each(FILES)('%s', (file) => {

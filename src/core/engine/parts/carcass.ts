@@ -1,4 +1,5 @@
 import type { Board } from '@/core/catalog/types';
+import { add, type Vec3, ZERO } from '@/core/geometry/vec';
 import type { Precision } from '@/core/model/cuttingService';
 import { q } from '@/core/numeric/round';
 import { EPS } from '@/core/numeric/tolerance';
@@ -6,6 +7,7 @@ import type { Opening, Panel } from '../types';
 import { createPanel } from './panel';
 
 interface CarcassInput {
+  readonly origin?: Vec3;
   readonly prefix: string;
   readonly dims: { readonly w: number; readonly h: number; readonly d: number };
   readonly board: Board;
@@ -19,7 +21,7 @@ interface CarcassInput {
 export function buildCarcass(
   input: CarcassInput,
 ): { readonly panels: readonly Panel[]; readonly opening: Opening } | undefined {
-  const { prefix, dims, board, backThickness, baseHeight, baseSetback, precision } = input;
+  const { prefix, dims, board, backThickness, baseHeight, baseSetback, precision, origin = ZERO } = input;
   const t = board.tAct;
   const clearW = dims.w - 2 * t;
   const clearH = dims.h - baseHeight - 2 * t;
@@ -60,7 +62,17 @@ export function buildCarcass(
     );
   }
   return {
-    panels,
-    opening: { x0: t, x1: dims.w - t, y0: baseHeight + t, y1: dims.h - t, zRear: z, zFront: dims.d },
+    panels: panels.map((panel) => ({
+      ...panel,
+      placement: { ...panel.placement, origin: add(origin, panel.placement.origin) },
+    })),
+    opening: {
+      x0: origin.x + t,
+      x1: origin.x + dims.w - t,
+      y0: origin.y + baseHeight + t,
+      y1: origin.y + dims.h - t,
+      zRear: origin.z + z,
+      zFront: origin.z + dims.d,
+    },
   };
 }

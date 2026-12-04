@@ -5,8 +5,11 @@ import { buildAssemblyPlan } from '@/core/assembly/plan';
 import { applyCommand } from '@/core/edit/apply';
 import { type BuildResult, build } from '@/core/engine/build';
 import type { HardwarePlacement } from '@/core/engine/types';
+import { decodeProjectFile } from '@/core/model/file';
 import { diagnosticFingerprint } from '@/core/validation/acceptance';
+import { visibleParts } from '@/render/three/assemblyScene';
 import { presets } from '@/state/presets';
+import modularProject from '../../fixtures/projects/M5-korpusy-2x2.json';
 
 function jointId(itemId: string, keys: readonly string[]) {
   return JSON.stringify([itemId, ...keys.toSorted()]);
@@ -29,7 +32,8 @@ function checkPlan(built: BuildResult) {
   const lastDrillingStage = new Map<string, number>();
   for (const step of steps) {
     const phase = Number(step.phase.slice(1));
-    expect(phase).toBeGreaterThanOrEqual(lastPhase.get(step.unitId) ?? 0);
+    if (built.modules.filter((m) => m.unitId === step.unitId).length === 1)
+      expect(phase).toBeGreaterThanOrEqual(lastPhase.get(step.unitId) ?? 0);
     for (const prerequisite of step.dependsOn) expect(done.get(prerequisite)).toBe(step.unitId);
     if (lastPhase.has(step.unitId)) expect(step.dependsOn.length).toBeGreaterThan(0);
     done.set(step.id, step.unitId);
@@ -51,8 +55,9 @@ function checkPlan(built: BuildResult) {
         const hole = panel?.machining[index];
         if (!hole) throw new Error(`Brak otworu ${group.partKey}[${index}]`);
         const stage = hole.face === 'A' || hole.face === 'B' ? 0 : 1;
-        if (stage < (lastDrillingStage.get(step.unitId) ?? 0)) throw new Error('Wiercenie lica po wierceniu krawędzi.');
-        lastDrillingStage.set(step.unitId, stage);
+        const workpiece = step.camera.workpiece ?? step.unitId;
+        if (stage < (lastDrillingStage.get(workpiece) ?? 0)) throw new Error('Wiercenie lica po wierceniu krawędzi.');
+        lastDrillingStage.set(workpiece, stage);
         allHoles.push(JSON.stringify([group.partKey, index]));
       }
     }
@@ -73,6 +78,9 @@ function checkPlan(built: BuildResult) {
               expect(installed.has(endpoint), `Nieosadzona formatka: ${endpoint}`).toBe(true);
             expect(step.parts.some((p) => p.state === 'new' && joint.includes(p.key))).toBe(true);
             expect(step.phase).toBe(joint.some((k) => k.includes('/plinth:')) ? 'P6' : 'P4');
+          } else if (action === 'couple') {
+            expect(step.phase).toBe('P7');
+            expect(joint.every((key) => installed.has(key))).toBe(true);
           } else if (action === 'rail') {
             if (h.itemId === 'wspornik-drazka-koncowy-30x15') {
               expect(step.phase).toBe('P3');
@@ -106,6 +114,107 @@ function checkPlan(built: BuildResult) {
   );
   expect(allHoles.toSorted()).toEqual(expectedHoles.toSorted());
 }
+
+const decodedModules = decodeProjectFile(modularProject);
+if (!decodedModules.ok) throw Error('Błąd wzorca 2 × 2');
+const twoByTwo = decodedModules.project;
+
+it('składa dolne korpusy, osadza nadstawki, zamyka pięć dostępnych styków i dopiero potem dodaje wyposażenie', () => {
+  const built = build(twoByTwo, defaultCatalog);
+  checkPlan(built);
+  const steps = built.assemblyPlan.steps;
+  const positionKeys = ['assembly.positionBase', 'assembly.seatUpper'];
+  expect(steps.filter((s) => positionKeys.includes(s.titleKey)).map((s) => s.title)).toEqual([
+    'Ustaw i wypoziomuj SZ1-B1',
+    'Ustaw i wypoziomuj SZ1-B2',
+    'Osadź nadstawkę SZ1-B1-K2 na SZ1-B1',
+    'Osadź nadstawkę SZ1-B2-K2 na SZ1-B2',
+  ]);
+  const fitted = new Set<string>();
+  const positioned = new Set<string>();
+  const contacts: string[] = [];
+  for (const step of steps) {
+    const { visible } = visibleParts(step, fitted);
+    if (step.camera.workpiece)
+      expect([...visible].every((key) => key.startsWith(`${step.camera.workpiece}/`))).toBe(true);
+    if (positionKeys.includes(step.titleKey)) for (const { key } of step.parts) positioned.add(key);
+    if (step.titleKey === 'assembly.couple') {
+      const joint = step.parts.map((p) => p.key);
+      expect(joint.every((key) => positioned.has(key))).toBe(true);
+      expect(step.hardware.map((h) => h.qty)).toEqual([4]);
+      contacts.push(joint.map((key) => built.partLabels[key]).join(' + '));
+    }
+    if (['P2', 'P8', 'P9', 'P10', 'P11'].includes(step.phase)) expect(contacts.length).toBe(5);
+  }
+  expect(contacts.toSorted()).toEqual(
+    [
+      'SZ1-B1-BP + SZ1-B2-BL',
+      'SZ1-B1-WG + SZ1-B1-K2-WD',
+      'SZ1-B2-WG + SZ1-B2-K2-WD',
+      'SZ1-B1-BP + SZ1-B2-K2-BL',
+      'SZ1-B1-K2-BP + SZ1-B2-K2-BL',
+    ].toSorted(),
+  );
+  expect(steps.filter((s) => s.titleKey === 'assembly.anchor')).toHaveLength(2);
+  expect(steps.filter((s) => s.titleKey === 'assembly.raise').every((s) => s.instruction.includes('kg'))).toBe(true);
+  for (const s of steps.filter((s) => s.titleKey === 'assembly.track')) {
+    const track = s.parts.find((p) => p.state === 'new');
+    const host = s.parts.find((p) => p.state === 'context');
+    expect(track?.key.split('/').slice(0, 2)).toEqual(host?.key.split('/').slice(0, 2));
+  }
+});
+
+it('sprawdza obrót osobnych modułów oraz pionowy prześwit nad podparciem, zachowując produkcję', () => {
+  const project = structuredClone(twoByTwo);
+  for (const ceilingH of [2400, 2424]) {
+    project.room = { ceilingH };
+    const built = build(project, defaultCatalog);
+    expect(built.assemblyPlan).toMatchObject({ steps: [], blockers: [{ diagnosticKeys: ['assembly.liftClearance'] }] });
+    expect(built.cutList.length).toBeGreaterThan(10);
+  }
+  project.room = { ceilingH: 2425 };
+  expect(build(project, defaultCatalog).assemblyPlan.blockers).toEqual([]);
+  delete project.room;
+  expect(build(project, defaultCatalog).assemblyPlan.blockers[0]?.diagnosticKeys).toEqual(['assembly.liftClearance']);
+  const unit = project.units[0];
+  if (!unit) throw Error('Brak szafy');
+  project.room = { ceilingH: 1800 };
+  unit.dims.w = 2600;
+  unit.dims.h = 1600;
+  unit.fronts = [];
+  for (const body of unit.bodies) {
+    const bottom = body.tiers[0];
+    if (!bottom) throw Error('Brak dolnego korpusu');
+    body.tiers = [{ ...bottom, height: { flex: 1 }, interior: { id: bottom.interior.id, kind: 'cell' } }];
+  }
+  const wide = build(project, defaultCatalog);
+  expect(wide.assemblyPlan.blockers[0]?.diagnosticKeys).toContain('assembly.turnClearance');
+});
+
+it('osadza trzy poziomy jednej kolumny wyłącznie na ich rzeczywistych podporach', () => {
+  const project = structuredClone(twoByTwo);
+  const unit = project.units[0],
+    left = unit?.bodies[0];
+  if (!unit || !left) throw Error('Brak kolumny wzorca');
+  unit.bodies = [left];
+  unit.dims.w = 800;
+  left.width = { flex: 1 };
+  left.tiers.push({ id: 'poziom3', height: { flex: 1 }, interior: { id: 'komora3', kind: 'cell' } });
+  unit.fronts = unit.fronts.filter((front) => front.kind === 'sliding' && front.tierId === 'ld');
+  delete unit.overrides;
+  const built = build(project, defaultCatalog);
+  checkPlan(built);
+  const steps = built.assemblyPlan.steps;
+  expect(steps.filter((s) => s.titleKey === 'assembly.seatUpper').map((s) => s.title)).toEqual([
+    'Osadź nadstawkę SZ1-K2 na SZ1',
+    'Osadź nadstawkę SZ1-K3 na SZ1-K2',
+  ]);
+  expect(steps.filter((s) => s.titleKey === 'assembly.couple')).toHaveLength(2);
+  unit.construction = { ...unit.construction, wallFixing: false };
+  const unsupported = build(project, defaultCatalog);
+  expect(unsupported.assemblyPlan).toMatchObject({ steps: [], blockers: [{ diagnosticKeys: ['wallFixing'] }] });
+  expect(unsupported.cutList.length).toBeGreaterThan(0);
+});
 
 it('zachowuje wszystkie części, styki, ilości BOM i otwory po zmianach wymiarów i konfiguracji szafy', () => {
   fc.assert(

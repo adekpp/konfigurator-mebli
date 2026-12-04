@@ -17,9 +17,11 @@ import { HardwareList } from '@/ui/exports/HardwareList';
 import { CuttingServiceForm } from '@/ui/forms/CuttingServiceForm';
 import { DimensionsForm } from '@/ui/forms/DimensionsForm';
 import { MaterialsForm, PanelMaterialForm } from '@/ui/forms/MaterialsForm';
+import { ModulesForm } from '@/ui/forms/ModulesForm';
 import { fieldClass } from '@/ui/forms/NumberField';
 import { SlidingDoorsForm } from '@/ui/forms/SlidingDoorsForm';
 import { InteriorActions } from '@/ui/interior/InteriorActions';
+import type { EditorModule } from '@/ui/modules';
 import type { EditorSelection } from '@/ui/selection';
 
 const SlidingDoorExport = lazy(() => import('@/ui/exports/SlidingDoorExport'));
@@ -27,6 +29,7 @@ const ProjectPackageExport = lazy(() => import('@/ui/exports/ProjectPackageExpor
 
 interface InspectorPanelProps {
   step: StepKey;
+  activeModule: EditorModule | undefined;
   project: Project;
   design: BuildResult;
   catalog: Catalog;
@@ -45,6 +48,7 @@ interface InspectorPanelProps {
 
 export function InspectorPanel({
   step,
+  activeModule,
   project,
   design,
   catalog,
@@ -60,7 +64,7 @@ export function InspectorPanel({
   onSelect,
   onSelectPreset,
 }: InspectorPanelProps) {
-  const [unit] = project.units;
+  const unit = activeModule?.unit;
   const panelUnit = panel && project.units.find(({ id }) => panel.key.startsWith(`${id}/`));
   const materialUnit = panelUnit ?? unit;
   const preset = (Object.keys(presets) as PresetKey[]).find((key) => presets[key].id === project.id) ?? '';
@@ -97,6 +101,7 @@ export function InspectorPanel({
               dispatch={dispatch}
             />
           )}
+          {activeModule && <ModulesForm active={activeModule} design={design} dispatch={dispatch} />}
         </div>
       )}
       {step === 'interior' && (
@@ -110,12 +115,14 @@ export function InspectorPanel({
         />
       )}
       {step === 'slidingDoors' &&
-        (unit ? (
+        (activeModule ? (
           <SlidingDoorsForm
-            unit={unit}
+            key={activeModule.tier.id}
+            unit={activeModule.unit}
+            tierId={activeModule.tier.id}
             catalog={catalog}
             dispatch={dispatch}
-            layout={design.sliding.find(({ tierId }) => tierId === unit.bodies[0]?.tiers[0]?.id)}
+            layout={design.sliding.find(({ tierId }) => tierId === activeModule.tier.id)}
           />
         ) : (
           <p className="text-muted-foreground text-sm">{pl.configuration.choosePresetHint}</p>

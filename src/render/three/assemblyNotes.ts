@@ -106,7 +106,7 @@ export function checkAnnotations(
     hint = 'Sprawdź przesuw skrzydeł';
   }
   if (step.action === 'level') {
-    const top = panels.find((part) => visible.has(part.key) && part.role === 'top');
+    const top = panels.find((part) => step.camera.focus.includes(part.key) && part.role === 'top');
     if (top) {
       const { min, max } = panelWorldBox(top.placement, top);
       const a = project({ x: min.x, y: max.y, z: max.z }),
@@ -115,6 +115,18 @@ export function checkAnnotations(
       svg.push(line(a, b, INK, 7), line(b, c, INK, 7));
     }
     hint = 'Sprawdź poziom wieńca i pion boku';
+  }
+  if (step.action === 'seat') {
+    const topKey = step.camera.focus.find((key) => key.endsWith('/top'));
+    const top = panels.find((part) => part.key === topKey);
+    if (top) {
+      const { min, max } = panelWorldBox(top.placement, top);
+      for (const fraction of [0.2, 0.8]) {
+        const point = project({ x: min.x + fraction * (max.x - min.x), y: max.y, z: max.z });
+        arrow(svg, { x: point.x, y: point.y - 80 }, point);
+      }
+      hint = 'Opuść nadstawkę pionowo na przygotowane podparcie';
+    }
   }
   if (step.action === 'lay' && sample) {
     const edge = toWorld(sample.placement, { x: sample.l / 2, y: 0, z: sample.t });

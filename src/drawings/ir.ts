@@ -13,7 +13,7 @@ export type DrawingEntity =
   | { readonly kind: 'line'; readonly from: Point2; readonly to: Point2 }
   | { readonly kind: 'rectangle'; readonly bounds: Bounds2 }
   | { readonly kind: 'circle'; readonly centre: Point2; readonly radius: number }
-  | { readonly kind: 'text'; readonly position: Point2; readonly value: string }
+  | { readonly kind: 'text'; readonly position: Point2; readonly value: string; readonly fontSize?: number }
   | {
       readonly kind: 'dimension';
       readonly axis: 'x' | 'y';

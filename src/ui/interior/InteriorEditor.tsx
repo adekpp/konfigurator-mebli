@@ -18,12 +18,13 @@ import { activeDiagnostics } from '@/core/validation/acceptance';
 import { editRefusalMessage, formatBuildDiagnostic, formatMm, pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import type { ViewFocus } from '@/ui/diagnosticTargets';
-import { fieldClass } from '@/ui/forms/NumberField';
+import type { EditorModule } from '@/ui/modules';
 import type { EditorSelection } from '@/ui/selection';
 import { DividerPosition } from './DividerPosition';
 import './interior-editor.css';
 
 interface InteriorEditorProps {
+  readonly activeModule: EditorModule | undefined;
   readonly design: BuildResult;
   readonly project: Project;
   readonly catalog: Catalog;
@@ -40,44 +41,13 @@ function frame({ min, max }: Box3) {
   return { x: min.x, y: -max.y, width: max.x - min.x, height: max.y - min.y };
 }
 
-function hasSelection(layout: InteriorLayout, selection: EditorSelection | null) {
-  if (selection?.kind === 'cell') return layout.nodes.some(({ id }) => id === selection.id);
-  if (selection?.kind === 'divider') return layout.dividers.some(({ id }) => id === selection.id);
-  return false;
-}
-
 export function InteriorEditor(props: InteriorEditorProps) {
-  const { design, project, selection, onSelect } = props;
-  const [tierId, setTierId] = useState('');
-  const layouts = design.interiors.filter(({ nodes }) => nodes.length > 0);
-  const layout =
-    layouts.find((item) => item.tierId === props.focus?.tierId) ??
-    layouts.find((item) => hasSelection(item, selection)) ??
-    layouts.find((item) => item.tierId === tierId) ??
-    layouts[0];
+  const layout = props.design.interiors.find(
+    ({ tierId, nodes }) => tierId === props.activeModule?.tier.id && nodes.length > 0,
+  );
   if (!layout) return <p className="m-auto p-4 text-muted-foreground text-sm">{pl.drawing.unavailable}</p>;
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Edytor wnętrza">
-      {layouts.length > 1 && (
-        <label className="flex items-center gap-2 border-b px-4 py-2 text-sm">
-          Mebel
-          <select
-            value={layout.tierId}
-            className={`${fieldClass} max-w-48`}
-            onChange={(event) => {
-              setTierId(event.currentTarget.value);
-              props.onClearFocus?.();
-              onSelect(null);
-            }}
-          >
-            {layouts.map(({ unitId, tierId }) => (
-              <option key={tierId} value={tierId}>
-                {project.units.find(({ id }) => id === unitId)?.code ?? unitId}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       <InteriorCanvas key={layout.tierId} {...props} layout={layout} />
     </section>
   );
@@ -122,6 +92,7 @@ function levelsFor(layout: InteriorLayout, divider: InteriorDivider, target: Mov
 
 function InteriorCanvas({
   layout,
+  activeModule,
   design,
   project,
   catalog,
@@ -273,7 +244,7 @@ function InteriorCanvas({
           <rect {...outline} className="interior-outline" />
           {layout.nodes
             .filter(({ kind }) => kind === 'cell')
-            .map(({ id, bounds }) => (
+            .map(({ id, bounds }, index) => (
               // biome-ignore lint/a11y/useSemanticElements: Komora jest prostokątem SVG z obsługą klawiatury.
               <rect
                 key={id}
@@ -283,7 +254,7 @@ function InteriorCanvas({
                 tabIndex={0}
                 aria-pressed={selection?.kind === 'cell' && selection.id === id}
                 data-highlighted={highlightedNodes?.has(id)}
-                aria-label={`Komora ${formatMm(bounds.max.x - bounds.min.x)} × ${formatMm(bounds.max.y - bounds.min.y)}`}
+                aria-label={`Komora ${index + 1} · ${activeModule?.code} · ${formatMm(bounds.max.x - bounds.min.x)} × ${formatMm(bounds.max.y - bounds.min.y)}`}
                 onClick={() => onSelect({ kind: 'cell', id })}
                 onKeyDown={(event) => {
                   if (event.key !== 'Enter' && event.key !== ' ') return;

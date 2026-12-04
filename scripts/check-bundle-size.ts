@@ -25,10 +25,12 @@ import { gzipSync } from 'node:zlib';
  * jest pobierany po wybraniu eksportu etykiet. Z nim i workerem rozkroju suma to ok. 796 kB.
  * Planer P0–P11 w M4 dodaje do logiki projektu opisy czynności i powiązania okuć. Po #39 całość to ok. 803 kB gzip.
  * Instrukcja A4 (#40) dodaje pobierane na żądanie projekcje z modelu 3D, nakładki wektorowe i skład stron PDF.
+ * Podział mebla na bryły i nadstawki (#91) obejmuje edytor, łączniki, wspólną scenę i planer osadzania.
+ * Po integracji z szufladami (#90) zmierzono ok. 832 kB łącznie oraz 75 kB na starcie.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  totalJsGzip: 825_000,
+  totalJsGzip: 835_000,
 };
 
 export interface BundleBudgets {

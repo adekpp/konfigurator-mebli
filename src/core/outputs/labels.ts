@@ -91,13 +91,17 @@ function labelLayout(root: LayoutNode): ReadonlyMap<string, string> {
   return labels;
 }
 
+export function moduleCode(unit: Project['units'][number], bodyIndex: number, tierIndex: number): string {
+  const bodyCode = unit.bodies.length === 1 ? unit.code : `${unit.code}-B${bodyIndex + 1}`;
+  return tierIndex === 0 ? bodyCode : `${bodyCode}-K${tierIndex + 1}`;
+}
+
 function indexTiers(project: Project): ReadonlyMap<string, TierLabels> {
   const tiers = new Map<string, TierLabels>();
   for (const unit of project.units) {
     for (const [b, body] of unit.bodies.entries()) {
-      const bodyCode = unit.bodies.length === 1 ? unit.code : `${unit.code}-B${b + 1}`;
       for (const [t, tier] of body.tiers.entries()) {
-        const prefix = t === 0 ? bodyCode : `${bodyCode}-K${t + 1}`;
+        const prefix = moduleCode(unit, b, t);
         tiers.set(`${unit.id}/${body.id}.${tier.id}`, { unit: unit.code, prefix, layout: labelLayout(tier.interior) });
       }
     }
