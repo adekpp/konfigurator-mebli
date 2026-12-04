@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Teksty interfejsu i formatowanie po polsku.
  *
  * Moduł czysty (bez DOM): używany przez UI, walidację i eksport. Komunikaty diagnostyk
@@ -203,8 +203,10 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Łączna grubość stykających się płyt (${mm('thick')}) leży poza zakresem dostępnych złączy Hettich VHS. Dobierz odpowiednie płyty lub inne złącze.`;
     case 'carcass.heightPrecision':
       return `Bok korpusu o wysokości ${mm('height')} nie mieści się w dokładności cięcia ${mm('precision')}. Dopasuj wysokość poziomu albo wybierz dokładniejszy profil hurtowni.`;
+    case 'back.grooveFit':
+      return 'Sprawdź wpust. HDF musi być cieńszy od rowka, głębokość musi przekraczać luz 1 mm, a za rowkiem i pod jego dnem musi zostać co najmniej 2 mm płyty.';
     case 'back.dimensions':
-      return 'Wymiary szafy są za małe na przybite plecy.';
+      return 'Wymiary szafy są za małe na wybrane plecy.';
     case 'back.sheet':
       return 'Plecy nie mieszczą się w dostępnym arkuszu.';
     case 'back.partition':

@@ -112,6 +112,57 @@ describe('montaż na stojąco', () => {
     expect(steps.some((s) => s.titleKey === 'assembly.nailBack')).toBe(false);
     expect(steps.find((s) => s.titleKey === 'assembly.moveUpright')?.instruction).toContain('stężeń');
   });
+  it('wsuwa pełne plecy HDF z prawej przed domknięciem R1a przy dokładnym prześwicie', () => {
+    const { unit, config, run } = example();
+    unit.construction.back = { kind: 'groove' };
+    config.leftSpace = 2000;
+    config.rightSpace = 1555;
+    const blocked = run();
+    expect(blocked.assemblyPlan.blockers[0]).toMatchObject({
+      diagnosticKeys: ['assembly.upright.backSlide'],
+      message: expect.stringMatching(/1556 mm.+1555 mm/u),
+    });
+    expect(blocked.assemblyPlan.steps).toHaveLength(0);
+    // R1a: rowki kończą się 18 mm przed prawym bokiem. Arkusz ma szerokość 1574 mm.
+    config.rightSpace = 1556;
+    config.leftSpace = 75;
+    const result = run();
+    expect(result.assemblyPlan.blockers).toEqual([]);
+    expect(result.cutList).toEqual(blocked.cutList);
+    const steps = result.assemblyPlan.steps;
+    const index = steps.findIndex((s) => s.titleKey === 'assembly.groovedBack');
+    expect(index).toBeGreaterThan(0);
+    expect(steps[index]).toMatchObject({ camera: { pose: 'standing', view: 'rear' } });
+    expect(steps[index + 1]?.title).toContain('Zamknij korpus prawym bokiem');
+    expect(steps.some((s) => s.titleKey === 'assembly.nailBack')).toBe(false);
+    expect(result.bom.hardware.some((h) => h.itemId.startsWith('gwozdz'))).toBe(false);
+  });
+  it('prowadzi oba arkusze R1b od prawego końca rowków przed dołączeniem ich rzeczywistych podpór', () => {
+    const { unit, config, run } = example('r1b');
+    unit.construction.back = { kind: 'groove' };
+    config.rightSpace = 2400;
+    const result = run();
+    expect(result.assemblyPlan.blockers).toEqual([]);
+    const { steps } = result.assemblyPlan;
+    const operations = steps.flatMap((s, i) => (s.titleKey === 'assembly.groovedBack' ? [i] : []));
+    expect(operations).toHaveLength(2);
+    const roles = operations.map((i) => {
+      const key = steps[i + 1]?.parts.find((p) => p.state === 'new')?.key;
+      return result.panels.find((p) => p.key === key)?.role;
+    });
+    expect(roles).toEqual(['partition', 'sideRight']);
+    const backs = result.panels.filter((p) => p.role === 'back');
+    expect(
+      operations.flatMap((i) => steps[i]?.parts.filter((p) => p.state === 'new').map((p) => p.key) ?? []).toSorted(),
+    ).toEqual(backs.map((p) => p.key).toSorted());
+    // Obie formatki muszą przejść od zewnętrznego końca ciągłych rowków, również ta po lewej.
+    for (const [j, i] of operations.entries()) {
+      const key = steps[i]?.parts.find((p) => p.state === 'new')?.key;
+      const sheet = backs.find((p) => p.key === key);
+      if (!sheet) throw Error(`Brak arkusza ${j + 1}`);
+      expect(steps[i]?.instruction).toContain(`${sheet.w - 18} mm poza prawym bokiem`);
+    }
+  });
   it('odrzuca niezmierzone stanowisko i wyłączone kotwy, także po akceptacji ostrzeżeń', () => {
     const { project, unit, run } = example();
     delete project.room;

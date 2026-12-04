@@ -25,6 +25,7 @@ export type AssemblyTool =
   | 'tape'
   | 'pencil'
   | 'drill'
+  | 'router'
   | 'metalBits'
   | 'depthStop'
   | 'drillGuide'

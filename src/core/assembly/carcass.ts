@@ -4,6 +4,7 @@ import type { Box3 } from '@/core/geometry/vec';
 import type { FurnitureUnit } from '@/core/model/schema';
 import { CONTACT_TOL } from '@/core/numeric/tolerance';
 import { PANEL_NAMES } from '@/core/outputs/labels';
+import { insertBackBefore } from './groovedBack';
 import type { UnitSteps } from './steps';
 import type { AssemblyBlocker } from './types';
 import { screwAccess, uprightBlock } from './upright';
@@ -92,9 +93,16 @@ export function planCarcass(
   }
   const plinths = panels.filter((p) => p.role === 'plinthFront' || p.role === 'plinthRear');
   const occupied = new Map<string, Box3>([[left.key, panelWorldBox(left.placement, left)]]);
+  const station =
+    upright && module ? { rightEdge: module.bounds.max.x, rightSpace: upright.rightSpace ?? 0 } : undefined;
   for (const panel of [...located.map((p) => p.panel), right, ...(upright ? plinths : [])]) {
+    const back = insertBackBefore(plan, panel, station);
+    if (back !== true) return back;
     const facts = joints(plan, panel);
     if (upright && module && ceiling !== undefined) {
+      if (panel.grooves?.length)
+        for (const p of panels)
+          if (p.role === 'back' && plan.fitted.has(p.key)) occupied.set(p.key, panelWorldBox(p.placement, p));
       for (const fact of facts) {
         const blocked = screwAccess(plan, fact, module, ceiling, upright, occupied);
         if (blocked) return blocked;
@@ -123,13 +131,16 @@ export function planCarcass(
     action: 'square',
     title: 'Wyrównaj przekątne korpusu',
     instruction:
-      'Zmierz obie przekątne z tyłu, między przeciwległymi narożnikami. Skoryguj korpus, aż pomiary będą równe, i zabezpiecz go przed przesunięciem.',
+      'Zmierz obie przekątne z tyłu, między przeciwległymi narożnikami. Skoryguj korpus, aż pomiary będą równe, i zabezpiecz go przed przesunięciem.' +
+      (right.grooves?.length
+        ? ` Sprawdź, czy wszystkie krawędzie HDF pozostały w rowkach. Zapewnij tymczasowe usztywnienie ramy na czas ${upright ? 'przemieszczania w pionie' : 'obrotu i przenoszenia'}.`
+        : ''),
     context: frame,
     tools: ['tape'],
     warnings: ['diagonals'],
     view: upright ? 'rear' : 'top',
   });
-  for (const back of panels.filter((p) => p.role === 'back')) {
+  for (const back of panels.filter((p) => p.role === 'back' && !plan.fitted.has(p.key))) {
     const facts = plan.facts('back', (fact) => fact.assembly.parts.includes(back.key));
     if (!facts.length) return false;
     const partition = facts.some(({ assembly }) =>

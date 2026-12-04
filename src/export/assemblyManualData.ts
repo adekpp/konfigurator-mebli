@@ -11,6 +11,7 @@ export const TOOL_NAMES: Record<AssemblyTool, string> = {
   drill: 'Wiertarka i wiertła z karty wierceń',
   metalBits: 'Wiertarka i wiertła do metalu Ø5 i Ø8 mm',
   depthStop: 'Ogranicznik głębokości',
+  router: 'Frezarka z prowadnicą',
   drillGuide: 'Prowadnik wiertła',
   driver: 'Wkrętak z odpowiednią końcówką',
   hex4: 'Klucz imbusowy 4 mm',

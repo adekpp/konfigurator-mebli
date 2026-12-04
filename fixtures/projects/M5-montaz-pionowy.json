@@ -46,7 +46,7 @@
           "top": "between",
           "bottom": "between",
           "back": {
-            "kind": "nailed"
+            "kind": "groove"
           },
           "base": {
             "kind": "plinth",
@@ -61,7 +61,7 @@
           "assembly": {
             "mode": "upright",
             "leftSpace": 200,
-            "rightSpace": 200,
+            "rightSpace": 1556,
             "rearSpace": 600,
             "rearWorkingDepth": 600,
             "toolSpace": 75,

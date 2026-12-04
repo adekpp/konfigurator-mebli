@@ -29,10 +29,11 @@ import { gzipSync } from 'node:zlib';
  * Po integracji z szufladami (#90) zmierzono ok. 832 kB łącznie oraz 75 kB na starcie.
  * Laguna RAMA/GAMA (#95) dodaje ramy i podziały skrzydeł w 2D i 3D, okucia oraz zamówienie dla szklarza.
  * Edytor wypełnień i generowanie dokumentów są ładowane na żądanie. Po integracji całość wynosi ok. 844 kB gzip.
+ * Montaż na stojąco (#101) z kontrolą prześwitów, wsuwania HDF i ilustracjami od tyłu daje ok. 851,2 kB łącznie.
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  totalJsGzip: 850_000,
+  totalJsGzip: 855_000,
 };
 
 export interface BundleBudgets {

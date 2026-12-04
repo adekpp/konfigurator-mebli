@@ -105,7 +105,7 @@ export async function drawAssemblyView(
   camera.updateMatrixWorld();
   group.updateMatrixWorld(true);
   const surfaces: Surface[] = [];
-  const boxByKey = new Map(boxes.map((box) => [box.partKey, box]));
+  const boxById = new Map(boxes.map((box) => [box.id, box]));
   let xMin = Infinity,
     xMax = -Infinity,
     yMin = Infinity,
@@ -113,7 +113,7 @@ export async function drawAssemblyView(
   for (const child of group.children) {
     await yieldToUI();
     const mesh = child as Mesh<BoxGeometry, MeshStandardMaterial[]>;
-    const box = boxByKey.get(mesh.userData.partKey);
+    const box = boxById.get(mesh.userData.boxId);
     if (!box) continue;
     const vertices = mesh.geometry.getAttribute('position');
     const indices = mesh.geometry.getIndex();
