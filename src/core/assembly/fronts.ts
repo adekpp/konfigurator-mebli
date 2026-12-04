@@ -1,4 +1,6 @@
 import type { LinearPart, Panel, SlidingFrontLayout } from '@/core/engine/types';
+import type { Niche } from '@/core/model/schema';
+import { nicheTrackInstruction } from './niche';
 import { collectFrame, type FramedLeaf, planFramedLeaf } from './framedLeaf';
 import type { UnitSteps } from './steps';
 
@@ -106,23 +108,23 @@ export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
   }
 }
 
-export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[]): void {
+export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[], niche?: Niche): void {
   for (const { layout, tracks, leaves, code } of fronts) {
     const framed = leaves.some((leaf) => leaf.frame);
     for (const track of tracks) {
       const item = plan.catalog.item(track.itemId);
       if (item?.kind !== 'track') continue;
       const top = item.position === 'top';
-      const host = plan.panels.get(
-        `${layout.partPrefix.slice(0, layout.partPrefix.lastIndexOf('/'))}/${top ? 'top' : 'bottom'}`,
-      );
+      const prefix = layout.partPrefix.slice(0, layout.partPrefix.lastIndexOf('/'));
+      const host = layout.nicheMount ? (top && layout.nicheMount==='header' ? plan.panels.get(`${prefix}/PT`):undefined)
+        : plan.panels.get(`${prefix}/${top ? 'top' : 'bottom'}`);
       const facts = plan.facts('track', ({ assembly }) => assembly.parts.includes(track.key));
       plan.add('P9', {
         key: 'track',
         token: track.key,
         action: 'attach',
         title: `Zamontuj ${top ? 'górny' : 'dolny'} tor ${plan.labels[track.key]}`,
-        instruction: framed
+        instruction: niche && layout.nicheMount ? nicheTrackInstruction(top,niche,host) : framed
           ? 'Ustaw tor zgodnie z przekrojem RAMA/GAMA, rys. 7 na s. 3. Zachowaj orientację względem frontu zabudowy, pion obu torów i rozstaw kanałów. Załóż elementy ustalające i zamocuj tor metodą wskazaną dla dostarczonego zestawu i podłoża.'
           : 'Ustal położenie w świetle korpusu według instrukcji systemu. Sprawdź, czy dostarczone stopery lub pozycjonery trzeba wsunąć w kanał przed przykręceniem. Sprawdź równoległość torów, zaznacz pozycje wkrętów i przykręć tor do wieńca.',
         add: [track.key],

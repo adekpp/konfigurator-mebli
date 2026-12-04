@@ -14,6 +14,10 @@ export const PANEL_ROLES = {
   plinthRear: axis6('-x', '-y', '+z'),
   back: axis6('-y', '+x', '+z'),
   slidingFilling: axis6('-y', '-x', '-z'),
+  nicheFiller: axis6('-y', '+x', '+z'),
+  nicheReturn: axis6('+y', '-z', '-x'),
+  nicheHeader: axis6('+x', '-z', '+y'),
+  nicheFascia: axis6('+x', '+y', '+z'),
   // W skrzynce D1 jest górną krawędzią ściany, lico A jest skierowane do wnętrza.
   drawerLeft: axis6('+z', '-y', '+x'),
   drawerRight: axis6('-z', '-y', '-x'),

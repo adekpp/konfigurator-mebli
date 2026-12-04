@@ -21,7 +21,7 @@ interface SlidingDoorsFormProps {
 
 export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layout }: SlidingDoorsFormProps) {
   const copy = pl.configuration;
-  const front = unit.fronts.find((front) => front.kind === 'sliding' && front.tierId === tierId);
+  const front = unit.fronts.find((front) => front.kind === 'sliding' && (unit.type==='builtIn'?front.mount==='niche':front.tierId === tierId));
   const systems = catalog.data.slidingSystems;
   const firstSystem = systems[0];
   const [pickedIndex, pickLeaf] = useState(0);

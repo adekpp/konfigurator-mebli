@@ -54,7 +54,7 @@ export const DimsSchema = z.strictObject({
 });
 export type Dims = z.infer<typeof DimsSchema>;
 
-/** Pomiary wnęki (szkic dla szaf wnękowych, M7). */
+/** Pomiary z gotowej posadzki w płaszczyźnie torów; początek na dole przy lewej i tylnej ścianie. */
 export const NicheSchema = z.strictObject({
   /** Szerokość mierzona u góry, w środku i u dołu. */
   w: z.tuple([z.int().positive(), z.int().positive(), z.int().positive()]),
@@ -65,7 +65,19 @@ export const NicheSchema = z.strictObject({
   plumb: z.strictObject({ l: z.number().exactOptional(), r: z.number().exactOptional() }).exactOptional(),
   /** Luz montażowy: po bokach i u góry. */
   clearance: z.strictObject({ side: z.number().min(0).max(100), top: z.number().min(0).max(100) }).exactOptional(),
+  scribeAllowance: z.int().min(0).max(100).exactOptional(),
+  topTrack: z.enum(['ceiling', 'header']).exactOptional(),
+  /** Nazwy dobranych mocowań budowlanych dla podłoża w miejscu realizacji. */
+  floorFixing: z.string().trim().min(1).max(160).exactOptional(),
+  ceilingFixing: z.string().trim().min(1).max(160).exactOptional(),
+  /** Obwiednia przeszkody wraz z wymaganym prześwitem serwisowym, w osiach wnęki. */
+  obstacles: z.array(z.strictObject({
+    name: z.string().trim().min(1).max(80),
+    x: z.number().min(-1000).max(MAX_MM), y: z.number().min(0).max(6000), z: z.number().min(0).max(3000),
+    w: z.number().positive().max(MAX_MM), h: z.number().positive().max(6000), d: z.number().positive().max(3000),
+  })).max(50).exactOptional(),
 });
+export type Niche = z.infer<typeof NicheSchema>;
 
 /**
  * Ustawienia konstrukcji nadpisujące wartości domyślne typu mebla (scalane przez silnik w kroku `normalize`).

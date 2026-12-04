@@ -98,6 +98,7 @@ function checkPlan(built: BuildResult) {
               drawerBox: 'P2',
               drawerBottom: 'P2',
               drawerRunner: 'P8',
+              nicheTrim: 'P7',
             };
             expect(step.phase).toBe(phaseFor[action]);
           }

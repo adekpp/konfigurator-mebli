@@ -120,11 +120,13 @@ function Editor({ store }: { store: AppStore }) {
       />
       <div className="grid min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_18rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
         <StepNav
+          builtIn={activeModule?.unit.type==='builtIn'}
           current={ui.step}
           statuses={stepStatuses(project, active)}
           onSelect={(step) => {
             setStep(step);
             if (step === 'interior') setViewMode('interior');
+            if (step === 'niche') setViewMode('front');
             if (step === 'export') setViewMode('nesting');
           }}
         />
@@ -166,7 +168,10 @@ function Editor({ store }: { store: AppStore }) {
           panel={panel}
           selection={selection}
           onSelect={select}
-          onSelectPreset={(preset) => replaceProject(presets[preset])}
+          onSelectPreset={(preset) => {
+            replaceProject(presets[preset]);
+            if(preset==='r4'){setStep('niche');setViewMode('front');}
+          }}
         />
       </div>
       <StatusBar

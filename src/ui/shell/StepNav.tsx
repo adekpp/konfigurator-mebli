@@ -17,6 +17,7 @@ import type { StepStatus, StepStatuses } from './stepStatuses';
 
 /** Kroki prowadzą, ale nie blokują pozostałych ustawień. */
 const STEPS: ReadonlyArray<{ key: StepKey; icon: LucideIcon }> = [
+  {key:'niche', icon:Ruler},
   { key: 'dimensions', icon: Ruler },
   { key: 'interior', icon: LayoutGrid },
   { key: 'slidingDoors', icon: DoorClosed },
@@ -33,12 +34,13 @@ const INDICATORS: Readonly<Record<StepStatus, { icon: LucideIcon; color: string 
 };
 
 interface StepNavProps {
+  builtIn?: boolean;
   current: StepKey;
   statuses: StepStatuses;
   onSelect: (step: StepKey) => void;
 }
 
-export function StepNav({ current, statuses, onSelect }: StepNavProps) {
+export function StepNav({ current, statuses, onSelect, builtIn }: StepNavProps) {
   return (
     <nav
       aria-label={pl.shell.stepsHeading}
@@ -49,6 +51,7 @@ export function StepNav({ current, statuses, onSelect }: StepNavProps) {
       </h2>
       <ol className="flex gap-0.5 lg:flex-col">
         {STEPS.map(({ key, icon: Icon }, index) => {
+          if(key==='niche' && !builtIn) return null;
           const active = key === current;
           const status = statuses[key];
           const Indicator = status && INDICATORS[status].icon;
@@ -69,7 +72,7 @@ export function StepNav({ current, statuses, onSelect }: StepNavProps) {
                   className="flex size-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums"
                   aria-hidden="true"
                 >
-                  {index + 1}
+                  {index}
                 </span>
                 <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span>{pl.steps[key]}</span>

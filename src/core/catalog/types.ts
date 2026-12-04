@@ -113,6 +113,7 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
   FastenerSchema,
   z.strictObject({ ...itemShape, kind: z.literal('cap'), forItemId: CatalogIdSchema }),
   z.strictObject({ ...itemShape, kind: z.literal('bracket') }),
+  z.strictObject({ ...itemShape, kind: z.literal('siteFixing') }),
   z.strictObject({
     ...itemShape,
     kind: z.literal('moduleConnector'),

@@ -4,6 +4,7 @@ import type { EditCommand } from '@/core/edit/commands';
 import type { PanelEdge, PanelFace, PanelPlacement, PanelSize } from '@/core/geometry/panelFrame';
 import type { Box3, Vec3 } from '@/core/geometry/vec';
 import type { Filling } from '@/core/model/schema';
+import type { NicheLayout } from './layout/niche';
 import type { BuildOutputs } from '@/core/outputs/types';
 import type { InteriorDivider, InteriorNode, InteriorRail } from './layout/solve';
 import type { PanelRole } from './parts/roles';
@@ -36,6 +37,8 @@ export interface PanelGroove {
 }
 
 export interface Panel extends PanelSize {
+  /** Prostokątny półfabrykat do docięcia na miejscu; model pokazuje obwiednię po dopasowaniu. */
+  readonly scribeBlank?: { readonly l: number; readonly w: number };
   readonly grooves?: readonly PanelGroove[];
   readonly key: PartKey;
   readonly role: PanelRole;
@@ -70,6 +73,7 @@ export interface HardwarePlacement {
       | 'drawerRunner'
       | 'drawerBox'
       | 'drawerBottom'
+      | 'nicheTrim'
       | 'couple';
     readonly parts: readonly PartKey[];
   };
@@ -109,6 +113,7 @@ export interface SlidingFrameProfile {
 }
 
 export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' | 'overlapCentres'> {
+  readonly nicheMount?: 'header' | 'ceiling';
   readonly partPrefix: string;
   readonly frontId: string;
   readonly tierId: string;
@@ -195,6 +200,7 @@ export interface CarcassModule {
 
 /** Wspólne dane dla widoków i eksportów w układzie świata danego mebla, od lewego dolnego tylnego narożnika. */
 export interface BuildGeometry {
+  readonly niches?: readonly NicheLayout[];
   readonly modules: readonly CarcassModule[];
   readonly panels: readonly Panel[];
   readonly hardware: readonly HardwarePlacement[];

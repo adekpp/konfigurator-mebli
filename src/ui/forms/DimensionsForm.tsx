@@ -30,7 +30,8 @@ export function DimensionsForm({ unit, ceilingH, assemblyIssue, dispatch }: Dime
     <div className="grid gap-6">
       <fieldset className="grid min-w-0 gap-3">
         <legend className="mb-3 font-semibold text-sm">{copy.dimensions}</legend>
-        {DIMENSIONS.map((axis) => (
+        {unit.type==='builtIn' && <p className="text-sm">Wymiary korpusów wynikają z pomiarów w kroku Wnęka.</p>}
+        {unit.type!=='builtIn' && DIMENSIONS.map((axis) => (
           <NumberField
             key={axis}
             label={copy.dimension[axis]}

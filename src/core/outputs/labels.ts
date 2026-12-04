@@ -14,6 +14,10 @@ export const PANEL_NAMES: Readonly<Record<PanelRole, string>> = {
   fixedShelf: 'Półka stała',
   adjShelf: 'Półka ruchoma',
   slidingFilling: 'Wypełnienie skrzydła',
+  nicheFiller: 'Maskownica boczna',
+  nicheReturn: 'Listwa wsporcza maskownicy',
+  nicheHeader: 'Płyta nośna górnego toru',
+  nicheFascia: 'Blenda górna',
   drawerLeft: 'Bok szuflady',
   drawerRight: 'Bok szuflady',
   drawerFront: 'Czoło szuflady',
@@ -99,6 +103,7 @@ export function moduleCode(unit: Project['units'][number], bodyIndex: number, ti
 function indexTiers(project: Project): ReadonlyMap<string, TierLabels> {
   const tiers = new Map<string, TierLabels>();
   for (const unit of project.units) {
+    if (unit.type === 'builtIn') tiers.set(`${unit.id}/niche`, { unit: unit.code, prefix: unit.code, layout: new Map() });
     for (const [b, body] of unit.bodies.entries()) {
       for (const [t, tier] of body.tiers.entries()) {
         const prefix = moduleCode(unit, b, t);

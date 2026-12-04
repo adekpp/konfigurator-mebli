@@ -59,6 +59,7 @@ export const pl = {
     untitledProject: 'Nowy projekt',
   },
   steps: {
+    niche: 'Wnęka',
     dimensions: 'Wymiary i korpus',
     interior: 'Wnętrze',
     slidingDoors: 'Drzwi przesuwne',
@@ -197,6 +198,16 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
     }
     case 'carcass.unsupported':
       return 'Ten wariant konstrukcji nie jest jeszcze obsługiwany.';
+    case 'niche.support':
+      return 'Sprawdź szerokość bocznych maskownic, wysokość blendy i miejsce na podparcie płyty toru. Mocowania przewidziano dla płyt 16–20 mm.';
+    case 'niche.fit':
+      return 'Po odjęciu luzów i strefy drzwi brakuje miejsca na korpus w obsługiwanym zakresie wymiarów.';
+    case 'niche.obstacle':
+      return `Przeszkoda „${text('name')}” przecina ${text('part')}. Skoryguj pomiar lub układ zabudowy.`;
+    case 'niche.singleFront':
+      return 'Zabudowa wnękowa korzysta z jednej grupy wspólnych drzwi przed korpusami.';
+    case 'niche.ceiling':
+      return `Wysokość w płaszczyźnie toru zmienia się od ${mm('min')} do ${mm('max')}. Wyrównaj podłoża i ponów pomiar lub wybierz poziomą płytę nośną.`;
     case 'module.fit':
       return 'Brakuje dostępnego miejsca na komplet śrub do połączenia tych korpusów. Sprawdź podział i układ płyt.';
     case 'module.grip':
