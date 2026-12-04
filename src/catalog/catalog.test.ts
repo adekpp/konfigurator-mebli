@@ -137,7 +137,7 @@ describe('drążek (research 03, H4, T1, M1)', () => {
     expect(defaultCatalog.item('podpora-drazka-srodkowa-hettich-41')).toMatchObject({ position: 'centre' });
   });
 
-  it('krótki drążek na końcówkach ma projektową oś 41 mm, z podporą 9120560 pozostają 41 mm nad rurą (#44)', () => {
+  it('assumption: krótki drążek na końcówkach ma projektową oś 41 mm, z podporą 9120560 pozostają 41 mm nad rurą (#44)', () => {
     expect(defaultCatalog.rail('drazek-owalny-30x15')).toMatchObject({
       axisBelowShelf: 41,
       lengthAllowance: 3,
