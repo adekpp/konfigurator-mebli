@@ -1,4 +1,4 @@
-﻿import { Check, Clock3, CloudOff, Download, Redo2, Save, Share2, Undo2 } from 'lucide-react';
+import { Check, Clock3, CloudOff, Download, Redo2, Save, Share2, Undo2 } from 'lucide-react';
 import { pl } from '@/i18n/pl';
 import type { SaveStatus } from '@/state/store';
 import { Button } from '@/ui/components/ui/button';
@@ -18,9 +18,10 @@ interface TopBarProps {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
+  onExport: () => void;
 }
 
-export function TopBar({ projectName, saveStatus, canUndo, canRedo, onUndo, onRedo }: TopBarProps) {
+export function TopBar({ projectName, saveStatus, canUndo, canRedo, onUndo, onRedo, onExport }: TopBarProps) {
   const SaveIcon = SAVE_ICONS[saveStatus];
   return (
     <header className="flex min-h-12 items-center gap-2 border-b bg-card px-3 py-1 sm:gap-3 sm:px-4">
@@ -80,9 +81,9 @@ export function TopBar({ projectName, saveStatus, canUndo, canRedo, onUndo, onRe
         <Button
           type="button"
           size="sm"
-          disabled
           aria-label={pl.actions.export}
-          title={pl.configuration.stepUnavailable}
+          aria-controls="project-inspector"
+          onClick={onExport}
         >
           <Download />
           <span className="hidden md:inline">{pl.actions.export}</span>

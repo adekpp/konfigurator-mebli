@@ -1,9 +1,11 @@
-﻿import type { Catalog } from '@/core/catalog/types';
+import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand, EditRefusal } from '@/core/edit/commands';
 import type { BuildResult } from '@/core/engine/build';
 import type { Project } from '@/core/model/schema';
 import { countOf, editRefusalMessage, formatBuildDiagnostic, pl, type StepKey } from '@/i18n/pl';
 import { type PresetKey, presets } from '@/state/presets';
+import { CutListExport } from '@/ui/exports/CutListExport';
+import { CuttingServiceForm } from '@/ui/forms/CuttingServiceForm';
 import { DimensionsForm } from '@/ui/forms/DimensionsForm';
 import { fieldClass } from '@/ui/forms/NumberField';
 import { SlidingDoorsForm } from '@/ui/forms/SlidingDoorsForm';
@@ -31,6 +33,7 @@ export function InspectorPanel({
   const preset = project.id === presets.r1a.id ? 'r1a' : project.id === presets.r1b.id ? 'r1b' : '';
   return (
     <aside
+      id="project-inspector"
       aria-label={pl.shell.inspectorHeading}
       className="min-h-0 border-t bg-card p-4 lg:overflow-y-auto lg:border-t-0 lg:border-l"
     >
@@ -82,7 +85,13 @@ export function InspectorPanel({
           )}
         </div>
       )}
-      {step !== 'dimensions' && step !== 'slidingDoors' && step !== 'summary' && (
+      {step === 'export' && (
+        <div className="grid gap-5">
+          <CutListExport rows={design.cutList} project={project} catalog={catalog} diagnostics={design.diagnostics} />
+          <CuttingServiceForm profile={project.cuttingService} catalog={catalog} onApply={dispatch} />
+        </div>
+      )}
+      {step !== 'dimensions' && step !== 'slidingDoors' && step !== 'summary' && step !== 'export' && (
         <p className="text-muted-foreground text-sm">{pl.configuration.stepUnavailable}</p>
       )}
       {refusal && (
