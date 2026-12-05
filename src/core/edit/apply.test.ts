@@ -251,6 +251,30 @@ describe('removeDivider', () => {
   });
 });
 
+describe('setCellInsert z kilkoma drążkami', () => {
+  it('zachowuje ID przy zmianie układu, wymiarów ubrań i powrocie do pojedynczego drążka', () => {
+    const project = r1aLikeProject();
+    const systemId = 'test-drazek-owalny';
+    const multi = run(project, {
+      type: 'setCellInsert',
+      nodeId: 'n6',
+      insert: { kind: 'rail', systemId, arrangement: 'both', garmentDepth: 515, garmentHeight: 950 },
+    });
+    const insert = node(multi, 'n6');
+    expect(insert.kind === 'cell' && insert.insert).toEqual({
+      kind: 'rail',
+      id: 'n7',
+      systemId,
+      arrangement: 'both',
+      garmentDepth: 515,
+      garmentHeight: 950,
+    });
+    expect(multi.nextId).toBe(project.nextId);
+    const single = run(multi, { type: 'setCellInsert', nodeId: 'n6', insert: { kind: 'rail', systemId } });
+    expect(node(single, 'n6')).toEqual(node(project, 'n6'));
+  });
+});
+
 describe('setSplitSizes i setDivider', () => {
   it('setSplitSizes wymaga rozmiaru dla każdego dziecka', () => {
     expect(

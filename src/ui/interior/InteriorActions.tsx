@@ -5,10 +5,12 @@ import { sizesForExtents } from '@/core/edit/dividerMove';
 import type { BuildResult } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { findNode } from '@/core/model/traverse';
+import { activeDiagnostics } from '@/core/validation/acceptance';
 import { formatMm } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
-import { fieldClass, NumberField } from '@/ui/forms/NumberField';
+import { fieldClass } from '@/ui/forms/NumberField';
 import type { EditorSelection } from '@/ui/selection';
+import { RailForm } from './RailForm';
 
 const DrawerForm = lazy(() => import('./DrawerForm'));
 const HingedFrontForm = lazy(() => import('./HingedFrontForm'));
@@ -75,8 +77,19 @@ export function InteriorActions({ project, catalog, design, selection, dispatch,
     return <p className="text-muted-foreground text-sm">Zaznacz komorę lub dzielnik na rysunku wnętrza.</p>;
   }
   const rail = cell.insert?.kind === 'rail' ? cell.insert : undefined;
-  const railOptions = catalog.data.rails;
-  const placedRail = layout?.rails.find((r) => r.cellId === cell.id);
+  const placedRails = layout?.rails.filter(({ cellId }) => cellId === cell.id) ?? [];
+  const railPartKeys = new Set(placedRails.map(({ key }) => key));
+  const railDiagnostics = rail
+    ? activeDiagnostics(project, design.diagnostics).filter(
+        ({ key, targets, severity }) =>
+          severity !== 'info' &&
+          (key.startsWith('rail.') ||
+            key.startsWith('hanging.') ||
+            key.startsWith('layout.rail') ||
+            key.startsWith('layout.missingRail')) &&
+          (targets.nodes?.includes(cell.id) || targets.parts?.some((part) => railPartKeys.has(part))),
+      )
+    : [];
   const parent = location?.parent ?? null;
   const index = parent?.children.findIndex((child) => child.id === id) ?? -1;
   const size = parent?.sizes[index];
@@ -158,53 +171,16 @@ export function InteriorActions({ project, catalog, design, selection, dispatch,
         )}
       </fieldset>
       {(!cell.insert || rail) && (
-        <div className="grid gap-2 border-t pt-3">
-          <label className="grid gap-1 font-medium text-sm">
-            Drążek
-            <select
-              className={fieldClass}
-              value={rail?.systemId ?? ''}
-              onChange={(event) => {
-                const systemId = event.currentTarget.value;
-                dispatch({
-                  type: 'setCellInsert',
-                  nodeId: cell.id,
-                  insert: systemId ? { kind: 'rail', systemId } : null,
-                });
-              }}
-            >
-              <option value="">Brak</option>
-              {rail && !catalog.rail(rail.systemId) && <option value={rail.systemId}>{rail.systemId}</option>}
-              {railOptions.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {rail && (
-            <NumberField
-              label="Oś drążka poniżej stropu"
-              value={
-                rail.axisBelowTop ??
-                (placedRail ? bounds.max.y - placedRail.from.y : catalog.rail(rail.systemId)?.axisBelowShelf) ??
-                null
-              }
-              min={1}
-              max={Math.max(1, Math.floor(bounds.max.y - bounds.min.y))}
-              onClear={() =>
-                dispatch({ type: 'setCellInsert', nodeId: cell.id, insert: { kind: 'rail', systemId: rail.systemId } })
-              }
-              onCommit={(axisBelowTop) =>
-                dispatch({
-                  type: 'setCellInsert',
-                  nodeId: cell.id,
-                  insert: { kind: 'rail', systemId: rail.systemId, axisBelowTop },
-                })
-              }
-            />
-          )}
-        </div>
+        <RailForm
+          key={cell.id}
+          rail={rail}
+          placed={placedRails}
+          diagnostics={railDiagnostics}
+          cellId={cell.id}
+          bounds={bounds}
+          catalog={catalog}
+          dispatch={dispatch}
+        />
       )}
       {(!cell.insert || cell.insert.kind === 'drawers') && (
         <Suspense fallback={<p className="text-muted-foreground text-xs">Wczytywanie ustawień szuflad…</p>}>

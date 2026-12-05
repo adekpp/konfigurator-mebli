@@ -263,7 +263,7 @@ function buildModule(
     interiorFront: carcass.opening.zFront - frontClearance,
     rearVisible: Boolean(rearDoors),
   });
-  const interiorHardware = attachRailSupports(interior.hardware, joinery.panels, catalog, diagnostics);
+  const interiorHardware = attachRailSupports(interior.hardware, interior.rails, joinery.panels, catalog, diagnostics);
   return {
     panels: joinery.panels,
     diagnostics: [...diagnostics, ...joinery.diagnostics],

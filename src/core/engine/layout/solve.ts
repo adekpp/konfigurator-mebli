@@ -7,7 +7,7 @@ import { EPS } from '@/core/numeric/tolerance';
 import { createPanel } from '../parts/panel';
 import type { Diagnostic, HardwarePlacement, LinearPart, Opening, Panel, PartKey } from '../types';
 import { type SplitAxisSpan, solveSplitAxis } from './axis';
-import { type InteriorRail, solveRail } from './rail';
+import { type InteriorRail, solveRails } from './rail';
 
 export type { InteriorRail } from './rail';
 
@@ -141,10 +141,10 @@ export function solveInterior(input: InteriorInput): InteriorResult {
     if (node.kind === 'cell') {
       nodes.push({ ...nodeInfo, kind: 'cell' });
       if (node.insert?.kind === 'rail') {
-        const rail = solveRail({ prefix, cellId: node.id, insert: node.insert, bounds, catalog, precision });
+        const rail = solveRails({ prefix, cellId: node.id, insert: node.insert, bounds, catalog, precision });
         if (rail.ok) {
-          rails.push(rail.rail);
-          linear.push(rail.linear);
+          rails.push(...rail.rails);
+          linear.push(...rail.linear);
           hardware.push(...rail.hardware);
         } else {
           diagnostics.push(rail.diagnostic);

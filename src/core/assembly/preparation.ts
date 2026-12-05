@@ -1,4 +1,6 @@
 import type { Hole, PartKey } from '@/core/engine/types';
+import { faceTowards, panelWorldBox } from '@/core/geometry/panelFrame';
+import { approxEq, CONTACT_TOL } from '@/core/numeric/tolerance';
 import { premountCams } from './cams';
 import { prepareBackGrooves } from './groovedBack';
 import type { UnitSteps } from './steps';
@@ -61,20 +63,45 @@ export function planPremount(plan: UnitSteps): void {
     }),
     (fact) => fact.assembly.parts[1],
   );
+  const mm = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 2, useGrouping: false });
   for (const [host, facts] of byHost) {
     if (!host) continue;
-    plan.add('P3', {
-      key: 'railSockets',
-      token: host,
-      action: 'premount',
-      title: `Zamocuj gniazda drążka na ${plan.labels[host]}`,
-      instruction:
-        'Połóż formatkę na płasko. Wyznacz pozycje gniazd od właściwego lica według rozmieszczenia drążka. Dobierz wkręty do wspornika i grubości płyty według instrukcji dostawcy.',
-      context: [host],
-      facts,
-      tools: ['tape', 'pencil', 'driver'],
-      warnings: ['orientation', 'verifyHardware'],
-      view: 'detail',
-    });
+    const panel = plan.panels.get(host);
+    const bounds = panel && panelWorldBox(panel.placement, panel);
+    const byFace = Map.groupBy(facts, ({ position }) =>
+      panel && bounds
+        ? faceTowards(panel.placement.axes, approxEq(position.x, bounds.min.x, CONTACT_TOL) ? '-x' : '+x')
+        : undefined,
+    );
+    const bothFaces = byFace.size > 1;
+    for (const [face, sockets] of byFace) {
+      const positions =
+        facts.length > 1 && bounds
+          ? sockets
+              .map(({ assembly, position }) => {
+                const key = assembly.parts[0];
+                const code = key ? (plan.labels[key] ?? key) : 'Drążek';
+                return `${code}, lico ${face}, ${mm.format(position.y - bounds.min.y)} mm od dołu i ${mm.format(bounds.max.z - position.z)} mm od przedniej krawędzi.`;
+              })
+              .join(' ')
+          : '';
+      const checkOpposite = bothFaces
+        ? ' Sprawdź również rozmieszczenie i głębokość wkrętów po obu stronach płyty.'
+        : '';
+      plan.add('P3', {
+        key: 'railSockets',
+        token: bothFaces ? `${host}:${face}` : host,
+        action: 'premount',
+        title: `Zamocuj gniazda drążka na ${plan.labels[host]}${bothFaces ? ` (lico ${face})` : ''}`,
+        instruction: positions
+          ? `Połóż formatkę na płasko i zaznacz osie gniazd. ${positions} Sprawdź, czy całe stopki gniazd mieszczą się na płycie i omijają gotowe otwory. Przenieś rozstaw otworów z zakupionych gniazd i dobierz wkręty według instrukcji dostawcy.${checkOpposite}`
+          : 'Połóż formatkę na płasko. Wyznacz pozycje gniazd od właściwego lica według rozmieszczenia drążka. Dobierz wkręty do wspornika i grubości płyty według instrukcji dostawcy.',
+        context: [host],
+        facts: sockets,
+        tools: ['tape', 'pencil', 'driver'],
+        warnings: ['orientation', 'verifyHardware'],
+        view: 'detail',
+      });
+    }
   }
 }

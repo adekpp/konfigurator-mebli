@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { CuttingServiceProfileSchema } from './cuttingService';
 import { IdSchema, numericIdValue } from './ids';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const DiagnosticFingerprintSchema = z.string().min(1);
 
@@ -203,7 +203,14 @@ export const RailInsertSchema = z.strictObject({
   systemId: CatalogIdSchema,
   /** Oś drążka pod półką powyżej (mm); brak = wartość systemu. */
   axisBelowTop: z.number().min(20).max(200).exactOptional(),
+  /** Brak oznacza jeden drążek na środku głębokości komory. */
+  arrangement: z.enum(['frontBack', 'upperLower', 'both']).exactOptional(),
+  /** Głębokość jednego rzędu ubrań na wieszakach (mm). */
+  garmentDepth: z.number().min(1).max(6000).exactOptional(),
+  /** Potrzebna wysokość pod drążkiem, do dołu najdłuższego ubrania (mm). */
+  garmentHeight: z.number().min(1).max(6000).exactOptional(),
 });
+export type RailInsert = z.infer<typeof RailInsertSchema>;
 
 export const DrawerItemSchema = z.strictObject({
   id: IdSchema,

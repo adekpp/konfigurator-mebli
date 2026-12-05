@@ -123,6 +123,26 @@ function MountingForm({ unit, dispatch }: Pick<SlidingDoorsFormProps, 'unit' | '
         Zapisz sposób usztywnienia i mocowania uzgodniony z wykonawcą dla tego miejsca. Opis trafi do instrukcji montażu
         i jest potrzebny, aby ją pobrać.
       </p>
+      <details className="rounded-md border px-3 py-2 text-sm">
+        <summary className="cursor-pointer font-medium">Pomysły na usztywnienie</summary>
+        <ul className="my-2 list-disc space-y-2 pl-4 text-muted-foreground text-xs">
+          <li>
+            <strong>Rama ze sztywnymi narożami.</strong> Zostawia środek otwarty, gdy chcesz sięgać na wylot.
+          </li>
+          <li>
+            <strong>Dwie przekątne w kształcie X.</strong> Każdy rząd obsługujesz od jego strony. Zostaw między
+            ubraniami miejsce na przekątne i ich łączniki.
+          </li>
+          <li>
+            <strong>Płyta usztywniająca w jednej komorze.</strong> Dzieli ją na część przednią i tylną. Pozostałe komory
+            mogą być otwarte na wylot.
+          </li>
+        </ul>
+        <p className="text-muted-foreground text-xs">
+          Opis trafia do instrukcji. Potrzebne miejsce na usztywnienie i sposób mocowania ustal z wykonawcą dla tej
+          szafy.
+        </p>
+      </details>
       <textarea
         id={id}
         className={`${fieldClass} py-2`}

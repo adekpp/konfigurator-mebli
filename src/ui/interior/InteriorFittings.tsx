@@ -60,14 +60,22 @@ export function InteriorFittings({
               />
             )) ?? [],
       )}
-      {layout.rails.map(({ key, from, to, height }) => (
+      {layout.rails.map(({ key, from, to, height, row, level }) => (
         <rect
           key={key}
+          aria-label={[
+            'Drążek',
+            level === 'upper' ? 'górny' : level === 'lower' ? 'dolny' : '',
+            row === 'front' ? 'z przodu' : row === 'rear' ? 'z tyłu' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
           x={from.x}
           y={-from.y - height / 2}
           width={to.x - from.x}
           height={height}
           className="interior-rail"
+          data-rail-row={row}
           data-highlighted={highlightedParts?.has(key)}
         />
       ))}

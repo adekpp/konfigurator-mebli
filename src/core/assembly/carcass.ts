@@ -306,7 +306,7 @@ export function planAnchors(plan: UnitSteps, unit: FurnitureUnit): boolean {
   return true;
 }
 
-export function planInterior(plan: UnitSteps, rails: readonly InteriorRail[]): boolean {
+export function planInterior(plan: UnitSteps, rails: readonly InteriorRail[], rearAccess: boolean): boolean {
   for (const shelf of plan.panels.values()) {
     if (shelf.role !== 'adjShelf') continue;
     const facts = plan.facts('shelf', ({ assembly }) => assembly.parts[0] === shelf.key);
@@ -326,8 +326,20 @@ export function planInterior(plan: UnitSteps, rails: readonly InteriorRail[]): b
     });
   }
   const mm = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1, useGrouping: false });
-  for (const rail of rails) {
-    const { key } = rail;
+  const railOrder = rearAccess
+    ? rails
+    : Array.from(Map.groupBy(rails, ({ cellId }) => cellId).values()).flatMap((group) =>
+        group.sort((a, b) => Number(a.row !== 'rear') - Number(b.row !== 'rear')),
+      );
+  for (const rail of railOrder) {
+    const { key, row, level } = rail;
+    const fromRear = row === 'rear' && rearAccess;
+    const location = [
+      fromRear ? 'od tyłu' : row === 'rear' ? 'w głębi' : row === 'front' ? 'od przodu' : '',
+      level === 'lower' ? 'na dole' : level === 'upper' ? 'u góry' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
     const facts = plan.facts('rail', ({ assembly }) => assembly.parts[0] === key);
     const centres = facts.filter(({ itemId }) => {
       const item = plan.catalog.item(itemId);
@@ -342,13 +354,14 @@ export function planInterior(plan: UnitSteps, rails: readonly InteriorRail[]): b
       key: 'rail',
       token: key,
       action: 'insert',
-      title: `Osadź drążek ${plan.labels[key]}`,
-      instruction: `${prep}Osadź końce drążka w przygotowanych gniazdach i sprawdź ich zablokowanie.`,
+      title: `Osadź drążek ${plan.labels[key]}${location ? ` ${location}` : ''}`,
+      instruction: `${prep}${row === 'rear' && !rearAccess ? 'Wsuń drążek od frontu do tylnego rzędu. ' : ''}Osadź końce drążka w przygotowanych gniazdach i sprawdź ich zablokowanie.`,
       add: [key],
       context: jointParts(facts),
       facts,
       tools: centre ? ['driver'] : [],
-      explode: '+z',
+      ...(fromRear && { view: 'rear' }),
+      explode: fromRear ? '-z' : '+z',
     });
   }
   return true;

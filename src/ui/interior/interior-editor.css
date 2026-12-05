@@ -108,6 +108,18 @@
   fill: var(--warning);
 }
 
+.interior-rail[data-rail-row="rear"] {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.interior-rail[data-rail-row="rear"][data-highlighted="true"] {
+  stroke: var(--warning);
+}
+
 .interior-handle {
   touch-action: none;
   fill: transparent;

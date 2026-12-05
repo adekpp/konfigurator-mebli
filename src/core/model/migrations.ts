@@ -20,6 +20,8 @@ export const MIGRATIONS: MigrationRegistry = {
   2: (raw) => ({ ...raw, schemaVersion: 3 }),
   // Brak strony w zapisanych drzwiach przesuwnych oznacza przód korpusu.
   3: (raw) => ({ ...raw, schemaVersion: 4 }),
+  // Brak układu drążków oznacza jeden drążek na dotychczasowej osi.
+  4: (raw) => ({ ...raw, schemaVersion: 5 }),
 };
 
 export type MigrateResult =

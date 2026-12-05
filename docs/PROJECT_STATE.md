@@ -49,6 +49,7 @@ W M7 krokiem **Wnęka** można wprowadzić pomiary, przeszkody i mocowania oraz 
 
 - W M6 (#113) wzorzec R3 łączy fronty uchylne nakładane lub wpuszczane, dobór zawiasów Blum/GTV, wymagania pełnego wysuwu szuflad i zamówienie puszek w hurtowni. [R3 i dane rzeczywistych SKU](fixtures/R3.md)
 - Szafa bez pleców może mieć osobne drzwi przesuwne od przodu i od tyłu (#148). Podgląd i dokumentacja korzystają z dwóch zestawów i wspólnej głębokości wnętrza. [Przykład i przygotowanie montażu](fixtures/szafa-dwustronna.md)
+- Komora może mieć drążki od przodu i tyłu, nad sobą lub w czterech miejscach (#150). Dostępna przestrzeń uwzględnia drzwi i wymiary ubrań. [Przykład oraz sposoby usztywnienia](fixtures/szafa-dwustronna.md)
 
 ## Konwencje
 
