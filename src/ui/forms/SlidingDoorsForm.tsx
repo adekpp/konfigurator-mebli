@@ -70,6 +70,7 @@ export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layo
     : [];
   const isDocumentedCount = geometry === undefined || geometry.n <= documented;
   const segmented = (system?.maxFillingsPerLeaf ?? 1) > 1;
+  const supportsSoftClose = system?.supportsSoftClose !== false;
 
   function chooseBoard(boardId: string) {
     if (partKey === undefined) return;
@@ -92,9 +93,17 @@ export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layo
           className={fieldClass}
           value={front.systemId}
           title={system?.name ?? front.systemId}
-          onChange={(event) =>
-            dispatch({ type: 'setSlidingFront', frontId: front.id, patch: { systemId: event.currentTarget.value } })
-          }
+          onChange={(event) => {
+            const systemId = event.currentTarget.value;
+            dispatch({
+              type: 'setSlidingFront',
+              frontId: front.id,
+              patch: {
+                systemId,
+                ...(catalog.slidingSystem(systemId)?.supportsSoftClose === false && { softClose: false }),
+              },
+            });
+          }}
         >
           {!catalog.slidingSystem(front.systemId) && <option value={front.systemId}>{front.systemId}</option>}
           {systems.map((system) => (
@@ -143,13 +152,14 @@ export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layo
           type="checkbox"
           className="size-4 accent-primary"
           checked={front.softClose}
-          disabled={segmented && !front.softClose}
+          disabled={(segmented || !supportsSoftClose) && !front.softClose}
           onChange={(event) =>
             dispatch({ type: 'setSlidingFront', frontId: front.id, patch: { softClose: event.currentTarget.checked } })
           }
         />
         {copy.softClose}
         {segmented && ' (poza instrukcją RAMA/GAMA)'}
+        {!supportsSoftClose && ' (ten wariant jest bez domykaczy)'}
       </label>
       {system && (
         <>

@@ -4,8 +4,11 @@ import type { BillOfMaterials } from '../types';
 import { hardwareListTable } from './hardwareList';
 
 describe('wiersze zakupowe okuć', () => {
-  it('rozdziela zamówienie według długości handlowych, zachowuje odcinki bez dobranej sztangi', () => {
-    const itemId = 'gemini-18-tor-gorny';
+  it.each([
+    ['gemini-18-tor-gorny', [null, null, null]],
+    // Katalog Sevroll, s. 146–147: indeksy srebrnego toru Gemini-Decor.
+    ['gemini-focus-ii-tor-gorny', ['01023', '01025', null]],
+  ] as const)('rozdziela długości handlowe i kody, zachowuje odcinki bez dobranej sztangi: %s', (itemId, codes) => {
     const bom: BillOfMaterials = {
       hardware: [],
       edgeBands: [],
@@ -44,6 +47,7 @@ describe('wiersze zakupowe okuć', () => {
       [1, 1, 'szt', null, null, 2350, '1 × 2300'],
       [1, null, 'szt', null, null, null, '1 × 6500'],
     ]);
+    expect(rows.map((row) => row[header.indexOf('Kod producenta')])).toEqual(codes);
   });
 
   it('odczytuje oznaczenia handlowe i zamienniki tylko z przeznaczonych do tego pól katalogu', () => {

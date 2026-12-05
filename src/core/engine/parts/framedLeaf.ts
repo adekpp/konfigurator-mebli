@@ -159,7 +159,7 @@ export function buildFramedLeaf({ key, unit, front, index, system, catalog, shap
     );
   }
   const representative = fillings[0];
-  if (representative)
+  if (representative && system.kitItemId)
     hardware.push({
       itemId: system.kitItemId,
       position: { x: cx, y: y0, z },

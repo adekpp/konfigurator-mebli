@@ -1,6 +1,8 @@
+import { stockManufacturerCode } from '@/core/catalog/stock';
 import type { Catalog, CatalogMeta } from '@/core/catalog/types';
 import type { BuildResult, SlidingFrontLayout } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
+import { FOCUS_II_WORKSHOP_NOTE, geminiMachining } from './geminiMachining';
 import { moduleCode } from './labels';
 import { planLinearStock } from './linearStock';
 import type { DoorFilling, DoorLinearCut, DoorOrder, DoorStockBar, SlidingDoorDocuments } from './slidingDoorTypes';
@@ -21,6 +23,7 @@ function fillingForOrder(
   list: ReadonlyMap<string, CutListRow>,
   build: BuildResult,
   catalog: Catalog,
+  workshopNote: string,
 ): DoorFilling | null {
   const { key } = part;
   const label = build.partLabels[key] ?? key;
@@ -55,7 +58,7 @@ function fillingForOrder(
     thickness: row.t,
     grain: row.grain,
     verified: board?.verified ?? false,
-    notes: row.notes,
+    notes: [row.notes, workshopNote].filter(Boolean).join(' '),
   };
 }
 
@@ -103,9 +106,11 @@ function stockForDoors(cuts: readonly DoorLinearCut[], kerf: number, catalog: Ca
     const stockLengths = item?.kind === 'track' || item?.kind === 'profile' ? item.stockLengths : undefined;
     const plan = planLinearStock(group, stockLengths ?? [], kerf);
     for (const bar of plan.bars) {
+      const code = stockManufacturerCode(item, bar.length);
       bars.push({
         itemId,
         itemName: item?.name ?? itemId,
+        ...(code && { manufacturerCode: code }),
         length: bar.length,
         remainder: bar.remainder,
         sawCuts: bar.sawCuts,
@@ -142,7 +147,8 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
       const code = module ? moduleCode(unit, module.bodyIndex, module.tierIndex) : unit.code;
       const system = catalog.slidingSystem(layout.systemId);
       warnIfUnverified(system);
-      if (system) warnIfUnverified(catalog.item(system.kitItemId));
+      if (system?.kitItemId) warnIfUnverified(catalog.item(system.kitItemId));
+      for (const itemId of system?.leafItemIds ?? []) warnIfUnverified(catalog.item(itemId));
       const overlap = build.diagnostics.find(
         (d) => d.key === 'partition.underOverlap' && d.targets.nodes?.includes(front.id),
       );
@@ -151,9 +157,10 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
           `${code} — liczba zakładek drzwi bez przegrody pod spodem: ${overlap.params.count}. Sprawdź dostęp do wnętrza szafy.`,
         );
       }
+      const workshopNote = geminiMachining(layout.systemId) === 'focusII' ? FOCUS_II_WORKSHOP_NOTE : '';
       const leaves = layout.leaves.map((leaf, index) => {
         const fills = leaf.fillings.flatMap((part) => {
-          const filling = fillingForOrder(part, panels, build, catalog);
+          const filling = fillingForOrder(part, panels, build, catalog, workshopNote);
           if (!filling) return [];
           warnIfUnverified(
             filling.kind === 'board' ? catalog.board(filling.materialId) : catalog.glass(filling.materialId),

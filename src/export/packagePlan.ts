@@ -4,12 +4,13 @@ import { encodeProjectFile } from '@/core/model/file';
 import type { Project } from '@/core/model/schema';
 import { hardwareListCsv } from '@/core/outputs/exporters/hardwareList';
 import { universalCsv } from '@/core/outputs/exporters/universalCsv';
+import { FOCUS_II_POCKET, geminiMachining } from '@/core/outputs/geminiMachining';
 import type { SlidingDoorDocuments } from '@/core/outputs/slidingDoors';
 import { formatBuildDiagnostic } from '@/i18n/pl';
 import type { MaterialLayout } from '@/nesting/materials';
 import { version } from '../../package.json';
 import { assemblyLimitations } from './assemblyAvailability';
-import { boardOrderRows, GEMINI_MACHINING_NOTICE, usesGemini } from './boardOrder';
+import { boardOrderRows, geminiMachiningNotices } from './boardOrder';
 import type { PackageAsset, PackagePlan } from './packageManifest';
 import { glazingOrder, slidingDoorOrderCsv } from './slidingDoorFiles';
 
@@ -56,6 +57,35 @@ function filenamePart(raw: string): string {
 }
 
 type BoardOrders = ReturnType<typeof boardOrderRows>;
+const FOCUS_II_POCKET_FILE = '02_drzwi_przesuwne/c_gniazda_focus_ii.txt';
+
+function focusPocketOrder(doors: SlidingDoorDocuments): string | undefined {
+  const panels = doors.fronts
+    .filter(({ systemId }) => geminiMachining(systemId) === 'focusII')
+    .flatMap(({ leaves }) => leaves.flatMap(({ fillings }) => fillings.filter(({ kind }) => kind === 'board')));
+  if (!panels.length) return undefined;
+
+  const { axisFromSide, width, depth, arcCentreAboveBottom, hole } = FOCUS_II_POCKET;
+  const height = arcCentreAboveBottom + width / 2;
+  return [
+    'Gniazda wózków Gemini 18 Focus II C · zlecenie obróbki',
+    doors.projectName,
+    '',
+    ...panels.map(({ label, height, width, thickness }) => `${label} · płyta ${height} × ${width} × ${thickness} mm`),
+    '',
+    'W każdej z wymienionych płyt przygotuj dwa lustrzane gniazda dolnych wózków WD18C HI-TEC.',
+    'Obrabiaj tył płyty (lico A) przy dolnej krawędzi S2, po jednym gnieździe przy D1 i D2.',
+    `Według rysunku Sevroll oś każdego gniazda wypada ${axisFromSide} mm od odpowiadającej jej bocznej krawędzi płyty.`,
+    `Kieszeń jest otwarta od dołu, ma szerokość ${width} mm, wysokość ${height} mm i głębokość ${depth} mm. Środek łuku znajduje się ${arcCentreAboveBottom} mm nad dołem płyty.`,
+    `Nad każdą kieszenią jest otwór Ø${hole.diameter} mm o głębokości ${hole.depth} mm. Jego środek znajduje się na osi gniazda, ${hole.centreAboveBottom} mm nad dołem płyty.`,
+    '',
+    'Przekaż ten opis razem z instrukcją producenta. Uzgodnij, kto wykona frezowanie płyty i wybrania kątownika MINI. Przed obróbką skrzydeł sprawdź osadzenie wózka z zakupionymi profilami na próbce płyty.',
+    'Do ustalenia położeń i wykonania obróbki użyj instrukcji Sevroll oraz szablonu 20191. Szablony 1:1 z aplikacji obejmują pozostałe wiercenia.',
+    'Instrukcja producenta, strona 1',
+    'https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf#page=1',
+    '',
+  ].join('\r\n');
+}
 
 function boardCsvFiles({ catalog, project, exportedAt }: PackageInput, boards: BoardOrders): Record<string, string> {
   const files: Record<string, string> = {};
@@ -101,6 +131,7 @@ function packageReadme(
   binaries: readonly PackageAsset[],
   glassCount: number,
   hasFronts: boolean,
+  hasFocusPockets: boolean,
 ): string {
   const { project, design, doors, exportedAt } = input;
   const unverified = unresolvedItems(input);
@@ -137,7 +168,10 @@ function packageReadme(
       'Gotowe skrzydła zamów na podstawie a_zamowienie_na_wymiar.pdf albo odpowiadającego mu CSV. Zmierz otwór po złożeniu korpusu. Jeśli wykonawca dostarcza wypełnienia, pomiń ich oznaczenia w zamówieniu płyt i szkła. Uzgodnij z nim także dostawę torów i okuć.',
       'Jeśli składasz skrzydła samodzielnie, użyj b_profile_tory_wypelnienia.xlsx jako rozpiski do montażu i cięcia profili. Płyty wypełnień są w grupie „Fronty”, a tory, profile i okucia na liście zakupowej. Każdą część zamów raz.',
       `Oznaczenia wypełnień w projekcie to ${fillings.join(', ')}.`,
-      ...(usesGemini(doors.fronts) ? [GEMINI_MACHINING_NOTICE] : []),
+      ...geminiMachiningNotices(doors.fronts),
+      ...(hasFocusPockets
+        ? [`Zlecenie frezowania i przypisane etykiety płyt Focus II C są w pliku ${FOCUS_II_POCKET_FILE}.`]
+        : []),
     );
   } else lines.push('Projekt nie zawiera drzwi przesuwnych. Zamówienie drzwi przesuwnych jest zbędne.');
   if (design.interiors.some((i) => i.hinged?.length))
@@ -189,6 +223,8 @@ export function preparePackagePlan(input: PackageInput): PackagePlan & { boards:
   const glass = glazingOrder(doors);
   const boards = boardOrderRows(project, design, catalog);
   const textFiles = boardCsvFiles(input, boards);
+  const focusPockets = focusPocketOrder(doors);
+  if (focusPockets) textFiles[FOCUS_II_POCKET_FILE] = focusPockets;
   const binaries: PackageAsset[] = ['cutListXlsx', 'nestingPdf', 'labelsPdf', 'drillingCardsPdf', 'previewPng'];
   textFiles['03_szklarz/lustra.csv'] = glass.csv;
   if (doors.fronts.length) {
@@ -204,6 +240,12 @@ export function preparePackagePlan(input: PackageInput): PackagePlan & { boards:
     binaries.push('drillingTemplatesPdf');
   if (!assemblyLimitations(project, design.assemblyPlan).length) binaries.push('assemblyManualPdf');
   textFiles['07_projekt/projekt.json'] = `${JSON.stringify(encodeProjectFile(project, version), null, 2)}\n`;
-  textFiles['00_PRZECZYTAJ_MNIE.txt'] = packageReadme(input, binaries, glass.count, boards.fronts.length > 0);
+  textFiles['00_PRZECZYTAJ_MNIE.txt'] = packageReadme(
+    input,
+    binaries,
+    glass.count,
+    boards.fronts.length > 0,
+    focusPockets !== undefined,
+  );
   return { textFiles, binaries, boards };
 }

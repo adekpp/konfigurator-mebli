@@ -78,6 +78,9 @@ const purchaseCodes = {
   alternatives: z.array(z.string().trim().min(1).max(200)).min(1).exactOptional(),
 };
 
+/** Indeksy producenta zależne od długości sztangi. Kluczem jest długość w milimetrach. */
+const stockCodes = z.record(z.string().regex(/^[1-9]\d*$/), z.string().trim().min(1).max(100)).exactOptional();
+
 export const EdgeBandSchema = z.strictObject({
   ...metaShape,
   ...purchaseCodes,
@@ -219,12 +222,14 @@ export const HardwareItemSchema = z.discriminatedUnion('kind', [
     position: z.enum(['top', 'bottom']),
     /** Długości handlowe (mm), z których tnie się tor. */
     stockLengths: z.array(z.int().positive()).min(1),
+    stockCodes,
   }),
   z.strictObject({
     ...itemShape,
     kind: z.literal('profile'),
     role: z.enum(['handle', 'topRail', 'bottomRail', 'horizontalRail', 'divider', 'drawerInnerFront']),
     stockLengths: z.array(z.int().positive()).min(1).exactOptional(),
+    stockCodes,
   }),
 ]);
 export type HardwareItem = z.infer<typeof HardwareItemSchema>;
@@ -388,42 +393,58 @@ export type DrawerDeriveResult =
 export type DeriveDrawerSystem = (input: DrawerDeriveInput, system: DrawerSystemData) => DrawerDeriveResult;
 
 /** Dane systemu drzwi przesuwnych; wzory (`derive`) są w TypeScript przy systemie (M1). */
-export const SlidingDoorSystemDataSchema = z.strictObject({
-  ...metaShape,
-  /** Grubość płyty wypełnienia, dla której system jest przeznaczony (mm). */
-  fillingT: mm,
-  boardThicknesses: z.array(mm).min(1).exactOptional(),
-  glassT: mm.exactOptional(),
-  frame: z
-    .strictObject({
-      horizontalItemId: CatalogIdSchema,
-      dividerItemId: CatalogIdSchema,
-      boardWedgeItemId: CatalogIdSchema,
-      glassWedgeItemId: CatalogIdSchema,
-    })
-    .exactOptional(),
-  maxLeafKg: z.number().positive().max(200),
-  /** Ostatni wariant liczby skrzydeł opisany w instrukcji producenta. */
-  maxDocumentedLeaves: z.int().min(2).max(12).exactOptional(),
-  /** Ile wypełnień może mieć jedno skrzydło (Gemini 18: jedno, z płyty). */
-  maxFillingsPerLeaf: z.int().min(1).max(10),
-  /** Czy wypełnienia z płyty się okleja. */
-  fillingEdges: z.enum(['none', 'all']),
-  /** Głębokość strefy torów od przedniej krawędzi korpusu (mm). */
-  trackZone: mm,
-  /** Część systemu nad korpusem (mm) — do montażu szafy na stojąco. */
-  aboveCarcass: z.number().min(0).max(500),
-  kitItemId: CatalogIdSchema,
-  topTrackItemId: CatalogIdSchema,
-  bottomTrackItemId: CatalogIdSchema,
-  handleItemId: CatalogIdSchema,
-  /** Kątownik przy dolnej krawędzi skrzydła, jeśli przewiduje go system. */
-  bottomRail: z.strictObject({ itemId: CatalogIdSchema, widthDeduction: mm }).exactOptional(),
-  /** Wkręty torów: pierwszy od końca, potem maks. co `pitchTop` (tor górny) / `pitchBottom` (dolny). */
-  trackScrews: z
-    .strictObject({ itemId: CatalogIdSchema, endOffset: mm, pitchTop: mm.min(1), pitchBottom: mm.min(1) })
-    .exactOptional(),
-});
+export const SlidingDoorSystemDataSchema = z
+  .strictObject({
+    ...metaShape,
+    /** Grubość płyty wypełnienia, dla której system jest przeznaczony (mm). */
+    fillingT: mm,
+    boardThicknesses: z.array(mm).min(1).exactOptional(),
+    glassT: mm.exactOptional(),
+    frame: z
+      .strictObject({
+        horizontalItemId: CatalogIdSchema,
+        dividerItemId: CatalogIdSchema,
+        boardWedgeItemId: CatalogIdSchema,
+        glassWedgeItemId: CatalogIdSchema,
+      })
+      .exactOptional(),
+    maxLeafKg: z.number().positive().max(200),
+    /** Ostatni wariant liczby skrzydeł opisany w instrukcji producenta. */
+    maxDocumentedLeaves: z.int().min(2).max(12).exactOptional(),
+    /** Ile wypełnień może mieć jedno skrzydło (Gemini 18: jedno, z płyty). */
+    maxFillingsPerLeaf: z.int().min(1).max(10),
+    /** Czy wypełnienia z płyty się okleja. */
+    fillingEdges: z.enum(['none', 'all']),
+    /** Głębokość strefy torów od przedniej krawędzi korpusu (mm). */
+    trackZone: mm,
+    /** Część systemu nad korpusem (mm) — do montażu szafy na stojąco. */
+    aboveCarcass: z.number().min(0).max(500),
+    /** Jeden komplet na skrzydło w dotychczasowych systemach. */
+    kitItemId: CatalogIdSchema.exactOptional(),
+    /** Osobne pozycje handlowe, po jednej z każdej na skrzydło. */
+    leafItemIds: z.array(CatalogIdSchema).min(1).exactOptional(),
+    supportsSoftClose: z.boolean().exactOptional(),
+    topTrackItemId: CatalogIdSchema,
+    bottomTrackItemId: CatalogIdSchema,
+    handleItemId: CatalogIdSchema,
+    /** Kątownik przy dolnej krawędzi skrzydła, jeśli przewiduje go system. */
+    bottomRail: z.strictObject({ itemId: CatalogIdSchema, widthDeduction: mm }).exactOptional(),
+    /** Wkręty torów: pierwszy od końca, potem maks. co `pitchTop` (tor górny) / `pitchBottom` (dolny). */
+    trackScrews: z
+      .strictObject({ itemId: CatalogIdSchema, endOffset: mm, pitchTop: mm.min(1), pitchBottom: mm.min(1) })
+      .exactOptional(),
+  })
+  .superRefine(({ kitItemId, leafItemIds, frame }, ctx) => {
+    if ((!kitItemId && !leafItemIds) || (kitItemId && leafItemIds)) {
+      ctx.addIssue({ code: 'custom', path: ['leafItemIds'], message: 'Podaj komplet albo osobne pozycje na skrzydło' });
+    }
+    if (frame && !kitItemId) {
+      ctx.addIssue({ code: 'custom', path: ['kitItemId'], message: 'Skrzydło ramowe wymaga kompletu' });
+    }
+    if (leafItemIds && new Set(leafItemIds).size !== leafItemIds.length) {
+      ctx.addIssue({ code: 'custom', path: ['leafItemIds'], message: 'Każda pozycja może wystąpić tylko raz' });
+    }
+  });
 export type SlidingDoorSystemData = z.infer<typeof SlidingDoorSystemDataSchema>;
 
 const hingeVariant = z.strictObject({

@@ -2,6 +2,7 @@ import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult, Panel, PanelGroove } from '@/core/engine/types';
 import { type Axis6, negate, type SignedAxis } from '@/core/geometry/axis6';
 import type { PanelEdge, PanelSize } from '@/core/geometry/panelFrame';
+import { FOCUS_II_WORKSHOP_NOTE, geminiMachiningByPanel } from '@/core/outputs/geminiMachining';
 import { PANEL_NAMES } from '@/core/outputs/labels';
 import { type DrillingFace, drillingFaces, operationKey } from './drillingFaces';
 
@@ -90,11 +91,7 @@ export function drillingDocuments(
   const cards: DrillingCard[] = [];
   const patterns = new Map<string, DrillingPattern>();
   const ids = new Map<string, string>();
-  const geminiFillings = new Set(
-    build.sliding
-      .filter(({ systemId }) => systemId === 'sevroll-gemini-18' || systemId === 'sevroll-gemini-18-oaza')
-      .flatMap(({ leaves }) => leaves.flatMap(({ fillings }) => fillings.map(({ key }) => key))),
-  );
+  const geminiMachining = geminiMachiningByPanel(build.sliding);
   for (const panel of build.panels) {
     const { l, w, t } = panel;
     const label = build.partLabels[panel.key] ?? panel.key;
@@ -112,6 +109,7 @@ export function drillingDocuments(
     }
     pattern.labels.push(label);
     const board = catalog.board(panel.boardId);
+    const machiningVariant = geminiMachining.get(panel.key);
     cards.push({
       key: panel.key,
       label,
@@ -122,8 +120,11 @@ export function drillingDocuments(
       grain: panel.grain ?? board?.grain ?? false,
       edges: cardEdges(panel, catalog),
       ...(panel.grooves && { grooves: panel.grooves }),
-      ...(geminiFillings.has(panel.key) && {
-        workshopNote: 'Zlecenie podaje wymiary płyty. Gniazda pod dolne wózki przygotuj według instrukcji Gemini 18.',
+      ...(machiningVariant && {
+        workshopNote:
+          machiningVariant === 'focusII'
+            ? FOCUS_II_WORKSHOP_NOTE
+            : 'Zlecenie podaje wymiary płyty. Gniazda pod dolne wózki przygotuj według instrukcji Gemini 18.',
       }),
       pattern,
     });

@@ -34,7 +34,7 @@ który publikuje [katalog modeli i tabelę dopuszczalnych wymiarów](https://skl
 | **Blum** | CLIP top BLUMOTION 110° 71B3550/3650/3750, prowadnik 173L6100 i wkręty 609. Dobór wariantu, liczby zawiasów, rozmieszczenie puszek i prowadników. TANDEMBOX antaro M/K z BLUMOTION 30 kg i rodziną prowadnic 578: długości w obsługiwanej tabeli, dobór boków i mocowań oraz wymiary dna i tyłu. |
 | **GTV** | ECHC PRESTIGE ZM-ECHC09BEO/08BEO/07BEO, z prowadnikiem H0 i wkrętami w komplecie. H45 PRESTIGE PK-0-H45 dla drewnianych skrzynek: dobór długości, luz po bokach, szerokość skrzynki i limit prowadnic. |
 | **Häfele** | Minifix 15 bez kołnierza 262.26.032–035, dobierany do grubości płyty, i trzpień M200 B34 262.28.624. Lista części i wiercenia w płaszczyźnie i w czole. |
-| **Sevroll** | Gemini 18 jako osobny system drzwi przesuwnych. Wymiary wypełnienia i cięcie torów oraz profili. Skład okuć skrzydła, strefę torów i frezowanie gniazd nadal obejmuje [#43](https://github.com/adekpp/konfigurator-mebli/issues/43). |
+| **Sevroll** | Gemini 18 jako osobny system drzwi przesuwnych. Wariant [Focus II C](fixtures/sevroll-gemini-focus-ii.md) podaje wymiary, konkretne wózki, tory, profile i opis gniazd. Strefę torów i kwestie do potwierdzenia przed zamówieniem śledzi [#43](https://github.com/adekpp/konfigurator-mebli/issues/43). |
 
 Źródła: [Blum zawiasy](https://publications.blum.com/2024/catalogue/pl/77/),
 [Blum TANDEMBOX antaro](https://www.blum.com/pl/pl/products/boxsystems/tandembox-antaro/assembly/),

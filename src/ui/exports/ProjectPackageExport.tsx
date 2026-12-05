@@ -4,7 +4,7 @@ import type { BuildResult } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { activeDiagnostics } from '@/core/validation/acceptance';
 import { assemblyLimitations } from '@/export/assemblyAvailability';
-import { GEMINI_MACHINING_NOTICE, usesGemini } from '@/export/boardOrder';
+import { geminiMachiningNotices } from '@/export/boardOrder';
 import type { AssemblyManualRequest } from '@/export/exportWorkerApi';
 import { formatBuildDiagnostic } from '@/i18n/pl';
 import type { MaterialLayout } from '@/nesting/materials';
@@ -102,9 +102,11 @@ export default function ProjectPackageExport(props: PackageProps) {
           montażu.
         </li>
       </ul>
-      {usesGemini(design.sliding) && (
-        <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">{GEMINI_MACHINING_NOTICE}</p>
-      )}
+      {geminiMachiningNotices(design.sliding).map((notice) => (
+        <p key={notice} className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
+          {notice}
+        </p>
+      ))}
       <Button type="button" disabled={Boolean(busy) || blocked} onClick={() => void save('zip')}>
         Pobierz paczkę ZIP
       </Button>

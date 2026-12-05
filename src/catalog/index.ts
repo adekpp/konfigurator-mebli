@@ -26,7 +26,7 @@ import { deriveLagunaRamaGama } from './sliding/lagunaRamaGama';
 import { deriveSevrollGemini18 } from './sliding/sevrollGemini18';
 
 /** Wersja katalogu; zmiana wartości lub pozycji podnosi wersję (projekt zapisuje ją jako `catalogVersion`). */
-export const CATALOG_VERSION = '2026.12.18';
+export const CATALOG_VERSION = '2026.12.19';
 
 /** Preset profilu hurtowni dla nowych projektów. */
 export const DEFAULT_CUTTING_SERVICE_ID = 'hurtownia-ogolna';
@@ -34,6 +34,7 @@ export const DEFAULT_CUTTING_SERVICE_ID = 'hurtownia-ogolna';
 const slidingRegistry = new Map<string, SlidingDoorSystem['derive']>([
   ['sevroll-gemini-18', deriveSevrollGemini18],
   ['sevroll-gemini-18-oaza', deriveSevrollGemini18],
+  ['sevroll-gemini-18-focus-ii', deriveSevrollGemini18],
   ['laguna-rama-gama', deriveLagunaRamaGama],
 ]);
 

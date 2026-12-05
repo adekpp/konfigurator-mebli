@@ -253,6 +253,10 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Sprawdź materiał wypełnienia ${params.section} w skrzydle ${params.leaf}. RAMA przyjmuje płytę 16 lub 18 mm oraz szkło lub lustro 4 mm ze zgodnym klinem.`;
     case 'sliding.frameSoftClose':
       return 'Instrukcja RAMA na torze GAMA opisuje wariant bez domykacza. Wyłącz domykacz dla tego systemu.';
+    case 'sliding.softCloseUnsupported':
+      return 'Wybrany wariant Gemini 18 Focus II C jest dostępny bez domykaczy. Wyłącz je w ustawieniach drzwi.';
+    case 'sliding.pocketsFit':
+      return `Na tej płycie nie zmieszczą się gniazda wózków. Płyta musi mieć ponad ${mm('minWidth')} szerokości i ${mm('minHeight')} wysokości. Powiększ skrzydło lub wybierz mniej skrzydeł.`;
     case 'sliding.trackScrews':
       return `Tor „${text('id')}” o długości ${mm('length')} jest za krótki na wymagany rozstaw wkrętów.`;
     case 'sliding.leafSize':

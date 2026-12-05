@@ -311,6 +311,135 @@
     ]
   },
   {
+    "id": "gemini-focus-ii-tor-gorny",
+    "name": "Sevroll — tor górny Gemini-Decor, srebrny",
+    "maker": "Sevroll",
+    "verified": true,
+    "remarks": "Ustal z wykonawcą liczbę pozycjonerów FIX (20326) oraz wkręty do mocowania górnego toru i pozycjonerów.",
+    "unit": "szt",
+    "kind": "track",
+    "position": "top",
+    "stockLengths": [1700, 2350, 3000, 4050, 6000],
+    "stockCodes": { "1700": "01023", "2350": "01025", "3000": "01026", "4050": "01469", "6000": "01391" },
+    "sources": [
+      {
+        "url": "https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf#page=1",
+        "note": "Wariant Focus II C, przekrój toru górnego i długości handlowe."
+      },
+      {
+        "url": "https://homokizar.hu/publicfiles/zZbhBMZt5N4EwsBm6Cd2O6uaWYnd4OBNvVY7zTIa.pdf",
+        "note": "Katalog Sevroll, s. 146–147: indeksy srebrnego toru Gemini-Decor. S. 151: pozycjoner FIX 20326."
+      }
+    ]
+  },
+  {
+    "id": "gemini-focus-ii-tor-dolny",
+    "name": "Sevroll — tor dolny Gemini-Decor II, srebrny",
+    "maker": "Sevroll",
+    "verified": true,
+    "remarks": "Ustal z wykonawcą liczbę stoperów HI-TEC (20080). Karta dopuszcza mocowanie toru klipem lub wkrętami.",
+    "unit": "szt",
+    "kind": "track",
+    "position": "bottom",
+    "stockLengths": [1700, 2350, 3000, 4050, 6000],
+    "stockCodes": { "1700": "04591", "2350": "04592", "3000": "04593", "4050": "04594", "6000": "04595" },
+    "sources": [
+      {
+        "url": "https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf#page=1",
+        "note": "Wariant Focus II C, tor dolny Gemini-Decor II współpracuje z rolką wklęsłą WD18C HI-TEC."
+      },
+      {
+        "url": "https://homokizar.hu/publicfiles/zZbhBMZt5N4EwsBm6Cd2O6uaWYnd4OBNvVY7zTIa.pdf",
+        "note": "Katalog Sevroll, s. 150: indeksy srebrnego toru Gemini-Decor II. S. 151: stoper HI-TEC 20080."
+      }
+    ]
+  },
+  {
+    "id": "gemini-focus-ii-uchwyt",
+    "name": "Sevroll — rączka Focus II C, 18 mm, srebrna",
+    "maker": "Sevroll",
+    "verified": true,
+    "remarks": "Potwierdź potrzebne długości szczotek: wsuwana odbojowa 4,8 × 4 mm (20020-SV), samoprzylepna przeciwkurzowa 6,7 × 13 mm (20027-SV).",
+    "unit": "szt",
+    "kind": "profile",
+    "role": "handle",
+    "manufacturerCode": "04572",
+    "stockLengths": [2700],
+    "sources": [
+      {
+        "url": "https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf#page=2",
+        "note": "Długość ciętej rączki równa wysokości skrzydła, rączka na obu pionowych krawędziach."
+      },
+      {
+        "url": "https://www.demos-trade.pl/sevroll-04572-focus-ii-18mm-raczka-2-7m-srebrny/",
+        "note": "Indeks srebrnej rączki Focus II C 18 mm w sztandze 2700 mm."
+      },
+      {
+        "url": "https://homokizar.hu/publicfiles/zZbhBMZt5N4EwsBm6Cd2O6uaWYnd4OBNvVY7zTIa.pdf",
+        "note": "Katalog Sevroll, s. 158: indeksy szczotek do rączki Focus IIC."
+      }
+    ]
+  },
+  {
+    "id": "gemini-focus-ii-katownik-mini",
+    "name": "Sevroll — kątownik dolny MINI 11 × 17 mm, srebrny",
+    "maker": "Sevroll",
+    "verified": true,
+    "unit": "szt",
+    "kind": "profile",
+    "role": "bottomRail",
+    "stockLengths": [1700, 2350, 3000],
+    "stockCodes": { "1700": "00102", "2350": "00103", "3000": "00104" },
+    "sources": [
+      {
+        "url": "https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf#page=2",
+        "note": "Focus II C: montaż kątownika MINI 11 × 17 mm, długość cięta d − 55,4 mm."
+      },
+      {
+        "url": "https://homokizar.hu/publicfiles/zZbhBMZt5N4EwsBm6Cd2O6uaWYnd4OBNvVY7zTIa.pdf",
+        "note": "Katalog Sevroll, s. 153: indeksy kątownika MINI, kolor srebrny."
+      }
+    ]
+  },
+  {
+    "id": "gemini-wozek-dolny-wd18c",
+    "name": "Sevroll — wózek dolny WD18C HI-TEC (para)",
+    "maker": "Sevroll",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "slidingKit",
+    "manufacturerCode": "10198",
+    "sources": [
+      {
+        "url": "https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf#page=1",
+        "note": "Wózki WD18C HI-TEC dla toru dolnego Gemini-Decor II."
+      },
+      {
+        "url": "https://ekorex.pl/sevroll/53025-wozek-dolny-wd18c-hi-tec-2szt-sevroll",
+        "note": "Numer producenta 10198, komplet dwóch wózków dolnych z wkrętami i kluczem."
+      }
+    ]
+  },
+  {
+    "id": "gemini-wozek-gorny-focus",
+    "name": "Sevroll — wózek prowadzący górny Focus (para)",
+    "maker": "Sevroll",
+    "verified": true,
+    "unit": "kpl",
+    "kind": "slidingKit",
+    "manufacturerCode": "10196",
+    "sources": [
+      {
+        "url": "https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf#page=1",
+        "note": "Wózki prowadzące Focus w torze górnym Gemini-Decor."
+      },
+      {
+        "url": "https://www.demos-trade.eu/sevroll-10196-focus-upper-carriage-18mm-2-pcs/",
+        "note": "Numer producenta 10196, komplet dwóch wózków górnych do płyty 18 mm."
+      }
+    ]
+  },
+  {
     "id": "wkret-3.5x16",
     "name": "Wkręt do drewna 3,5×16",
     "maker": "dowolny producent",

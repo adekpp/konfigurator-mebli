@@ -3,7 +3,7 @@ import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { slidingDoorDocuments } from '@/core/outputs/slidingDoors';
-import { GEMINI_MACHINING_NOTICE, usesGemini } from '@/export/boardOrder';
+import { geminiMachiningNotices } from '@/export/boardOrder';
 import { cutListCopy } from '@/i18n/cutList';
 import { countOf, formatMm, formatNumber } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
@@ -139,9 +139,11 @@ export default function SlidingDoorExport({ project, design, catalog }: DoorExpo
           </ul>
         </details>
       )}
-      {usesGemini(data.fronts) && (
-        <p className="rounded-md border border-warning/40 bg-warning/10 p-2">{GEMINI_MACHINING_NOTICE}</p>
-      )}
+      {geminiMachiningNotices(data.fronts).map((notice) => (
+        <p key={notice} className="rounded-md border border-warning/40 bg-warning/10 p-2">
+          {notice}
+        </p>
+      ))}
       {busy && (
         <p role="status" className="text-muted-foreground">
           Przygotowywanie {busy === 'glass' ? 'listy dla szklarza' : busy.toUpperCase()}…

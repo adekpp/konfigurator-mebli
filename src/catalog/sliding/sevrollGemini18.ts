@@ -7,10 +7,13 @@ import { q } from '@/core/numeric/round';
  * Instrukcja Sevroll Gemini 18 „Linia Fiona i Oaza”, s. 2.
  * https://demos-trade.sk/product-file/download/55390#page=2
  * „Linia” oznacza grupę profili. Fiona ma zakładkę 17 mm, Oaza 31 mm.
+ * Focus II C ma zakładkę 29 mm, instrukcja „Linia Factor, Focus II”, s. 2.
+ * https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf#page=2
  */
 const overlapByHandle = new Map([
   ['gemini-18-uchwyt-linia', 17],
   ['gemini-18-uchwyt-oaza', 31],
+  ['gemini-focus-ii-uchwyt', 29],
 ]);
 const SIDE_GAPS = 3;
 const FILLING_WIDTH_OFFSET = 7;
@@ -28,12 +31,13 @@ function screwPositions(length: number, endOffset: number, maxPitch: number): nu
 
 export const deriveSevrollGemini18: SlidingDoorSystem['derive'] = (input, { system, trackStock }) => {
   const { s, h, n: requestedCount, softClose, precision = 1 } = input;
+  if (softClose && system.supportsSoftClose === false) return undefined;
   if (!Number.isFinite(s) || s <= SIDE_GAPS || s > MAX_MM || !Number.isFinite(h) || h > MAX_MM) return undefined;
   const n = requestedCount === 'auto' ? Math.max(2, Math.ceil(s / 1000)) : requestedCount;
   if (!Number.isSafeInteger(n) || n < 2) return undefined;
 
   const overlap = overlapByHandle.get(system.handleItemId);
-  if (overlap === undefined || !system.bottomRail || !system.trackScrews) return undefined;
+  if (overlap === undefined || !system.bottomRail) return undefined;
   const totalOverlap = (n - 1) * overlap;
   const rawW = (s - SIDE_GAPS + totalOverlap) / n;
   // Decyzja dla przełącznika `softClose`: wysokość dla Top SV lub Central SV. Mini SV zachowuje 42 mm.
@@ -52,23 +56,23 @@ export const deriveSevrollGemini18: SlidingDoorSystem['derive'] = (input, { syst
     return { x0, x1: x0 + leafW, channel };
   });
   const overlapCentres = leaves.slice(1).map(({ x0 }) => x0 + overlap / 2);
-  const { endOffset, pitchTop, pitchBottom, itemId: screwItemId } = system.trackScrews;
+  const screws = system.trackScrews;
   const tracks: SlidingTrack[] = [
     {
       position: 'top',
       itemId: system.topTrackItemId,
       length: s,
       stockLength: selectStock(s, trackStock.top),
-      screwItemId,
-      screws: screwPositions(s, endOffset, pitchTop),
+      ...(screws && { screwItemId: screws.itemId }),
+      screws: screws ? screwPositions(s, screws.endOffset, screws.pitchTop) : [],
     },
     {
       position: 'bottom',
       itemId: system.bottomTrackItemId,
       length: s,
       stockLength: selectStock(s, trackStock.bottom),
-      screwItemId,
-      screws: screwPositions(s, endOffset, pitchBottom),
+      ...(screws && { screwItemId: screws.itemId }),
+      screws: screws ? screwPositions(s, screws.endOffset, screws.pitchBottom) : [],
     },
   ];
 
