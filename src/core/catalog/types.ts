@@ -371,10 +371,16 @@ export type DrawerDeriveResult =
         | 'height'
         | 'length'
         | 'depth'
-        | 'width'
+        | 'widthNarrow'
         | 'precision'
         | 'metalMaterials'
         | 'metalWidth';
+    }
+  | {
+      readonly ok: false;
+      readonly reason: 'width';
+      readonly runnerLength: number;
+      readonly automaticLength?: number;
     };
 
 export type DeriveDrawerSystem = (input: DrawerDeriveInput, system: DrawerSystemData) => DrawerDeriveResult;

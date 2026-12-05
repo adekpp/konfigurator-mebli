@@ -70,7 +70,21 @@ describe('GTV H45 PRESTIGE – karta producenta, s. 146–147 i przykłady w doc
   it('SKW na granicy NL sprawdzana po cięciu i z tolerancją prowadnicy', () => {
     expect(derive({ openingWidth: 475.4, nl: 450 })).toMatchObject({ ok: true, boxWidth: 450 });
     expect(derive({ openingWidth: 475.8, nl: 450 })).toMatchObject({ ok: true, boxWidth: 450 });
-    expect(derive({ openingWidth: 475.81, nl: 450 })).toMatchObject({ ok: false, reason: 'width' });
+    expect(derive({ openingWidth: 475.81, nl: 450 })).toEqual({ ok: false, reason: 'width', runnerLength: 450 });
+  });
+
+  it('podaje dłuższą prowadnicę tylko wtedy, gdy dobór automatyczny pasuje do komory i kroku cięcia', () => {
+    expect(derive({ openingWidth: 475.95, usableDepth: 510, nl: 450 })).toEqual({
+      ok: false,
+      reason: 'width',
+      runnerLength: 450,
+      automaticLength: 500,
+    });
+    expect(derive({ openingWidth: 475.95, usableDepth: 510, nl: 450, precision: 1 })).toEqual({
+      ok: false,
+      reason: 'width',
+      runnerLength: 450,
+    });
   });
 
   it('dobór auto z 10 mm zapasu konstrukcyjnego; zadanego NL nie zastępuje krótszym', () => {
@@ -87,7 +101,7 @@ describe('GTV H45 PRESTIGE – karta producenta, s. 146–147 i przykłady w doc
   });
 
   it('odrzuca pustą skrzynkę, niepoprawne wymiary, błędne systemy i odwołania do okuć', () => {
-    expect(derive({ openingWidth: 61.4 })).toEqual({ ok: false, reason: 'width' });
+    expect(derive({ openingWidth: 61.4 })).toEqual({ ok: false, reason: 'widthNarrow' });
     expect(derive({ sideThickness: -1 })).toEqual({ ok: false, reason: 'dimensions' });
     expect(derive({ usableDepth: Number.NaN })).toEqual({ ok: false, reason: 'dimensions' });
     expect(defaultCatalog.deriveDrawerSystem('inny', input)).toEqual({ ok: false, reason: 'unknownSystem' });
