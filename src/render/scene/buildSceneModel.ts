@@ -1,3 +1,4 @@
+import { hardwareModelFamily } from '@/catalog/hardwareModelFamily';
 import type { Board, Catalog } from '@/core/catalog/types';
 import { accessoryShape } from '@/core/engine/layout/accessoryShape';
 import { drawerRunnerBounds } from '@/core/engine/layout/drawerRunnerBounds';
@@ -8,6 +9,14 @@ import { type Box3, boxSize, type Vec3 } from '@/core/geometry/vec';
 import { moduleConnections } from '@/core/outputs/moduleConnections';
 import { type BoardFinish, boardAppearance } from './boardAppearance';
 import { frameBox } from './frameBox';
+import {
+  mountedCams,
+  mountedHinges,
+  type SceneMountedCam,
+  type SceneMountedHinge,
+  type SceneMountedRunner,
+} from './mountedHardware';
+import { rayPull } from './rayPull';
 
 export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal' | 'mirror' | 'mirrorBack' | 'glass';
 
@@ -49,6 +58,9 @@ export interface SceneModel {
   readonly panels: readonly SceneBox[];
   readonly profiles: readonly SceneBox[];
   readonly fittings?: readonly SceneBox[];
+  readonly mountedHinges?: readonly SceneMountedHinge[];
+  readonly mountedRunners?: readonly SceneMountedRunner[];
+  readonly mountedCams?: readonly SceneMountedCam[];
   readonly leaves: readonly SceneLeaf[];
   readonly drawers?: readonly SceneDrawer[];
   readonly bounds?: Box3;
@@ -61,7 +73,7 @@ export interface SceneDrawer {
   readonly frontWhenOpen: number;
 }
 
-export type SceneCatalog = Pick<Catalog, 'board'> & Partial<Pick<Catalog, 'data' | 'edgeBand'>>;
+export type SceneCatalog = Pick<Catalog, 'board'> & Partial<Pick<Catalog, 'data' | 'edgeBand' | 'item'>>;
 
 const metalSurfaces = ['metal', 'metal', 'metal', 'metal', 'metal', 'metal'] as const;
 
@@ -158,6 +170,7 @@ export function buildSceneModel(
   const drawerByPart = new Map<PartKey, string>();
   const fixedRunners = new Set<string>();
   const drawers: SceneDrawer[] = [];
+  const mountedRunners: SceneMountedRunner[] = [];
 
   for (const interior of result.interiors ?? []) {
     for (const [index, leaf] of (interior.hinged ?? []).entries()) {
@@ -166,16 +179,25 @@ export function buildSceneModel(
       leafByPanel.set(leaf.key, leaf.key);
       if (leaf.pullBounds) {
         const { min: a, max: b } = leaf.pullBounds;
-        profiles.push({
-          ...profile(
-            `${leaf.key}/pull`,
-            { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 },
-            boxSize(leaf.pullBounds),
-            leaf.key,
-          ),
-          partKey: leaf.key,
-          faceColor: '#242422',
-        });
+        const x = (a.x + b.x) / 2;
+        const y = (a.y + b.y) / 2;
+        const handle = leaf.pullId && catalog?.item?.(leaf.pullId);
+        const shapes =
+          handle && handle.kind === 'frontPull' && hardwareModelFamily(handle) === 'pull'
+            ? rayPull(handle)
+            : [{ centre: { x: 0, y: 0, z: (b.z - a.z) / 2 }, size: boxSize(leaf.pullBounds), color: '#242422' }];
+        for (const [i, shape] of shapes.entries()) {
+          profiles.push({
+            ...profile(
+              `${leaf.key}/pull:${i}`,
+              { x: x + shape.centre.x, y: y + shape.centre.y, z: a.z + shape.centre.z },
+              shape.size,
+              leaf.key,
+            ),
+            partKey: leaf.key,
+            faceColor: shape.color,
+          });
+        }
       }
       leaves.push({
         id: leaf.key,
@@ -229,6 +251,19 @@ export function buildSceneModel(
       }
     }
     for (const drawer of interior.drawers) {
+      const runner = catalog?.item?.(drawer.runnerItemId);
+      const addRunner = (box: SceneBox) => {
+        fixedRunners.add(box.id);
+        profiles.push(box);
+        if (runner?.kind === 'drawerRunnerPair')
+          mountedRunners.push({
+            box,
+            itemId: runner.id,
+            drawerId: drawer.id,
+            inward: box.partKey === drawer.left ? 1 : -1,
+            underneath: drawer.metal !== undefined,
+          });
+      };
       const facade = drawer.facade;
       const frontPanel = panelByKey.get(drawer.front);
       const closedZ = facade
@@ -278,16 +313,17 @@ export function buildSceneModel(
       }
       if (drawer.metal) {
         for (const p of drawer.metal.profiles) {
-          if (p.role === 'runner') fixedRunners.add(p.key);
           const { min, max } = p.bounds;
-          profiles.push({
+          const box = {
             ...profile(
               p.key,
               { x: (min.x + max.x) / 2, y: (min.y + max.y) / 2, z: (min.z + max.z) / 2 },
               boxSize(p.bounds),
             ),
             partKey: p.parent,
-          });
+          };
+          if (p.role === 'runner') addRunner(box);
+          else profiles.push(box);
         }
         continue;
       }
@@ -295,14 +331,13 @@ export function buildSceneModel(
         const side = panelByKey.get(key);
         if (!side) continue;
         const box = drawerRunnerBounds(drawer, side);
-        fixedRunners.add(`${key}/runner`);
-        profiles.push({
-          id: `${key}/runner`,
+        addRunner({
+          ...profile(
+            `${key}/runner`,
+            { x: (box.min.x + box.max.x) / 2, y: drawer.runnerY, z: (box.min.z + box.max.z) / 2 },
+            boxSize(box),
+          ),
           partKey: key,
-          centre: { x: (box.min.x + box.max.x) / 2, y: drawer.runnerY, z: (box.min.z + box.max.z) / 2 },
-          size: boxSize(box),
-          axes: IDENTITY_AXES,
-          surfaces: metalSurfaces,
         });
       }
     }
@@ -456,12 +491,17 @@ export function buildSceneModel(
     const dx = box.leafId && parking[box.leafId];
     return dx ? { ...box, centre: { ...box.centre, x: box.centre.x + dx } } : box;
   };
+  const hinges = mountedHinges(result, panelByKey, catalog);
+  const cams = mountedCams(result, catalog);
   return {
     panels: [...panels, ...glazing].map(placeInScene),
     profiles: profiles.map(placeInScene),
     leaves,
     ...(drawers.length && { drawers }),
     ...(fittings.length && { fittings }),
+    ...(hinges.length && { mountedHinges: hinges }),
+    ...(mountedRunners.length && { mountedRunners }),
+    ...(cams.length && { mountedCams: cams }),
     ...(bounds === undefined ? {} : { bounds }),
   };
 }

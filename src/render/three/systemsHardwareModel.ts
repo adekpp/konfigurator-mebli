@@ -1,13 +1,16 @@
 import { BoxGeometry, CylinderGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, Vector2 } from 'three';
 import type { HardwareItem } from '@/core/catalog/types';
+import { rayPull } from '@/render/scene/rayPull';
 
 type Point3 = readonly [x: number, y: number, z: number];
-type Finish = 'nickel' | 'zinc' | 'dark';
+type Finish = 'nickel' | 'zinc' | 'dark' | 'green' | 'wheel';
 
 const finishes = {
   nickel: { color: '#b7c3ca', metalness: 0.62, roughness: 0.29 },
   zinc: { color: '#86979f', metalness: 0.48, roughness: 0.37 },
   dark: { color: '#303a41', metalness: 0.19, roughness: 0.49 },
+  green: { color: '#328653', metalness: 0.1, roughness: 0.38 },
+  wheel: { color: '#b5a182', metalness: 0.1, roughness: 0.36 },
 } as const;
 
 function parts() {
@@ -37,11 +40,13 @@ function crossPlate({ block, disc }: ReturnType<typeof parts>, x: number, y: num
   for (const z of [-16, 16]) disc(5, 0.3, [x + 5, y + 2.45, z], 'dark');
 }
 
-/** Puszka Ø35, rozstaw 45 i zarys ramienia na podstawie kart obu producentów. */
-function hinge(variant: string, gtv: boolean) {
+/** Puszka Ø35, cechy ramienia i rozstaw skrzydełek na podstawie kart producentów. */
+function hinge(variant: string, series: string) {
   const pieces = parts();
   const { model, add, block, disc } = pieces;
-  const depth = gtv ? 12 : 13;
+  const gtv = series === 'gtv-echc';
+  const sensys = series === 'hettich-sensys';
+  const depth = sensys ? 12.8 : gtv ? 12 : 13;
   const bowl = [
     [0, -depth],
     [13.5, -depth],
@@ -54,23 +59,66 @@ function hinge(variant: string, gtv: boolean) {
   add(new LatheGeometry(bowl, 24), [0, 0, 0], 'nickel').name = 'Puszka zawiasu';
   disc(20, 0.2, [0, 2.4 - depth, 0], 'zinc');
   const wingDepth = gtv ? 14 : 11;
+  const wingSpacing = sensys ? 26 : 22.5;
+  const screwOffset = sensys ? 5.5 : 9.5;
   for (const sign of [-1, 1]) {
-    block([24, 2, wingDepth], [8, -1, sign * (22.5 + (wingDepth - 10) / 2)]);
+    block([24, 2, wingDepth], [screwOffset, -1, sign * (wingSpacing + (wingDepth - 10) / 2)]);
     block([16, 1.7, 13], [6.8, -1.2, sign * 15]);
-    disc(5, 0.25, [9.5, 0.1, sign * 22.5], 'dark');
+    disc(5, 0.25, [screwOffset, 0.1, sign * wingSpacing], 'dark').name = 'Mocowanie puszki';
   }
   const crank = variant === 'inset' ? 16 : variant === 'half' ? 8 : 0;
   const rise = 3 + crank;
   const link = block([Math.hypot(16, rise), 5, 14], [20, 5 + rise / 2, 0], 'zinc');
   link.rotation.z = Math.atan2(rise, 16);
-  block([39, 7, gtv ? 18 : 16], [47, 5 + rise, 0]).name = 'Ramię zawiasu';
+  block([sensys ? 45 : 39, 7, gtv ? 18 : 16], [sensys ? 49.5 : 47, 5 + rise, 0]).name = 'Ramię zawiasu';
   block([19, 2, 10], [52, 1 + rise, 0], 'dark');
   for (const x of [38, 56]) disc(5.5, 0.7, [x, 8.6 + rise, 0], 'zinc');
   for (const z of [-7.3, 7.3]) {
     disc(6, 2, [14, 4.7, z], 'nickel').rotation.x = Math.PI / 2;
   }
-  if (gtv) crossPlate(pieces, 49, rise - 7, true);
+  if (sensys) {
+    block([16, 4, 17], [29, 7 + rise, 0], 'zinc').name = 'Obudowa Silent System';
+    block([10, 2, 13], [66, 2.5 + rise, 0], 'dark').name = 'Zatrzask prowadnika';
+  } else if (gtv) crossPlate(pieces, 49, rise - 7, true);
   else block([7, 3.5, 9], [6, -0.5, 0], 'dark');
+  return model;
+}
+
+/** Własny obrys rozpoznawczy wózków pokazanych w instrukcji Factor / Focus II producenta. */
+function carriage(bottom: boolean) {
+  const { model, add, block, disc } = parts();
+  if (bottom) {
+    block([25, 52, 2.3], [0, 13, 0], 'zinc').name = 'Płyta regulowana';
+    for (const y of [10, 35]) {
+      block([44, 8, 2], [0, y, -1.4], 'nickel');
+      for (const x of [-16, 16]) disc(4.5, 0.3, [x, y, -2.45], 'dark').rotateX(Math.PI / 2);
+    }
+    disc(4.5, 19, [0, 39, 2], 'zinc').name = 'Śruba regulacji wysokości';
+    const section = [
+      [0, -4.5],
+      [12, -4.5],
+      [14, -3.2],
+      [12.5, 0],
+      [14, 3.2],
+      [12, 4.5],
+      [0, 4.5],
+    ].map(([r = 0, y = 0]) => new Vector2(r, y));
+    const wheel = add(new LatheGeometry(section, 32), [0, -14, 6], 'wheel');
+    wheel.name = 'Rolka wklęsła';
+    wheel.rotateX(Math.PI / 2);
+    disc(11, 0.7, [0, -14, 10.55], 'green').rotateX(Math.PI / 2);
+    disc(5.5, 1.1, [0, -14, 11], 'nickel').rotateX(Math.PI / 2);
+  } else {
+    block([46, 2, 19], [0, 0, 1], 'zinc').name = 'Mostek stalowy';
+    for (const x of [-17, 17]) {
+      block([11, 16, 2], [x, -7, 9.5], 'zinc');
+      disc(4.4, 0.3, [x, -9, 10.55], 'dark').rotateX(Math.PI / 2);
+    }
+    for (const x of [-12, 12]) {
+      disc(19, 7, [x, 5, -4], 'green').name = 'Rolka prowadząca';
+      disc(12.5, 0.7, [x, 8.8, -4], 'nickel');
+    }
+  }
   return model;
 }
 
@@ -104,18 +152,36 @@ function runners(length: number, blum: boolean) {
 /** Własna geometria poglądowa w milimetrach. Długości i warianty wynikają z katalogu. */
 export function systemsHardwareModel(item: HardwareItem): Group | undefined {
   if (item.kind === 'hinge') {
-    const match = /^(blum-110|gtv-echc)-(full|half|inset)$/.exec(item.id);
-    if (match?.[2]) return hinge(match[2], match[1] === 'gtv-echc');
+    const match = /^(blum-110|gtv-echc|hettich-sensys)-(full|half|inset)$/.exec(item.id);
+    if (match?.[1] && match[2]) return hinge(match[2], match[1]);
   }
-  if (item.kind === 'hingePlate' && item.id === 'blum-173l6100') {
+  if (item.kind === 'hingePlate' && (item.id === 'blum-173l6100' || item.id === 'hettich-9071575')) {
     const plate = parts();
     crossPlate(plate, 0, 0, false);
+    if (item.id === 'hettich-9071575') {
+      plate.block([28, 1.5, 10], [3, 9.25, 0], 'zinc');
+      for (const z of [-16, 16]) plate.disc(4.5, 0.5, [5, 2.5, z], 'dark').scale.z = 1.45;
+    }
     return plate.model;
   }
   if (item.kind === 'drawerRunnerPair') {
     const match = /^(gtv-h45-prestige|blum-578)-(\d{3})$/.exec(item.id);
     const length = Number(match?.[2]);
     if (length > 0) return runners(length, match?.[1] === 'blum-578');
+  }
+  if (item.kind === 'slidingKit' && (item.id === 'gemini-wozek-dolny-wd18c' || item.id === 'gemini-wozek-gorny-focus'))
+    return carriage(item.id === 'gemini-wozek-dolny-wd18c');
+  if (item.kind === 'frontPull') {
+    const model = new Group();
+    const materials = new Map<string, MeshStandardMaterial>();
+    for (const { centre, size, color } of rayPull(item)) {
+      const material = materials.get(color) ?? new MeshStandardMaterial({ color, metalness: 0.35, roughness: 0.38 });
+      materials.set(color, material);
+      const mesh = new Mesh(new BoxGeometry(size.x, size.y, size.z), material);
+      mesh.position.set(centre.x, centre.y, centre.z);
+      model.add(mesh);
+    }
+    return model;
   }
   return undefined;
 }

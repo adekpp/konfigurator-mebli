@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Wrench } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { Box3 as ThreeBox, Vector3 } from 'three';
 import type { NicheLayout } from '@/core/engine/layout/niche';
@@ -111,11 +111,15 @@ export default function SceneViewport({
   const [opened, setOpened] = useState<string | null>(null);
   const [drawerAction, setDrawerAction] = useState<DrawerAction | null>(null);
   const [doorsHidden, setDoorsHidden] = useState(false);
+  const [hardwareVisible, setHardwareVisible] = useState(false);
   const hasRearDoors = result.sliding.some(({ side }) => side === 'rear');
   const accessories = result.interiors.flatMap((layout) => layout.accessories ?? []);
   const picked = accessories.find((a) => a.key === selectedKey);
   const active = opened && opened === picked?.key ? opened : undefined;
   const source = useMemo(() => buildSceneModel(result, catalog, active), [result, catalog, active]);
+  const canShowHardware = Boolean(
+    source.mountedHinges?.length || source.mountedRunners?.length || source.mountedCams?.length,
+  );
   const [view, setView] = useState<{ readonly preset: CameraPreset }>({ preset: initialCamera });
   const [resetAfterFocus, setResetAfterFocus] = useState<number>();
   const [hoveredKey, setHoveredKey] = useState<PartKey | null>(null);
@@ -225,6 +229,7 @@ export default function SceneViewport({
             <Furniture
               key={active ?? 'normal'}
               model={model}
+              showHardware={canShowHardware && hardwareVisible}
               action={slide}
               drawerAction={visibleDrawerAction}
               selectedKey={selection}
@@ -259,6 +264,18 @@ export default function SceneViewport({
             ))}
         </fieldset>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {canShowHardware && (
+            <Button
+              type="button"
+              size="sm"
+              variant={hardwareVisible ? 'secondary' : 'ghost'}
+              aria-pressed={hardwareVisible}
+              onClick={() => setHardwareVisible(!hardwareVisible)}
+            >
+              <Wrench aria-hidden="true" />
+              Pokaż okucia
+            </Button>
+          )}
           {(initialCamera !== 'front' || hideDoors) && source.leaves.length > 0 && (
             <Button
               type="button"

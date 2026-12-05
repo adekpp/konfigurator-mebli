@@ -12,7 +12,34 @@ const leg = {
   minHeight: 100,
   remarks: 'Przed obciążeniem potwierdź dopuszczalne obciążenie nóżki i mocowania w wybranej płycie.',
 };
+const rayVariants = [
+  ['gtv-ray-192', 'UZ-RAY-192-20M', 192, 232, 'czarny mat'],
+  ['gtv-ray-320', 'UZ-RAY-320-20M', 320, 360, 'czarny mat'],
+  ['gtv-ray-128-graphite', 'UZ-RAY-128-25', 128, 168, 'jasny grafit'],
+] as const;
 export const furnitureHardware = [
+  ...rayVariants.map(([id, manufacturerCode, spacing, length, finish]) => ({
+    id,
+    manufacturerCode,
+    name: `Uchwyt GTV RAY ${spacing} mm, ${finish}`,
+    maker: 'GTV',
+    kind: 'frontPull',
+    unit: 'kpl',
+    spacing,
+    length,
+    width: 14,
+    projection: 25.5,
+    screwLength: 22,
+    threadDepth: 6.5,
+    verified: true,
+    sources: [
+      { url: `https://gtv.com.pl/produkt/${manufacturerCode}/`, note: 'Wariant produktu i śruby M4 × 22 w komplecie.' },
+      ...gtv(
+        'UZ-RAY_GZ-RAY__KP__PL-EN-UA-HU_2025.pdf#page=2',
+        'Rysunek uchwytów i tabela wariantów. Głębokość gwintu M4 to 6,5 mm.',
+      ),
+    ],
+  })),
   {
     ...leg,
     id: 'gtv-bd867-100',

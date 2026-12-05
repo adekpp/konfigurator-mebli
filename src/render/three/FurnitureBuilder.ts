@@ -13,6 +13,7 @@ import { dirOf } from '@/core/geometry/axis6';
 import type { Vec3 } from '@/core/geometry/vec';
 import type { SceneBox, SceneModel, Surface } from '@/render/scene/buildSceneModel';
 import { BoardTextures, boardTextureGeometry } from './boardTextures';
+import { MountedHardware } from './MountedHardware';
 import { mirrorEnvironment } from './mirrorEnvironment';
 
 export const MM_TO_METRES = 0.001;
@@ -69,6 +70,7 @@ export class FurnitureBuilder {
   private readonly materials = new Map<string, MeshStandardMaterial>();
   private readonly boardTextures: BoardTextures | undefined;
   private reflection: ReturnType<typeof mirrorEnvironment> | undefined;
+  private mounted: MountedHardware | undefined;
   private readonly entries = new Map<string, MeshEntry>();
   private readonly byLeaf = new Map<string, MeshEntry[]>();
   private readonly byDrawer = new Map<string, MeshEntry[]>();
@@ -93,6 +95,7 @@ export class FurnitureBuilder {
       let entry = this.entries.get(box.id);
       if (entry) {
         this.updateMesh(entry, box);
+        entry.mesh.visible = true;
       } else {
         const mesh = new Mesh(this.geometryFor(box), this.materialsFor(box));
         mesh.userData = { partKey: box.partKey, leafId: box.leafId, drawerId: box.drawerId, boxId: box.id };
@@ -132,12 +135,14 @@ export class FurnitureBuilder {
   }
 
   setDrawerOffset(drawerId: string, offset: number): void {
+    this.mounted?.setDrawerOffset(drawerId, offset);
     for (const { mesh, box } of this.byDrawer.get(drawerId) ?? []) {
       mesh.position.z = (box.centre.z + offset) * MM_TO_METRES;
     }
   }
 
   setLeafOffset(leafId: string, offset: number): void {
+    this.mounted?.setLeafOffset(leafId, (offset * Math.PI) / 180);
     const axis = this.hingeAxes.get(leafId);
     for (const entry of this.byLeaf.get(leafId) ?? []) {
       if (axis) {
@@ -149,6 +154,30 @@ export class FurnitureBuilder {
         entry.mesh.position.z = (axis.z - Math.sin(r) * dx + Math.cos(r) * dz) * MM_TO_METRES;
         entry.mesh.rotateOnWorldAxis(this.up, r);
       } else entry.mesh.position.x = (entry.box.centre.x + offset) * MM_TO_METRES;
+    }
+  }
+
+  setHardwareVisible(
+    visible: boolean,
+    model: SceneModel,
+    leafOffsets: ReadonlyMap<string, number>,
+    drawerOffsets: ReadonlyMap<string, number>,
+  ): void {
+    if (visible) {
+      if (!this.mounted) {
+        this.mounted = new MountedHardware(MM_TO_METRES);
+        this.group.add(this.mounted.group);
+      }
+      this.mounted.group.visible = true;
+      this.mounted.update(model);
+      for (const [id, angle] of leafOffsets) this.mounted.setLeafOffset(id, (angle * Math.PI) / 180);
+      for (const [id, offset] of drawerOffsets) this.mounted.setDrawerOffset(id, offset);
+    } else if (this.mounted) {
+      this.mounted.group.visible = false;
+    }
+    for (const { box } of model.mountedRunners ?? []) {
+      const runner = this.entries.get(box.id);
+      if (runner) runner.mesh.visible = !visible;
     }
   }
 
@@ -175,6 +204,8 @@ export class FurnitureBuilder {
     this.boardTextures?.dispose();
     this.reflection?.environment.dispose();
     this.reflection?.finish.dispose();
+    this.mounted?.dispose();
+    this.mounted = undefined;
   }
 
   private updateMesh(entry: MeshEntry, box: SceneBox): void {
@@ -236,7 +267,8 @@ export class FurnitureBuilder {
 
   private materialsFor(box: SceneBox): MeshStandardMaterial[] {
     return box.surfaces.map((surface, index) => {
-      const color = index >= 4 ? box.faceColor : surface === 'band' ? box.bandColors?.[index] : undefined;
+      const color =
+        index >= 4 || surface === 'metal' ? box.faceColor : surface === 'band' ? box.bandColors?.[index] : undefined;
       const finish = this.boardTextures?.finish(box, index);
       const zone = surface === 'glass' && index < 4 ? 'glassEdge' : surface;
       const key = `${zone}:${color ?? ''}:${finish ?? ''}`;

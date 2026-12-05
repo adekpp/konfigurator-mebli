@@ -1,4 +1,4 @@
-import { Box, X } from 'lucide-react';
+import { Box, ExternalLink, X } from 'lucide-react';
 import { lazy, Suspense, useId, useMemo, useRef, useState } from 'react';
 import { hardwareModelFamily } from '@/catalog/hardwareModelFamily';
 import type { Catalog, HardwareItem } from '@/core/catalog/types';
@@ -38,6 +38,7 @@ function HardwareItems({ items, catalog }: { items: readonly HardwareListRow[]; 
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const titleId = useId();
+  const documentation = model?.sources.find(({ url }) => url.startsWith('https://'));
 
   return (
     <>
@@ -135,6 +136,20 @@ function HardwareItems({ items, catalog }: { items: readonly HardwareListRow[]; 
                 <HardwareModelViewport item={model} fallback={unavailableModel} />
               </Suspense>
             </CanvasBoundary>
+          )}
+          {model && hardwareModelFamily(model) === 'carriage' && (
+            <p className="text-muted-foreground text-xs">Model pokazuje jeden wózek. Komplet zawiera dwa.</p>
+          )}
+          {documentation && (
+            <a
+              href={documentation.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex w-fit items-center gap-1.5 rounded text-sm underline underline-offset-2 focus-visible:outline-2"
+            >
+              Dokumentacja okucia
+              <ExternalLink className="size-3" aria-hidden="true" />
+            </a>
           )}
         </div>
       </dialog>

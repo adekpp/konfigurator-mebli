@@ -42,7 +42,8 @@ export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
   // Edytor i tekstury (#142), blaty (#144), zawiasy (#145) i szafa dwustronna (#148): ok. 923 kB gzip.
   // Układy drążków, sprawdzanie miejsca na ubrania i instrukcja montażu (#150): 925,71 kB gzip.
-  totalJsGzip: 927_000,
+  // Sensys, uchwyty RAY i modele okuć na meblu oraz liście (#152): 930,33 kB gzip.
+  totalJsGzip: 932_000,
 };
 
 export interface BundleBudgets {

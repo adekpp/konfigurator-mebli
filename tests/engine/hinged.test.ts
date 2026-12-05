@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultCatalog as catalog } from '@/catalog';
 import { build } from '@/core/engine/build';
+import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
 import { decodeProjectFile } from '@/core/model/file';
 import type { HingedFront, Project } from '@/core/model/schema';
 import { formatBuildDiagnostic } from '@/i18n/pl';
@@ -172,6 +173,7 @@ describe('R3 – skrzydła, okucia i obróbka', () => {
   it.each([
     ['blum-clip-top-110', 'blum-110-half', 6],
     ['gtv-echc-prestige', 'gtv-echc-half', 4.5],
+    ['hettich-sensys-110', 'hettich-sensys-half', 4.5],
   ] as const)('dwóch sąsiadów na jednej przegrodzie, %s', (hingeSystemId, hingeItemId, cupB) => {
     const p = reference();
     const half = (id: string, covers: string, hingeSide: 'L' | 'R'): HingedFront => ({
@@ -195,6 +197,91 @@ describe('R3 – skrzydła, okucia i obróbka', () => {
     const axis = leaves[0]?.hinges ?? [];
     expect(leaves[1]?.hinges.every((x) => axis.every((y) => Math.abs(x - y) >= 16))).toBe(true);
   });
+  // https://shop.hettich.com/pl_PL/p/9071205 · rysunek TH: Ø35 × 12,9 mm, 52 × 5,5 mm.
+  // https://shop.hettich.com/pl_PL/p/9071575 · prowadnik D0 z otworami 37 × 32 mm.
+  it('wierci puszki i oznacza wkręty Hettich TH 52 lustrzanie na obu frontach', () => {
+    const result = variant({ hingeSystemId: 'hettich-sensys-110' });
+    expect(result.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(result.assemblyPlan.blockers).toEqual([]);
+    const leaves = result.interiors[0]?.hinged ?? [];
+    expect(leaves).toHaveLength(2);
+    for (const leaf of leaves) {
+      expect(leaf).toMatchObject({ variant: 'full', cupB: 4, overlay: 16.5, hingeItemId: 'hettich-sensys-full' });
+      const panel = result.panels.find(({ key }) => key === leaf.key);
+      const host = result.panels.find(({ key }) => key === leaf.support);
+      if (!panel || !host) throw Error('Brak frontu lub podparcia R3');
+      const edgeX = leaf.side === 'L' ? leaf.bounds.min.x : leaf.bounds.max.x;
+      const inward = leaf.side === 'L' ? 1 : -1;
+      const marks = panel.machining.filter(({ purpose }) => purpose === 'hingeCupMark');
+      const cups = panel.machining.filter(({ purpose }) => purpose === 'hingeCup');
+      expect(cups).toHaveLength(4);
+      expect(marks).toHaveLength(8);
+      for (const cup of cups) {
+        expect(cup).toMatchObject({ face: 'A', dia: 35, depth: 12.9 });
+        const centre = toWorld(panel.placement, cup);
+        expect(centre.x).toBeCloseTo(edgeX + inward * 21.5);
+        const paired = marks
+          .map((hole) => toWorld(panel.placement, hole))
+          .filter((m) => Math.abs(m.y - centre.y) <= 26);
+        expect(paired.map(({ y }) => y - centre.y).sort((a, b) => a - b)).toEqual([-26, 26]);
+        expect(paired.every(({ x }) => Math.abs(x - centre.x - inward * 5.5) < 0.001)).toBe(true);
+      }
+      const hostFront = panelWorldBox(host.placement, host).max.z;
+      const plateHoles = host.machining.filter(({ purpose }) => purpose === 'hingePlate');
+      expect(plateHoles).toHaveLength(8);
+      const platePoints = plateHoles.map((hole) => toWorld(host.placement, hole));
+      for (const y of leaf.hinges) {
+        expect(platePoints).toContainEqual(expect.objectContaining({ y: y - 16, z: hostFront - 37 }));
+        expect(platePoints).toContainEqual(expect.objectContaining({ y: y + 16, z: hostFront - 37 }));
+      }
+    }
+    for (const [itemId, qty] of [
+      ['hettich-sensys-full', 8],
+      ['hettich-9071575', 8],
+      ['hettich-71925', 16],
+      ['screw-sensys-plate-4.5x16', 16],
+    ] as const)
+      expect(result.bom.hardware).toContainEqual(expect.objectContaining({ itemId, qty }));
+    expect(
+      result.assemblyPlan.steps.find(({ titleKey }) => titleKey === 'assembly.prepareHinged')?.instruction,
+    ).toContain('9071205');
+  });
+
+  // https://www.hettich.com/fileadmin/Media_Center/Catalogue/Sensys_Brochure_1121__918941701_US_Pattern.pdf#page=66
+  it('cofa prowadnik Sensys wpuszczany o grubość frontu plus 1 mm względem linii 37', () => {
+    const result = variant({ style: 'inset', hingeSystemId: 'hettich-sensys-110' });
+    const leaf = result.interiors[0]?.hinged?.[0];
+    expect(leaf).toMatchObject({ variant: 'inset', cupB: 3, adjustment: -1, hingeItemId: 'hettich-sensys-inset' });
+    const side = result.panels.find(({ key }) => key === leaf?.support);
+    if (!side) throw Error('Brak podparcia frontu wpuszczanego');
+    const points = side.machining.filter(({ purpose }) => purpose === 'hingePlate');
+    expect(points).toHaveLength(8);
+    const front = panelWorldBox(side.placement, side).max.z;
+    expect(points.every((hole) => toWorld(side.placement, hole).z === front - 56)).toBe(true);
+  });
+
+  // https://www.hettich.com/fileadmin/Media_Center/Catalogue/Sensys_Brochure_1121__918941701_US_Pattern.pdf#page=66
+  it.each([
+    [1000, 2],
+    [1001, 3],
+    [1701, 4],
+    [2201, 5],
+    [2401, 6],
+    [2601, 7],
+    [2801, 0],
+  ])('dobiera zawiasy Sensys dla frontu o wysokości %i mm', (height, count) => {
+    const project = reference();
+    const unit = project.units[0];
+    const tier = unit?.bodies[0]?.tiers[0];
+    const front = unit?.fronts[0];
+    if (!unit || !tier || front?.kind !== 'hinged') throw Error('Brak korpusu wzorca R3');
+    unit.dims = { w: 403, h: height + 103, d: 600 };
+    tier.interior = { kind: 'cell', id: front.covers };
+    unit.fronts = [{ ...front, leaves: 1, hingeSystemId: 'hettich-sensys-110' }];
+    const result = build(project, catalog);
+    expect(result.interiors[0]?.hinged?.[0]?.hinges.length ?? 0).toBe(count);
+    expect(result.diagnostics.some(({ key }) => key === 'hinge.size')).toBe(count === 0);
+  });
   it('stosuje odrębne geometrie, kody i kompletację GTV oraz frontów wpuszczanych', () => {
     const g = variant({ hingeSystemId: 'gtv-echc-prestige' });
     expect(g.interiors[0]?.hinged?.[0]).toMatchObject({ cupB: 3.5, angle: 102, hingeItemId: 'gtv-echc-full' });
@@ -206,6 +293,30 @@ describe('R3 – skrzydła, okucia i obróbka', () => {
       variant: 'inset',
       hingeItemId: 'blum-110-inset',
     });
+  });
+  it('podaje brak miejsca na długi uchwyt RAY i wyznacza otwory dla krótszego', () => {
+    const project = reference();
+    const unit = project.units[0];
+    const tier = unit?.bodies[0]?.tiers[0];
+    const front = unit?.fronts[0];
+    if (!unit || !tier || front?.kind !== 'hinged') throw Error('Brak korpusu wzorca R3');
+    unit.dims = { w: 130, h: 443, d: 600 };
+    tier.interior = { kind: 'cell', id: front.covers };
+    unit.fronts = [{ ...front, leaves: 1, handleId: 'gtv-ray-320' }];
+    const tooLong = build(project, catalog);
+    expect(tooLong.diagnostics.find(({ key }) => key === 'hinge.pullSize')?.params).toEqual({
+      length: 360,
+      height: 340,
+    });
+    unit.fronts = [{ ...front, leaves: 1, handleId: 'gtv-ray-192' }];
+    const result = build(project, catalog);
+    const leafKey = result.interiors[0]?.hinged?.[0]?.key;
+    const leaf = result.panels.find(({ key }) => key === leafKey);
+    const holes = leaf?.machining.filter(({ purpose }) => purpose === 'hingePull') ?? [];
+    expect(holes).toHaveLength(2);
+    if (!leaf || !holes[0] || !holes[1]) throw Error('Brak wierceń uchwytu');
+    expect(Math.abs(toWorld(leaf.placement, holes[1]).y - toWorld(leaf.placement, holes[0]).y)).toBe(192);
+    expect(result.bom.hardware).toContainEqual(expect.objectContaining({ itemId: 'gtv-ray-192', qty: 1 }));
   });
   it('podaje grubość niepasującej płyty i zakres wybranego zawiasu', () => {
     const r = variant({ boardId: 'egger-u708-st9-25', hingeSystemId: 'blum-clip-top-110' });

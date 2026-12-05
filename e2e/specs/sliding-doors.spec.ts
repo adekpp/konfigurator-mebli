@@ -61,8 +61,17 @@ test('wybiera Focus II C i pokazuje jego formatkę oraz części do zakupu', asy
   await expect(profile).toHaveValue('sevroll-gemini-18-focus-ii');
   await steps.getByRole('button', { name: 'Okucia', exact: true }).click();
   const fittings = page.getByRole('region', { name: 'Lista okuć' });
-  for (const product of [/WD18C HI-TEC/, /górny Focus/i]) {
+  for (const [product, code] of [
+    [/WD18C HI-TEC/, '10198'],
+    [/górny Focus/i, '10196'],
+  ] as const) {
     await expect(fittings.getByRole('listitem').filter({ hasText: product })).toContainText('2 kpl');
+    await fittings.getByRole('button', { name: product }).click();
+    const dialog = page.getByRole('dialog', { name: product });
+    await expect(dialog).toContainText(code);
+    await expect(dialog).toContainText('Komplet zawiera dwa');
+    await expect(dialog.locator('canvas')).toBeVisible();
+    await page.keyboard.press('Escape');
   }
   await expect(fittings).not.toContainText('zestaw okuć jednego skrzydła');
 });
