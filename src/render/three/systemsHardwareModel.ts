@@ -1,4 +1,6 @@
 import { BoxGeometry, CylinderGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, Vector2 } from 'three';
+import { grassDynaproSystem } from '@/catalog/drawers/grassDynapro';
+import { hettichQuadroSystem } from '@/catalog/drawers/hettichQuadro';
 import type { HardwareItem } from '@/core/catalog/types';
 import { rayPull } from '@/render/scene/rayPull';
 
@@ -149,6 +151,50 @@ function runners(length: number, blum: boolean) {
   return pair;
 }
 
+/** Prowadnica pod dnem, z blachą mocującą, zagiętym torem i wysuniętym członem. */
+function concealedRunners(itemId: string): Group | undefined {
+  const dynapro = itemId.startsWith('grass-dynapro-');
+  const system = dynapro ? grassDynaproSystem : hettichQuadroSystem;
+  const spec = system.undermount;
+  const variant = spec && system.variants.find(({ itemId: id }) => id === itemId);
+  if (!spec || !variant) return undefined;
+
+  const { nl, screwOffsets } = variant;
+  const { runnerWidth: width } = spec;
+  const { profileHeight: height } = system;
+  const pair = new Group();
+  for (const sign of [-1, 1]) {
+    const { model, block, disc } = parts();
+    const flangeY = 2 - height / 2;
+    block([nl, height, 1.8], [0, 0, 0], 'zinc').name = 'Boczna blacha mocująca';
+    block([nl, 2, width], [0, flangeY, width / 2], 'zinc').name = 'Tor stały pod dnem';
+    block([nl, 7, 1.8], [0, flangeY + 4, width - 0.9]);
+    block([nl * 0.87, 11, width * 0.55], [nl * 0.09, flangeY + 7, width * 0.67]).name = 'Tor pośredni';
+    block([nl * 0.84, 9.5, width * 0.42], [nl * 0.23, flangeY + 15, width * 0.66]).name = 'Tor wysuwany';
+    for (const fromFront of screwOffsets) {
+      const x = nl / 2 - fromFront;
+      for (const face of [-1, 1]) {
+        const row = disc(4.5, 0.24, [x, height * 0.27, face], 'dark');
+        row.rotateX(Math.PI / 2);
+        row.scale.x = dynapro ? 1 : 1.25;
+        disc(4.1, 0.24, [x, height * 0.27 - 12, face], 'dark').rotateX(Math.PI / 2);
+      }
+    }
+    block(
+      [dynapro ? nl * 0.12 : nl * 0.26, 9, width * 0.36],
+      [nl * (dynapro ? 0.36 : 0.17), flangeY + 8, width * 0.36],
+      'dark',
+    ).name = 'Amortyzator domyku';
+    if (!dynapro) {
+      block([8, 8, 3], [-nl * 0.18, flangeY + 19, width * 0.7]).name = 'Tylny trzpień';
+    }
+    model.position.z = sign * 45;
+    model.scale.z = -sign;
+    pair.add(model);
+  }
+  return pair;
+}
+
 /** Własna geometria poglądowa w milimetrach. Długości i warianty wynikają z katalogu. */
 export function systemsHardwareModel(item: HardwareItem): Group | undefined {
   if (item.kind === 'hinge') {
@@ -167,7 +213,7 @@ export function systemsHardwareModel(item: HardwareItem): Group | undefined {
   if (item.kind === 'drawerRunnerPair') {
     const match = /^(gtv-h45-prestige|blum-578)-(\d{3})$/.exec(item.id);
     const length = Number(match?.[2]);
-    if (length > 0) return runners(length, match?.[1] === 'blum-578');
+    return length > 0 ? runners(length, match?.[1] === 'blum-578') : concealedRunners(item.id);
   }
   if (item.kind === 'slidingKit' && (item.id === 'gemini-wozek-dolny-wd18c' || item.id === 'gemini-wozek-gorny-focus'))
     return carriage(item.id === 'gemini-wozek-dolny-wd18c');

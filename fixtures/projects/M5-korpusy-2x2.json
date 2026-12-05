@@ -1,13 +1,13 @@
 {
   "format": "konfigurator-mebli/projekt",
   "schemaVersion": 5,
-  "catalogVersion": "2026.12.20",
+  "catalogVersion": "2026.12.21",
   "appVersion": "0.0.0",
   "project": {
     "schemaVersion": 5,
     "id": "m5-korpusy-2x2",
     "name": "Dwie bryły z nadstawkami",
-    "catalogVersion": "2026.12.20",
+    "catalogVersion": "2026.12.21",
     "cuttingService": {
       "presetId": "hurtownia-ogolna",
       "name": "Hurtownia — profil ogólny",

@@ -18,6 +18,28 @@ const rayVariants = [
   ['gtv-ray-128-graphite', 'UZ-RAY-128-25', 128, 168, 'jasny grafit'],
 ] as const;
 export const furnitureHardware = [
+  {
+    id: 'undermount-screw-4x16',
+    name: 'Wkręt do montażu prowadnic ukrytych, Ø4 × 16 mm',
+    kind: 'fastener',
+    fastener: 'screw',
+    maker: 'Dowolny producent',
+    unit: 'szt',
+    verified: true,
+    d: 4,
+    l: 16,
+    remarks: 'Dobierz łeb do otworów zakupionej prowadnicy. Przy Dynapro karta wskazuje łeb Ø7 mm.',
+    sources: [
+      {
+        url: 'https://webdata.drevotrust.cz/montazni_navody/hettich/Quadro%20V6/Montazni-navod_QV6_SFD_SiSy_EB23.pdf',
+        note: 'Hettich Quadro V6, śruby montażowe Ø4 × 16 mm.',
+      },
+      {
+        url: 'https://www.grass.eu/fileadmin/user_upload/grass.eu/Downloads/Dynapro/BRO_Dynapro_10-2023_EN_screen.pdf#page=13',
+        note: 'GRASS Dynapro EB 21, montaż wkrętem Ø4 × 16 mm, łeb Ø7.',
+      },
+    ],
+  },
   ...rayVariants.map(([id, manufacturerCode, spacing, length, finish]) => ({
     id,
     manufacturerCode,

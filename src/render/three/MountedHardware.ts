@@ -147,8 +147,13 @@ export class MountedHardware {
       this.piece(body, [size.x, wall, size.z], [0, (side * (size.y - wall)) / 2, 0], this.bright);
     this.piece(intermediate, [wall * 1.4, size.y * 0.72, size.z * 0.9], [0, 0, 0], this.satin);
     this.piece(moving, [underneath ? size.x / 2 : wall, size.y * 0.46, size.z * 0.9], [-edgeX / 2, 0, 0], this.bright);
-    if (itemId.startsWith('blum-'))
-      this.piece(body, [size.x * 0.4, size.y * 0.42, size.z * 0.16], [0, 0, -size.z * 0.31], this.dark);
+    const dynapro = itemId.startsWith('grass-dynapro-');
+    const quadro = itemId.startsWith('hettich-quadro-v6-');
+    if (dynapro || quadro || itemId.startsWith('blum-')) {
+      const length = size.z * (dynapro ? 0.12 : quadro ? 0.26 : 0.16);
+      const z = size.z * (dynapro ? 0.36 : quadro ? 0.17 : -0.31);
+      this.piece(body, [size.x * 0.4, size.y * 0.42, length], [0, 0, z], this.dark).name = `${box.id}/damper`;
+    }
     const parts = this.runners.get(drawerId) ?? [];
     parts.push({ intermediate, moving });
     this.runners.set(drawerId, parts);

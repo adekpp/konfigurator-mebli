@@ -234,6 +234,17 @@ export interface InteriorDrawer {
   readonly bottom: PartKey;
   readonly supports: readonly PartKey[];
   readonly spacers: readonly PartKey[];
+  readonly undermount?: {
+    readonly systemName: string;
+    readonly boxDepth: number;
+    readonly bottomRecess: number;
+    readonly runnerFront: number;
+    readonly runnerWidth: number;
+    readonly screwOffsets: readonly number[];
+    readonly catchInstruction: string;
+    readonly rearInstruction: string;
+    readonly maxLoadKg: number;
+  };
   /** Handlowe elementy szuflady metalowej. Obwiednie służą do rzutów i sprawdzenia kolizji. */
   readonly metal?: {
     readonly heightClass: 'M' | 'K';

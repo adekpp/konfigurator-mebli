@@ -51,6 +51,7 @@ W M7 krokiem **Wnęka** można wprowadzić pomiary, przeszkody i mocowania oraz 
 - Szafa bez pleców może mieć osobne drzwi przesuwne od przodu i od tyłu (#148). Podgląd i dokumentacja korzystają z dwóch zestawów i wspólnej głębokości wnętrza. [Przykład i przygotowanie montażu](fixtures/szafa-dwustronna.md)
 - Komora może mieć drążki od przodu i tyłu, nad sobą lub w czterech miejscach (#150). Dostępna przestrzeń uwzględnia drzwi i wymiary ubrań. [Przykład oraz sposoby usztywnienia](fixtures/szafa-dwustronna.md)
 - Do zawiasów Blum i GTV dołączył Hettich Sensys TH 52 (#152). Podgląd 3D może pokazać osadzone zawiasy, prowadnice i mimośrody, a lista okuć otwiera bryły części i dokumentację. [Rodziny, dane i pliki CAD producentów](katalog-producentow.md#okucia)
+- Do szuflad drewnianych doszły ukryte prowadnice Hettich Quadro 400/500 i GRASS Dynapro 500 (#153). System wpływa na skrzynkę, obróbkę, kompletację i model 3D. [Prowadnice ukryte i przykład](fixtures/prowadnice-ukryte.md)
 
 ## Konwencje
 

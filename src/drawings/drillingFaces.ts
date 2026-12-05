@@ -101,6 +101,8 @@ const PURPOSE_NAMES: Readonly<Record<string, string>> = {
   camBolt: 'Pilot trzpienia M200',
   woodDowel: 'Kołek ustalający',
   blumRunnerMark: 'Punkt pod wkręt prowadnicy Blum. Pilot zgodnie z wkrętem i płytą',
+  undermountRunnerMark: 'Punkt pod wkręt prowadnicy ukrytej. Dobierz pilot do wkrętu i płyty',
+  undermountRearPin: 'Gniazdo tylnego trzpienia prowadnicy Quadro',
   hingeCup: 'Puszka zawiasu Ø35. Lico A od strony wnętrza szafy',
   hingeCupMark: 'Punkt pod wkręt puszki. Dobierz pilot do wkrętu i płyty',
   hingePlate: 'Mocowanie prowadnika zawiasu',

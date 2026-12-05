@@ -427,6 +427,20 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Same płyty szuflady ważą ${formatNumber(num(params, 'mass'), 1)} kg przy limicie prowadnic ${text('limit')} kg. Zmniejsz szufladę lub wybierz lżejszy materiał.`;
     case 'drawer.depth':
       return 'Za drzwiami brakuje głębokości na wybraną prowadnicę i 10 mm zapasu. Skróć prowadnicę lub pogłęb szafę.';
+    case 'drawer.undermountDepth':
+      return `Na szufladę zostało ${mm('actual')} głębokości. Wybrany układ wymaga ${mm('required')}. Pogłęb komorę lub wybierz krótszą prowadnicę z dostępnej listy.`;
+    case 'drawer.undermountPrecision':
+      return 'Przy tej dokładności cięcia nie da się zachować szerokości skrzynki wymaganej przez prowadnice ukryte. Wybierz dokładniejsze cięcie lub zmień szerokość komory.';
+    case 'drawer.undermountLength':
+      return 'Wybierz długość z dostępnych wariantów prowadnicy ukrytej.';
+    case 'drawer.undermountMaterials':
+      return 'Ta skrzynka wymaga płyty 16 mm i pełnego zestawu okuć. Sprawdź materiał i wybrany system szuflad.';
+    case 'drawer.undermountJoint':
+      return 'Brakuje miejsca na wkręty skrzynki lub prowadnic. Sprawdź grubość boków i dystansów oraz wysokość szuflady.';
+    case 'drawer.undermountHeight':
+      return `Na szufladę przydzielono ${mm('actual')} wysokości. Skrzynka, prowadnice i prześwit wymagają ${mm('required')}. Zwiększ wysokość tej szuflady.`;
+    case 'drawer.undermountCheck':
+      return 'Sprawdź położenie sprzęgieł i tylnego mocowania z rysunkiem kupionego systemu. Karty wskazują pozycje wkrętów prowadnic.';
     case 'drawer.width': {
       const length = typeof params.runnerLength === 'number' ? ` ${mm('runnerLength')}` : '';
       const fix =

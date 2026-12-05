@@ -10,6 +10,7 @@ import { MODULE_HEAD_CLEARANCE } from '../joints/moduleContacts';
 import { buildDrawerBox } from '../parts/drawerBox';
 import { buildDrawerFacade } from '../parts/drawerFacade';
 import { buildMetalDrawer } from '../parts/metalDrawer';
+import { buildUndermountDrawer } from '../parts/undermountDrawer';
 import type {
   Diagnostic,
   HardwarePlacement,
@@ -102,25 +103,30 @@ export function buildDrawerInserts(input: DrawersInput) {
       continue;
     }
     const metalMin = system.metal ? (external ? system.metal.externalMinSlot : system.metal.minSlot) : 0;
-    const wood = catalog.board(system.metal?.boardId ?? unit.materials.drawerBox ?? unit.materials.carcass);
-    const hdf = system.metal ? wood : catalog.board(unit.materials.back);
+    const under = system.undermount;
+    const wood = catalog.board(
+      system.metal?.boardId ?? under?.boardId ?? unit.materials.drawerBox ?? unit.materials.carcass,
+    );
+    const hdf = system.metal || under ? wood : catalog.board(unit.materials.back);
     const spacerBoard = catalog.board(unit.materials.carcass);
     const connector = catalog.connector('konfirmat-7x50');
     const nail = catalog.item('gwozdz-1.2x16');
-    const runnerScrew = system.metal && catalog.item(system.metal.runnerScrew);
+    const runnerScrew = catalog.item(system.metal?.runnerScrew ?? under?.railScrew ?? '');
     if (
       !wood ||
-      (system.metal ? wood.kind !== 'chipboard' : wood.kind === 'hdf') ||
+      (system.metal || under ? wood.kind !== 'chipboard' : wood.kind === 'hdf') ||
       !hdf ||
       !spacerBoard ||
+      (under && (connector?.kind !== 'confirmat' || runnerScrew?.kind !== 'fastener')) ||
       (!system.metal &&
+        !under &&
         (hdf.kind !== 'hdf' ||
           connector?.kind !== 'confirmat' ||
           nail?.kind !== 'fastener' ||
           nail.l <= hdf.tAct ||
           !catalog.item('gtv-h45-mocowanie')))
     ) {
-      report(system.metal ? 'metalMaterials' : 'materials');
+      report(system.metal ? 'metalMaterials' : under ? 'undermountMaterials' : 'materials');
       continue;
     }
     const { min, max } = bounds;
@@ -145,7 +151,8 @@ export function buildDrawerInserts(input: DrawersInput) {
         setback = Math.max(setback, leaf.system.armLength + 2);
       }
     }
-    const frontZ = max.z - setback;
+    const frontOpening = max.z - setback;
+    const frontZ = frontOpening - (external ? 0 : (under?.insetDepthExtra ?? 0));
     const t = spacerBoard.tAct;
     const manual = insert.spacer === 'auto' ? undefined : Math.round(insert.spacer / t);
     if (manual !== undefined && typeof insert.spacer === 'number' && Math.abs(manual * t - insert.spacer) > EPS) {
@@ -175,17 +182,22 @@ export function buildDrawerInserts(input: DrawersInput) {
     let y = min.y;
     const facadeBoard = catalog.board(unit.materials.fronts ?? unit.materials.carcass);
     const boundaries = input.panels.filter((p) => ['bottom', 'top', 'fixedShelf', 'adjShelf'].includes(p.role));
-    const boxes: (NonNullable<ReturnType<typeof buildDrawerBox>> | ReturnType<typeof buildMetalDrawer>)[] = [];
+    const boxes: (
+      | NonNullable<ReturnType<typeof buildDrawerBox>>
+      | NonNullable<ReturnType<typeof buildUndermountDrawer>>
+      | ReturnType<typeof buildMetalDrawer>
+    )[] = [];
     for (const item of insert.items) {
       const slot = 'mm' in item.height ? item.height.mm : (flexHeights[flexIndex++] ?? 0);
       const onStackedFloor = input.stackedFloorY !== undefined && Math.abs(y - input.stackedFloorY) <= EPS;
+      const lowerClearance = under ? under.minScrewLineAboveFloor - under.bottomRecess - under.screwLineAboveBottom : 3;
       const bottomGap =
-        (system.metal ? (external ? (unit.construction.frontGaps?.between ?? 2) / 2 : 0) : 3) +
+        (system.metal ? (external ? (unit.construction.frontGaps?.between ?? 2) / 2 : 0) : lowerClearance) +
         (onStackedFloor ? MODULE_HEAD_CLEARANCE : 0);
       const supply = catalog.deriveDrawerSystem(insert.systemId, {
         placement: insert.placement,
         openingWidth: max.x - min.x - (layers[0] + layers[1]) * t,
-        usableDepth: frontZ - min.z,
+        usableDepth: frontOpening - min.z,
         height: slot - bottomGap,
         sideThickness: wood.tAct,
         bottomThickness: hdf.tAct,
@@ -193,13 +205,28 @@ export function buildDrawerInserts(input: DrawersInput) {
         precision,
       });
       if (!supply.ok) {
+        const depthRequired =
+          under && supply.reason === 'depth'
+            ? Math.min(
+                ...system.variants.filter(({ nl }) => insert.nl === 'auto' || insert.nl === nl).map(({ nl }) => nl),
+              ) +
+              system.minRearClearance +
+              (external ? 0 : under.insetDepthExtra)
+            : undefined;
         report(
-          system.metal && ['depth', 'precision', 'length', 'height'].includes(supply.reason)
-            ? `metal${supply.reason[0]?.toUpperCase()}${supply.reason.slice(1)}`
-            : supply.reason,
+          under && supply.reason === 'depth'
+            ? 'undermountDepth'
+            : under && supply.reason === 'precision'
+              ? 'undermountPrecision'
+              : under && supply.reason === 'length'
+                ? 'undermountLength'
+                : system.metal && ['depth', 'precision', 'length', 'height'].includes(supply.reason)
+                  ? `metal${supply.reason[0]?.toUpperCase()}${supply.reason.slice(1)}`
+                  : supply.reason,
           {
             index: boxes.length + 1,
             ...(system.metal && { minimum: metalMin }),
+            ...(depthRequired !== undefined && { actual: frontOpening - min.z, required: depthRequired }),
             ...(supply.reason === 'width' && {
               runnerLength: supply.runnerLength,
               ...(supply.automaticLength !== undefined && { automaticLength: supply.automaticLength }),
@@ -208,12 +235,28 @@ export function buildDrawerInserts(input: DrawersInput) {
         );
         break;
       }
-      const z = frontZ - supply.nl;
+      if (under && connector?.kind === 'confirmat') {
+        const minSide =
+          under.bottomRecess +
+          2 * connector.endOffset +
+          (connector.minPerJoint - 1) * (connector.faceHole.countersinkDia + 2);
+        if (supply.sideHeight < minSide - EPS) {
+          report('undermountHeight', {
+            actual: slot,
+            required: bottomGap + minSide + Math.max(under.topClearance, 35),
+          });
+          break;
+        }
+      }
+      const z = frontZ - (supply.undermount?.boxDepth ?? supply.nl);
       const bottom = y + bottomGap;
-      const wall = bottom + (system.metal ? 0 : hdf.tAct);
-      const wallTop = wall + (system.metal ? metalMin : supply.sideHeight);
-      const lhs = sideSupport(hosts, min.x, true, wall, wallTop, z, frontZ);
-      const rhs = sideSupport(hosts, max.x, false, wall, wallTop, z, frontZ);
+      const wall = under
+        ? bottom + under.bottomRecess + under.screwLineAboveBottom - system.profileHeight
+        : bottom + (system.metal ? 0 : hdf.tAct);
+      const wallTop = under ? bottom + supply.sideHeight : wall + (system.metal ? metalMin : supply.sideHeight);
+      const runnerBack = under ? frontZ - supply.nl : z;
+      const lhs = sideSupport(hosts, min.x, true, wall, wallTop, runnerBack, frontZ);
+      const rhs = sideSupport(hosts, max.x, false, wall, wallTop, runnerBack, frontZ);
       if (!lhs || !rhs) {
         report('support');
         break;
@@ -233,15 +276,19 @@ export function buildDrawerInserts(input: DrawersInput) {
       const built = system.metal
         ? runnerScrew?.kind === 'fastener' &&
           buildMetalDrawer({ ...common, external, system: system.metal, sideHeight: system.profileHeight, runnerScrew })
-        : connector?.kind === 'confirmat' &&
-          buildDrawerBox({
-            ...common,
-            hdf,
-            runnerHeight: system.profileHeight,
-            connector,
-          });
+        : under
+          ? connector?.kind === 'confirmat' &&
+            runnerScrew?.kind === 'fastener' &&
+            buildUndermountDrawer({ ...common, system, connector, runnerScrew })
+          : connector?.kind === 'confirmat' &&
+            buildDrawerBox({
+              ...common,
+              hdf,
+              runnerHeight: system.profileHeight,
+              connector,
+            });
       if (!built) {
-        report('joint', { index: boxes.length + 1 });
+        report(under ? 'undermountJoint' : 'joint', { index: boxes.length + 1 });
         break;
       }
       if (external) {
@@ -288,9 +335,10 @@ export function buildDrawerInserts(input: DrawersInput) {
           }
         }
       }
+      const check = system.metal ? 'drawer.metalCheck' : under ? 'drawer.undermountCheck' : 'drawer.checkFit';
       diagnostics.push({
-        ruleId: system.metal ? 'drawer.metalCheck' : 'drawer.checkFit',
-        key: system.metal ? 'drawer.metalCheck' : 'drawer.checkFit',
+        ruleId: check,
+        key: check,
         severity: 'info',
         params: {},
         targets: { nodes: [cell.id] },
