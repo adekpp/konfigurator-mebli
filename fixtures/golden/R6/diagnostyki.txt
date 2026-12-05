@@ -3,9 +3,8 @@ info	catalog.unverified	gwozdz-1.2x16
 info	catalog.unverified	hdf-3-bialy
 info	catalog.unverified	hurtownia-ogolna
 info	catalog.unverified	katownik-meblowy
-info	catalog.unverified	konfirmat-7x50
 info	catalog.unverified	kronospan-8685-sm-16
+info	catalog.unverified	minifix-15-m200
 info	catalog.unverified	mocowanie-scienne-2-katowniki
-info	catalog.unverified	zaslepka-konfirmatu-biala
 info	drawer.metalCheck
 warning	leg.load

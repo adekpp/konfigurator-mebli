@@ -261,6 +261,34 @@ it('liczy zaślepki tylko dla widocznych łbów, pozostawiając konfirmaty na st
   expect(visible).toEqual(sideCaps.filter((h) => h.position.y < 1600));
 });
 
+it('zachowuje konfirmaty i wiercenia blatu pod bokami nadstawki, pomija zakryte zaślepki', () => {
+  const { project, unit } = fixture();
+  unit.construction.top = 'over';
+  const design = build(project, defaultCatalog);
+  expect(design.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+  expect(design.assemblyPlan.blockers).toEqual([]);
+
+  for (const [prefix, visible] of [
+    ['szafa/lewa.ld', false],
+    ['szafa/lewa.lg', true],
+  ] as const) {
+    const top = `${prefix}/top`;
+    const sides = [`${prefix}/side:L`, `${prefix}/side:R`];
+    const atSides = design.hardware.filter(
+      ({ assembly: { parts } }) => parts[0] === top && parts[1] !== undefined && sides.includes(parts[1]),
+    );
+    const screws = atSides.filter(({ assembly }) => assembly.action === 'join');
+    const caps = atSides.filter(({ assembly }) => assembly.action === 'finish');
+    expect(screws).toHaveLength(8);
+    expect(caps.map(({ position }) => position)).toEqual(visible ? screws.map(({ position }) => position) : []);
+    expect(
+      design.panels
+        .find(({ key }) => key === top)
+        ?.machining.filter(({ purpose, face }) => purpose === 'confirmat' && face === 'B'),
+    ).toHaveLength(screws.length);
+  }
+});
+
 it('lokalizuje wadliwy podział wysokości i nadal oblicza drugą kolumnę', () => {
   const { project, unit, left } = fixture();
   left.tiers.forEach((tier) => {

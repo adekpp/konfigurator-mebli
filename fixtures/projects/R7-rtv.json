@@ -43,7 +43,7 @@
           "d": 400
         },
         "construction": {
-          "top": "between",
+          "top": "over",
           "bottom": "between",
           "back": {
             "kind": "nailed"
@@ -54,7 +54,7 @@
             "legSystemId": "gtv-sqa100-01"
           },
           "connector": {
-            "systemId": "konfirmat-7x50",
+            "systemId": "minifix-15-m200",
             "autoSwitch": false
           },
           "wallFixing": true,

@@ -126,7 +126,7 @@ function canUnlock(fact: HardwarePlacement, parts: Map<string, Part>, site?: Cam
 }
 
 /** Odwrócenie możliwego demontażu gwarantuje wsunięcie kołków bez rozginania boków korpusu. */
-export function planCamFrame(plan: UnitSteps, site?: CamSite): boolean {
+export function planCamFrame(plan: UnitSteps, site?: CamSite, frontSupport = ''): boolean {
   const connector = plan.catalog.connector('minifix-15-m200');
   if (connector?.kind !== 'cam') return false;
   const bolt = plan.catalog.item(connector.boltItemId);
@@ -186,7 +186,7 @@ export function planCamFrame(plan: UnitSteps, site?: CamSite): boolean {
     title: 'Przygotuj stanowisko do montażu mimośrodowego',
     instruction: site
       ? `Ustaw nośne podpory na wysokości ${site.assembly.supportHeight ?? 0} mm nad posadzką. Przygotuj niezależne stężenia pionowych płyt i podparcie poziomych płyt na ich docelowej wysokości. Każdy element ustabilizuj przed zwolnieniem uchwytu. Pozostaw miejsce na dłonie, sprzęt i wsunięcie całego elementu od strony podanej w kroku.`
-      : 'Rozłóż elementy na stabilnych, wyściełanych podporach frontem mebla w dół. Zostaw dostęp do gniazd od spodu i po bokach. Podeprzyj każdą luźną płytę na właściwej wysokości i ustal ją ściskami do czasu zamknięcia ramy. Sprawdź wymiary narzędzia i wolną drogę wsuwania elementów.',
+      : `Rozłóż elementy na stabilnych, wyściełanych podporach frontem mebla w dół. Zostaw dostęp do gniazd od spodu i po bokach. Podeprzyj każdą luźną płytę na właściwej wysokości i ustal ją ściskami do czasu zamknięcia ramy. Sprawdź wymiary narzędzia i wolną drogę wsuwania elementów.${frontSupport}`,
     warnings: ['orientation', 'twoPersons'],
     tools: ['tape'],
   });

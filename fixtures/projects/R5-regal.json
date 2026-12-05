@@ -43,7 +43,7 @@
           "d": 350
         },
         "construction": {
-          "top": "between",
+          "top": "over",
           "bottom": "between",
           "back": {
             "kind": "nailed"
@@ -52,7 +52,7 @@
             "kind": "none"
           },
           "connector": {
-            "systemId": "konfirmat-7x50",
+            "systemId": "minifix-15-m200",
             "autoSwitch": false
           },
           "wallFixing": true

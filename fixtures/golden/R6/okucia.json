@@ -73,6 +73,26 @@
       "purchaseQty": 38
     },
     {
+      "itemId": "hafele-m200-b34",
+      "name": "Trzpień Häfele Minifix M200 B34",
+      "verified": true,
+      "unit": "szt",
+      "qty": 8,
+      "packSize": 100,
+      "packages": 1,
+      "purchaseQty": 100
+    },
+    {
+      "itemId": "hafele-minifix15-18",
+      "name": "Mimośród Häfele Minifix 15 do płyty od 18 mm",
+      "verified": true,
+      "unit": "szt",
+      "qty": 8,
+      "packSize": 100,
+      "packages": 1,
+      "purchaseQty": 100
+    },
+    {
       "itemId": "katownik-meblowy",
       "name": "Kątownik do mocowania mebla do ściany",
       "verified": false,
@@ -89,28 +109,22 @@
       "purchaseQty": 24
     },
     {
+      "itemId": "marcopol-kolek-8x35",
+      "name": "Kołek bukowy Marcopol 8 × 35 mm",
+      "verified": true,
+      "unit": "szt",
+      "qty": 8,
+      "packSize": 1000,
+      "packages": 1,
+      "purchaseQty": 1000
+    },
+    {
       "itemId": "wkret-4x15-tandembox",
       "name": "Wkręt do płyty do mocowania prowadnicy 578M, Ø4 × 15 mm",
       "verified": true,
       "unit": "szt",
       "qty": 24,
       "purchaseQty": 24
-    },
-    {
-      "itemId": "wkret-konfirmat-7x50",
-      "name": "Wkręt meblowy konfirmat 7×50",
-      "verified": true,
-      "unit": "szt",
-      "qty": 12,
-      "purchaseQty": 12
-    },
-    {
-      "itemId": "zaslepka-konfirmatu-biala",
-      "name": "Zaślepka łba konfirmatu, biała",
-      "verified": false,
-      "unit": "szt",
-      "qty": 12,
-      "purchaseQty": 12
     }
   ],
   "linear": [],

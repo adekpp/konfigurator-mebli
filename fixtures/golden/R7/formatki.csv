@@ -8,21 +8,22 @@ Tolerancja wymiaru (± mm);1
 
 Materiał;Płyta wiórowa laminowana 18 mm, biała (uni) – 18 mm
 Lp;Etykieta;Nazwa;Moduł;Materiał;Gr;Dł. gotowa;Szer. gotowa;Ilość;Słoje (1/0);D1;D2;S1;S2;Legenda obrzeży;Dł. cięcia;Szer. cięcia;Obróbki;Uwagi
-1;RTV1-BL, RTV1-BP;Bok;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;350;379;2;0;abs-22x0.8-bialy;;abs-22x0.8-bialy;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;349,2;378,2;;
-2;RTV1-WG, RTV1-WD;Wieniec;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;1764;379;2;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;1764;378,2;;
-3;RTV1-PZ1, RTV1-PZ2;Przegroda;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;314;379;2;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;314;378,2;;
-5;RTV1-SF1-BL, RTV1-SF1-BP, RTV1-SF2-BL, RTV1-SF2-BP;Bok szuflady;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;350;273;4;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;350;272,2;;
-6;RTV1-SF1-CZ, RTV1-SF1-TY, RTV1-SF2-CZ, RTV1-SF2-TY;Czoło szuflady / Tył szuflady;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;289;273;4;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;289;272,2;;Gotowe L 288,2–289 mm przy zmierzonym świetle prowadnic
-7;RTV1-SF1-FZ, RTV1-SF2-FZ;Front zewnętrzny szuflady;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;374;346;2;0;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;372,4;344,4;;
+1;RTV1-BL, RTV1-BP;Bok;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;332;379;2;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;332;378,2;;
+2;RTV1-WG;Wieniec;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;1800;397;1;0;abs-22x0.8-bialy;;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;1798,4;396,2;;
+3;RTV1-WD;Wieniec;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;1764;379;1;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;1764;378,2;;
+4;RTV1-PZ1, RTV1-PZ2;Przegroda;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;314;379;2;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;314;378,2;;
+6;RTV1-SF1-BL, RTV1-SF1-BP, RTV1-SF2-BL, RTV1-SF2-BP;Bok szuflady;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;350;273;4;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;350;272,2;;
+7;RTV1-SF1-CZ, RTV1-SF1-TY, RTV1-SF2-CZ, RTV1-SF2-TY;Czoło szuflady / Tył szuflady;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;289;273;4;0;abs-22x0.8-bialy;;;;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;289;272,2;;Gotowe L 288,2–289 mm przy zmierzonym świetle prowadnic
+8;RTV1-SF1-FZ, RTV1-SF2-FZ;Front zewnętrzny szuflady;RTV1;Płyta wiórowa laminowana 18 mm, biała (uni);18;374;328;2;0;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy;abs-22x0.8-bialy = Obrzeże ABS 22×0,8 mm, białe;372,4;326,4;;
 
-Powierzchnia gotowa (m²);2,79702
-Obrzeże (mb, z naddatkiem);abs-22x0.8-bialy;11,77
+Powierzchnia gotowa (m²);2,815956
+Obrzeże (mb, z naddatkiem);abs-22x0.8-bialy;11,734
 Szacunek liczby arkuszy z powierzchni (bez rozkroju);1
 
 Materiał;Płyta HDF 3 mm, lakierowana na biało (plecy) – 3 mm
 Lp;Etykieta;Nazwa;Moduł;Materiał;Gr;Dł. gotowa;Szer. gotowa;Ilość;Słoje (1/0);D1;D2;S1;S2;Legenda obrzeży;Dł. cięcia;Szer. cięcia;Obróbki;Uwagi
-4;RTV1-PL;Plecy;RTV1;Płyta HDF 3 mm, lakierowana na biało (plecy);3;346;1796;1;0;;;;;;346;1796;;
-8;RTV1-SF1-DN, RTV1-SF2-DN;Dno szuflady;RTV1;Płyta HDF 3 mm, lakierowana na biało (plecy);3;348;323;2;0;;;;;;348;323;;
+5;RTV1-PL;Plecy;RTV1;Płyta HDF 3 mm, lakierowana na biało (plecy);3;346;1796;1;0;;;;;;346;1796;;
+9;RTV1-SF1-DN, RTV1-SF2-DN;Dno szuflady;RTV1;Płyta HDF 3 mm, lakierowana na biało (plecy);3;348;323;2;0;;;;;;348;323;;
 
 Powierzchnia gotowa (m²);0,846224
 Szacunek liczby arkuszy z powierzchni (bez rozkroju);1

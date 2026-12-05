@@ -32,6 +32,7 @@ function attach(
 ): boolean {
   if (!facts.length) return false;
   const rightSide = panel.role === 'sideRight';
+  const cappingTop = panel.role === 'top' && facts.some(({ assembly }) => assembly.parts[0] === panel.key);
   const name = `${PANEL_NAMES[panel.role].toLowerCase()} ${plan.labels[panel.key]}`;
   plan.add(phase, {
     key: 'attachPanel',
@@ -42,13 +43,25 @@ function attach(
       ? 'Podtrzymuj element do skręcenia wszystkich oznaczonych styków. Płyty pionowe wprowadzaj pionowo, poziome na podporach na ich docelowej wysokości. Wkręcaj od strony pogłębienia na karcie. Utrzymuj stężenia i pozostaw wolną drogę do kolejnych łbów.'
       : rightSide
         ? 'Przyłóż prawy bok licem A do wnętrza. Zgraj otwory, podtrzymaj połączenia i wkręć konfirmaty.'
-        : 'Ustaw element zgodnie z etykietą i otworami. Podeprzyj wolny koniec i skręć pokazane styki konfirmatami. Sprawdź stronę z pogłębieniem przed wkręceniem.',
+        : cappingTop
+          ? 'Ustaw blat na górnej krawędzi lewego boku. Podeprzyj wolny koniec blatu i wkręć konfirmaty od strony pogłębienia na karcie.'
+          : 'Ustaw element zgodnie z etykietą i otworami. Podeprzyj wolny koniec i skręć pokazane styki konfirmatami. Sprawdź stronę z pogłębieniem przed wkręceniem.',
     add: [panel.key],
     context: jointParts(facts),
     facts,
     tools: ['driver'],
     ...(upright && panel.role === 'plinthRear' && { view: 'rear' as const }),
-    explode: upright ? (rightSide ? '+x' : panel.role === 'plinthRear' ? '-z' : '+z') : phase === 'P6' ? '-y' : '+x',
+    explode: cappingTop
+      ? '+y'
+      : upright
+        ? rightSide
+          ? '+x'
+          : panel.role === 'plinthRear'
+            ? '-z'
+            : '+z'
+        : phase === 'P6'
+          ? '-y'
+          : '+x',
   });
   return true;
 }
@@ -66,6 +79,11 @@ export function planCarcass(
   const right = panels.find((p) => p.role === 'sideRight');
   if (!left || !right) return false;
   const structure = panels.filter(({ role }) => ['top', 'bottom', 'fixedShelf', 'partition'].includes(role));
+  const cap = unit.construction.top === 'over' ? structure.find(({ role }) => role === 'top') : undefined;
+  const frontSupport =
+    cap && panelWorldBox(cap.placement, cap).max.z - panelWorldBox(left.placement, left).max.z > CONTACT_TOL
+      ? ' Dopasuj wysokość stabilnych podkładów pod cofniętymi krawędziami ramy do wysunięcia blatu. Podeprzyj ramę w kilku punktach tak, aby spoczywała stabilnie frontem w dół.'
+      : '';
   const located = structure.map((panel) => ({ panel, min: panelWorldBox(panel.placement, panel).min }));
   located.sort((a, b) => (Math.abs(a.min.x - b.min.x) > CONTACT_TOL ? a.min.x - b.min.x : a.min.y - b.min.y));
   if (upright && (!module || ceiling === undefined))
@@ -92,7 +110,7 @@ export function planCarcass(
   if (camFrame) {
     plan.pose = upright ? 'standing' : 'frontDown';
     const site = upright && module && ceiling !== undefined ? { module, ceiling, assembly: upright } : undefined;
-    if (!planCamFrame(plan, site))
+    if (!planCamFrame(plan, site, frontSupport))
       return site
         ? uprightBlock(
             unit.id,
@@ -151,9 +169,11 @@ export function planCarcass(
       key: 'frontDown',
       action: 'flip',
       title: 'Obróć korpus frontem w dół',
-      instruction: module
-        ? `Na posadzce obrót tego korpusu wymaga co najmniej ${Math.ceil(Math.hypot(module.bounds.max.x - module.bounds.min.x, module.bounds.max.z - module.bounds.min.z))} mm wysokości. Sprawdź również podkłady, osprzęt i całą drogę. Zabezpiecz ramę przed przekoszeniem. Dobierz sprzęt do masy ramy i wykonaj kontrolowany obrót na zabezpieczone przednie krawędzie.`
-        : 'Z pomocą drugiej osoby bezpiecznie opuśćcie skręcony korpus z podpór na zabezpieczoną posadzkę. Przed obrotem sprawdźcie rzeczywisty prześwit z podkładami. W razie braku miejsca lub możliwości utrzymania ciężaru przerwijcie pracę. Obróćcie korpus na zabezpieczone przednie krawędzie.',
+      instruction:
+        (module
+          ? `Na posadzce obrót tego korpusu wymaga co najmniej ${Math.ceil(Math.hypot(module.bounds.max.x - module.bounds.min.x, module.bounds.max.z - module.bounds.min.z))} mm wysokości. Sprawdź również podkłady, osprzęt i całą drogę. Zabezpiecz ramę przed przekoszeniem. Dobierz sprzęt do masy ramy i wykonaj kontrolowany obrót na zabezpieczone przednie krawędzie.`
+          : 'Z pomocą drugiej osoby bezpiecznie opuśćcie skręcony korpus z podpór na zabezpieczoną posadzkę. Przed obrotem sprawdźcie rzeczywisty prześwit z podkładami. W razie braku miejsca lub możliwości utrzymania ciężaru przerwijcie pracę. Obróćcie korpus na zabezpieczone przednie krawędzie.') +
+        frontSupport,
       context: frame,
       ...(module && { tools: ['handling'] as const }),
       warnings: ['twoPersons'],

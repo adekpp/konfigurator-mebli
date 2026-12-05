@@ -33,6 +33,15 @@ export function visibleModuleCaps(
       if (Math.abs(a - b) > CONTACT_TOL) continue;
       cover(first.panel.key, { axis, plane: a, box: second.box });
       cover(second.panel.key, { axis, plane: b, box: first.box });
+      if (axis === 'y') {
+        // Boki nadstawki opierają się na pełnym blacie także poza obrysem jej dolnego wieńca.
+        const upper = second.panel.key.slice(0, -'/bottom'.length);
+        for (const suffix of ['/side:L', '/side:R']) {
+          const side = byKey.get(`${upper}${suffix}`);
+          if (side && Math.abs(a - side.box.min.y) <= CONTACT_TOL)
+            cover(first.panel.key, { axis, plane: a, box: side.box });
+        }
+      }
     }
   }
   return hardware.filter(({ assembly, position }) => {

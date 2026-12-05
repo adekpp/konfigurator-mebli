@@ -10,9 +10,9 @@
     <rect x="19" y="-1444" width="762" height="18"/>
   </g>
   <g data-layer="STRUCTURE" stroke="#393630" fill="#e8e1d3" stroke-width="2.769">
-    <rect x="0" y="-1800" width="18" height="1800"/>
-    <rect x="782" y="-1800" width="18" height="1800"/>
-    <rect x="18" y="-1800" width="764" height="18"/>
+    <rect x="0" y="-1782" width="18" height="1782"/>
+    <rect x="782" y="-1782" width="18" height="1782"/>
+    <rect x="0" y="-1800" width="800" height="18"/>
     <rect x="18" y="-18" width="764" height="18"/>
   </g>
   <g data-layer="DIMENSIONS" stroke="#57554c" fill="none" stroke-width="1.846">

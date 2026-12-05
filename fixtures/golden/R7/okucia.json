@@ -37,8 +37,28 @@
       "name": "Gwóźdź 1,2×16 (do pleców HDF)",
       "verified": false,
       "unit": "szt",
-      "qty": 92,
-      "purchaseQty": 92
+      "qty": 90,
+      "purchaseQty": 90
+    },
+    {
+      "itemId": "hafele-m200-b34",
+      "name": "Trzpień Häfele Minifix M200 B34",
+      "verified": true,
+      "unit": "szt",
+      "qty": 16,
+      "packSize": 100,
+      "packages": 1,
+      "purchaseQty": 100
+    },
+    {
+      "itemId": "hafele-minifix15-18",
+      "name": "Mimośród Häfele Minifix 15 do płyty od 18 mm",
+      "verified": true,
+      "unit": "szt",
+      "qty": 16,
+      "packSize": 100,
+      "packages": 1,
+      "purchaseQty": 100
     },
     {
       "itemId": "katownik-meblowy",
@@ -65,20 +85,22 @@
       "purchaseQty": 8
     },
     {
+      "itemId": "marcopol-kolek-8x35",
+      "name": "Kołek bukowy Marcopol 8 × 35 mm",
+      "verified": true,
+      "unit": "szt",
+      "qty": 16,
+      "packSize": 1000,
+      "packages": 1,
+      "purchaseQty": 1000
+    },
+    {
       "itemId": "wkret-konfirmat-7x50",
       "name": "Wkręt meblowy konfirmat 7×50",
       "verified": true,
       "unit": "szt",
-      "qty": 40,
-      "purchaseQty": 40
-    },
-    {
-      "itemId": "zaslepka-konfirmatu-biala",
-      "name": "Zaślepka łba konfirmatu, biała",
-      "verified": false,
-      "unit": "szt",
-      "qty": 18,
-      "purchaseQty": 18
+      "qty": 16,
+      "purchaseQty": 16
     }
   ],
   "linear": [],
@@ -88,10 +110,10 @@
       "name": "Obrzeże ABS 22×0,8 mm, białe",
       "verified": true,
       "edges": 24,
-      "lengthMm": 11050,
+      "lengthMm": 11014,
       "allowanceMm": 720,
-      "totalLengthMm": 11770,
-      "metres": 11.77
+      "totalLengthMm": 11734,
+      "metres": 11.734
     }
   ]
 }
