@@ -203,6 +203,7 @@ interface Motion {
 
 interface FurnitureProps {
   readonly model: SceneModel;
+  readonly showHardware: boolean;
   readonly action: LeafAction | null;
   readonly drawerAction: DrawerAction | null;
   readonly selectedKey: PartKey | null;
@@ -216,6 +217,7 @@ const SLIDE_DURATION = 250;
 
 export function Furniture({
   model,
+  showHardware,
   action,
   drawerAction,
   selectedKey,
@@ -243,6 +245,11 @@ export function Furniture({
       builder.setDrawerOffset(drawer.id, drawerOffsets.current.get(drawer.id) ?? 0);
     invalidate();
   }, [builder, invalidate, model]);
+
+  useLayoutEffect(() => {
+    builder.setHardwareVisible(showHardware, model, offsets.current, drawerOffsets.current);
+    invalidate();
+  }, [builder, invalidate, model, showHardware]);
 
   useLayoutEffect(() => {
     builder.highlight(hoveredKey, selectedKey, highlightedKeys);

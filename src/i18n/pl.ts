@@ -419,6 +419,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return 'W dostępnym miejscu nie mieszczą się wszystkie prowadniki. Sprawdź półki, sąsiednie zawiasy, wkręty i dystanse szuflady.';
     case 'hinge.pull':
       return 'Sprawdź uchwyt i miejsce jego montażu na froncie.';
+    case 'hinge.pullSize':
+      return `Pionowy uchwyt ma ${mm('length')} długości, a front ${mm('height')} wysokości. Wybierz krótszy uchwyt albo powiększ front.`;
     case 'drawer.unsupportedFront':
       return 'Nie można sprawdzić przejścia przez drzwi tej komory. Sprawdź wymiary, zawiasy i miejsce montażu frontu.';
     case 'drawer.weight':

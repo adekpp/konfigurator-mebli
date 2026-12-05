@@ -15,6 +15,8 @@ export function buildHardwareModel(item: HardwareItem): Group | undefined {
     case 'hinge':
     case 'hingePlate':
     case 'runner':
+    case 'carriage':
+    case 'pull':
       return systemsHardwareModel(item);
     default:
       return undefined;

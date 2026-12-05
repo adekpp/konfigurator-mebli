@@ -173,10 +173,12 @@ export function prepareHinged(
       const massKg = (w * h * board.kgM2) / 1e6;
       const designMass = massKg * (1 + MASS_RESERVE_PERCENT / 100);
       const widthLimit = system.extraHingeWidth ?? 600;
-      const heightRequired = w + 2 * HINGE_ROW_INSET;
+      const minHingeSpread = system.minHingeSpread ?? 0;
+      const heightRequired = Math.max(w, minHingeSpread) + 2 * HINGE_ROW_INSET;
       const bandsAtHeight = system.bands.filter((b) => b.height >= h);
       const band = bandsAtHeight.find((b) => b.kg >= designMass);
-      if (w <= 0 || w > widthLimit || h <= heightRequired || !band) {
+      const enoughHeight = h > w + 2 * HINGE_ROW_INSET && h >= minHingeSpread + 2 * HINGE_ROW_INSET;
+      if (w <= 0 || w > widthLimit || !enoughHeight || !band) {
         const pairWidth = q((right - left - 3) / 2, service.precision, 'down');
         const pairMass = (pairWidth * h * board.kgM2 * (1 + MASS_RESERVE_PERCENT / 100)) / 1e6;
         const canNarrowWithPair =
@@ -184,6 +186,7 @@ export function prepareHinged(
           pairWidth > 0 &&
           pairWidth <= widthLimit &&
           h > pairWidth + 2 * HINGE_ROW_INSET &&
+          h >= minHingeSpread + 2 * HINGE_ROW_INSET &&
           bandsAtHeight.some((b) => b.kg >= pairMass);
         diagnostics.push(
           hingeError(front.id, 'size', {
@@ -193,7 +196,7 @@ export function prepareHinged(
             ...(front.leaves === 2 && { side }),
             ...(canNarrowWithPair && { pairWidth }),
             ...(w > widthLimit && { widthLimit }),
-            ...(h <= heightRequired && { heightRequired }),
+            ...(!enoughHeight && { heightRequired }),
             ...(!bandsAtHeight.length && { heightLimit: Math.max(...system.bands.map((b) => b.height)) }),
             ...(!band &&
               bandsAtHeight.length > 0 && {

@@ -1,13 +1,13 @@
 {
   "format": "konfigurator-mebli/projekt",
   "schemaVersion": 5,
-  "catalogVersion": "2026.12.19",
+  "catalogVersion": "2026.12.20",
   "appVersion": "0.0.0",
   "project": {
     "schemaVersion": 5,
     "id": "m5-laguna",
     "name": "M5 – Laguna RAMA, płyta i lustro",
-    "catalogVersion": "2026.12.19",
+    "catalogVersion": "2026.12.20",
     "cuttingService": {
       "presetId": "hurtownia-ogolna",
       "name": "Hurtownia — profil ogólny",

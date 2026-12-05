@@ -10,15 +10,33 @@ const gtvSource = [
     note: 'ECHC, s. 10–11. Kody, skład zestawu, tabela nałożenia, wiercenia i obrys przy otwarciu.',
   },
 ];
+const hettichProduct = (code: string) => `https://shop.hettich.com/pl_PL/p/${code}`;
+const sensysBrochure =
+  'https://www.hettich.com/fileadmin/Media_Center/Catalogue/Sensys_Brochure_1121__918941701_US_Pattern.pdf';
+const sensysSource = [
+  {
+    url: `${sensysBrochure}#page=16`,
+    note: 'S. 26. Sensys 110°, wzory nałożenia, minimalne szczeliny, wystawanie i głębokość ramienia.',
+  },
+  {
+    url: `${sensysBrochure}#page=66`,
+    note: 'S. 76–77. Orientacyjny dobór liczby zawiasów, rozstaw i montaż frontu wpuszczanego.',
+  },
+];
+const sensysPlate = {
+  url: hettichProduct('9071575'),
+  note: 'Prowadnik 0 mm, nawiercenia 37 × 32 mm, wkręty z łbem wpuszczanym Ø4,5 × 16 mm.',
+};
 const blum = { maker: 'Blum', verified: true, sources: blumSource };
 const gtv = { maker: 'GTV', verified: true, sources: gtvSource };
+const hettich = { maker: 'Hettich', verified: true };
 const styles = [
-  ['full', 'nakładany', '71B3550', 'ZM-ECHC09BEO'],
-  ['half', 'bliźniaczy', '71B3650', 'ZM-ECHC08BEO'],
-  ['inset', 'wpuszczany', '71B3750', 'ZM-ECHC07BEO'],
+  ['full', 'nakładany', '71B3550', 'ZM-ECHC09BEO', '9071205'],
+  ['half', 'bliźniaczy', '71B3650', 'ZM-ECHC08BEO', '9071206'],
+  ['inset', 'wpuszczany', '71B3750', 'ZM-ECHC07BEO', '9071207'],
 ] as const;
 export const hingeHardware: HardwareItem[] = [
-  ...styles.flatMap(([style, name, blumCode, gtvCode]): HardwareItem[] => [
+  ...styles.flatMap(([style, name, blumCode, gtvCode, hettichCode]): HardwareItem[] => [
     {
       ...blum,
       id: `blum-110-${style}`,
@@ -34,6 +52,15 @@ export const hingeHardware: HardwareItem[] = [
       unit: 'kpl',
       name: `Zawias GTV ECHC ${name} z prowadnikiem H0, zaślepkami i czterema wkrętami`,
       manufacturerCode: gtvCode,
+    },
+    {
+      ...hettich,
+      id: `hettich-sensys-${style}`,
+      kind: 'hinge',
+      unit: 'szt',
+      name: `Zawias Hettich Sensys 8645i 110° ${name}, TH 52, na wkręty`,
+      manufacturerCode: hettichCode,
+      sources: [{ url: hettichProduct(hettichCode), note: 'Karta artykułu Hettich i pliki CAD.' }],
     },
   ]),
   {
@@ -57,6 +84,39 @@ export const hingeHardware: HardwareItem[] = [
       unit: 'szt',
     }),
   ),
+  {
+    ...hettich,
+    id: 'hettich-9071575',
+    kind: 'hingePlate',
+    unit: 'szt',
+    name: 'Prowadnik krzyżakowy Hettich Sensys 0 mm, 37/32',
+    manufacturerCode: '9071575',
+    sources: [sensysPlate],
+  },
+  {
+    ...hettich,
+    id: 'hettich-71925',
+    kind: 'fastener',
+    fastener: 'screw',
+    unit: 'szt',
+    d: 3.5,
+    l: 16,
+    name: 'Wkręt Hettich do przykręcanej puszki 3,5 × 16 mm',
+    manufacturerCode: '71925',
+    sources: [{ url: hettichProduct('71925'), note: 'Wkręt do montażu zawiasów w materiałach drewnopochodnych.' }],
+  },
+  {
+    id: 'screw-sensys-plate-4.5x16',
+    maker: 'według specyfikacji Hettich',
+    kind: 'fastener',
+    fastener: 'screw',
+    unit: 'szt',
+    d: 4.5,
+    l: 16,
+    name: 'Wkręt z łbem wpuszczanym 4,5 × 16 mm do prowadnika Sensys',
+    verified: true,
+    sources: [sensysPlate],
+  },
   {
     id: 'gtv-ray-128',
     maker: 'GTV',
@@ -116,6 +176,44 @@ export const hingeSystems: HingeSystem[] = [
     flangeWidth: 57,
     armLength: 68,
     bands: bands([750, 1500, 2100, 2500], [6, 12, 17, 22]),
+  },
+  {
+    ...hettich,
+    id: 'hettich-sensys-110',
+    name: 'Hettich Sensys 8645i 110° · TH 52',
+    sources: [
+      ...sensysSource,
+      sensysPlate,
+      ...styles.map(([, , , , code]) => ({
+        url: hettichProduct(code),
+        note: 'Wersja TH na wkręty, korpus puszki 12,8 mm. Na rysunku otwór Ø35 × 12,9 mm.',
+      })),
+    ],
+    variants: {
+      full: { itemId: 'hettich-sensys-full', offset: 12.5, doorProjection: 8.5, armProjection: 25 },
+      half: { itemId: 'hettich-sensys-half', offset: 3, doorProjection: 18, armProjection: 31 },
+      inset: { itemId: 'hettich-sensys-inset', offset: -4, doorProjection: 25, armProjection: 38 },
+    },
+    angle: 110,
+    minB: 3,
+    maxB: 7,
+    cupDepth: 12.9,
+    cupFixing: { spacing: 52, offset: 5.5 },
+    // Grubość sprawdzona dla przyjętych szczelin i wkrętu do puszki o długości 16 mm.
+    minT: 16,
+    maxT: 19,
+    plateInset: 1,
+    sideAdjustment: 2,
+    minHingeSpread: 280,
+    plateId: 'hettich-9071575',
+    cupScrewId: 'hettich-71925',
+    plateScrewId: 'screw-sensys-plate-4.5x16',
+    // Karta pokazuje oś ręcznego nawiercenia, a głębokość dobiera się do wkrętu i grubości boku.
+    platePilotDepth: 2,
+    // Konserwatywny obrys do omijania półek, z szerokości w danych podstawowych artykułu.
+    flangeWidth: 67.5,
+    armLength: 72,
+    bands: bands([1000, 1700, 2200, 2400, 2600, 2800], [7.7, 13.7, 17.1, 22, 22, 22]),
   },
   {
     ...gtv,

@@ -44,7 +44,8 @@ export function placeHinges(
     const hostBox = panelWorldBox(d.host.placement, d.host);
     const hostX = left ? hostBox.max.x : hostBox.min.x;
     const hostFace = faceTowards(d.host.placement.axes, left ? '+x' : '-x');
-    const plateZ = hostBox.max.z - 37 - (d.front.style === 'inset' ? d.board.tAct + d.system.plateInset : 0);
+    const setback = d.front.style === 'inset' ? d.board.tAct + d.system.plateInset : 0;
+    const plateZ = hostBox.max.z - 37 - setback;
     const box = createPanel({
       key: d.key,
       role: left ? 'hingedLeft' : 'hingedRight',
@@ -56,6 +57,7 @@ export function placeHinges(
     });
     const band = unit.materials.edgeThick ?? unit.materials.edgeThin;
     const existing = hosts.get(d.host.key) ?? [];
+    const cupFixing = d.system.cupFixing ?? { spacing: 45, offset: 9.5 };
     const holes: Hole[] = [],
       plateHoles: Hole[] = [],
       hinges: number[] = [];
@@ -69,7 +71,7 @@ export function placeHinges(
     const avoid = obstacles.filter(
       (b) =>
         b.min.z < hostBox.max.z &&
-        b.max.z > hostBox.max.z - d.system.armLength &&
+        b.max.z > hostBox.max.z - d.system.armLength - setback &&
         (left
           ? b.min.x <= hostX + d.system.variants[d.variant].armProjection && b.max.x > hostX
           : b.max.x >= hostX - d.system.variants[d.variant].armProjection && b.min.x < hostX),
@@ -106,11 +108,12 @@ export function placeHinges(
           ...drill(box, 'A', { x, y, z: min.z }, { dia: 35, depth: d.system.cupDepth, purpose: 'hingeCup' }),
           by,
         });
-        for (const dy of [-22.5, 22.5]) {
+        const cupScrewX = x + sign * cupFixing.offset;
+        for (const dy of [-cupFixing.spacing / 2, cupFixing.spacing / 2]) {
           holes.push(
-            drill(box, 'A', { x: x + sign * 9.5, y: y + dy, z: min.z }, { dia: 2, depth: 2, purpose: 'hingeCupMark' }),
+            drill(box, 'A', { x: cupScrewX, y: y + dy, z: min.z }, { dia: 2, depth: 2, purpose: 'hingeCupMark' }),
           );
-          if (d.system.cupScrewId) add(d.system.cupScrewId, 'hinge', x + sign * 9.5, y + dy, min.z);
+          if (d.system.cupScrewId) add(d.system.cupScrewId, 'hinge', cupScrewX, y + dy, min.z);
         }
         add(d.system.variants[d.variant].itemId, 'hinge', x, y, min.z);
         if (d.system.plateId) add(d.system.plateId, 'hingePlate', hostX, y, plateZ);
@@ -123,7 +126,8 @@ export function placeHinges(
       }
       if (!found) break;
     }
-    if (hinges.length !== d.count || (hinges.at(-1) ?? 0) - (hinges[0] ?? 0) <= box.w) {
+    const hingeSpread = (hinges.at(-1) ?? 0) - (hinges[0] ?? 0);
+    if (hinges.length !== d.count || hingeSpread <= box.w || hingeSpread < (d.system.minHingeSpread ?? 0)) {
       diagnostics.push(hingeError(d.front.id, 'positions'));
       continue;
     }
@@ -132,6 +136,10 @@ export function placeHinges(
     if (handle && handle.kind === 'frontPull') {
       const x = left ? max.x - 35 : min.x + 35;
       const middle = (min.y + max.y) / 2;
+      const bounds = {
+        min: { x: x - handle.width / 2, y: middle - handle.length / 2, z: max.z },
+        max: { x: x + handle.width / 2, y: middle + handle.length / 2, z: max.z + handle.projection },
+      };
       const handleHoles = [-1, 1].map((s) =>
         drill(
           box,
@@ -140,16 +148,17 @@ export function placeHinges(
           { dia: 4.5, depth: 'through', purpose: 'hingePull' },
         ),
       );
-      if (handleHoles.some((h) => !canDrill(box, h, holes))) {
+      if (bounds.min.y < min.y || bounds.max.y > max.y) {
+        diagnostics.push(hingeError(d.front.id, 'pullSize', { length: handle.length, height: max.y - min.y }));
+        continue;
+      }
+      if (bounds.min.x < min.x || bounds.max.x > max.x || handleHoles.some((h) => !canDrill(box, h, holes))) {
         diagnostics.push(hingeError(d.front.id, 'pull'));
         continue;
       }
       holes.push(...handleHoles);
       add(handle.id, 'frontPull', x, middle, max.z);
-      pullBounds = {
-        min: { x: x - handle.width / 2, y: middle - handle.length / 2, z: max.z },
-        max: { x: x + handle.width / 2, y: middle + handle.length / 2, z: max.z + handle.projection },
-      };
+      pullBounds = bounds;
     }
     hosts.set(d.host.key, [...existing, ...plateHoles]);
     parts.push({ ...box, edges: { D1: band, D2: band, S1: band, S2: band }, machining: holes });
