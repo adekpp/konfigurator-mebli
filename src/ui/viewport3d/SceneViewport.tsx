@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { Eye, EyeOff } from 'lucide-react';
-import { Component, type ReactNode, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Box3 as ThreeBox, Vector3 } from 'three';
 import type { NicheLayout } from '@/core/engine/layout/niche';
 import type { PartKey } from '@/core/engine/types';
@@ -9,6 +9,7 @@ import { buildSceneModel, type SceneDrawer } from '@/render/scene/buildSceneMode
 import { MM_TO_METRES } from '@/render/three/FurnitureBuilder';
 import { Button } from '@/ui/components/ui/button';
 import { fillingLabel } from '@/ui/selection';
+import { CanvasBoundary } from './CanvasBoundary';
 import {
   type CameraPreset,
   CameraRig,
@@ -93,18 +94,6 @@ function Unavailable() {
       Widok 3D jest niedostępny. Wymiary możesz sprawdzić w rzucie 2D.
     </div>
   );
-}
-
-class CanvasBoundary extends Component<{ readonly children: ReactNode }, { readonly failed: boolean }> {
-  override state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  override render() {
-    return this.state.failed ? <Unavailable /> : this.props.children;
-  }
 }
 
 export default function SceneViewport({
@@ -212,7 +201,7 @@ export default function SceneViewport({
         className="min-h-[clamp(20rem,48svh,32rem)] flex-1 bg-[radial-gradient(ellipse_at_36%_18%,#f8f6f1_5%,#ece9e1_68%,#ddd8ce_100%)] lg:min-h-64"
         style={{ cursor: hoveredKey ? 'pointer' : 'grab' }}
       >
-        <CanvasBoundary>
+        <CanvasBoundary fallback={<Unavailable />}>
           <Canvas
             camera={{ fov: 36 }}
             dpr={[1, 1.5]}

@@ -49,6 +49,13 @@ pozostają w [#94](https://github.com/adekpp/konfigurator-mebli/issues/94),
 [#109](https://github.com/adekpp/konfigurator-mebli/issues/109) i [#110](https://github.com/adekpp/konfigurator-mebli/issues/110).
 Próbę warsztatową Minifix opisuje [#111](https://github.com/adekpp/konfigurator-mebli/issues/111).
 
+Na liście **Okucia** przy wybranych pozycjach można otworzyć model 3D i obejrzeć kształt części z różnych stron.
+Modele poglądowe obejmują konfirmat, mimośrody Minifix i trzpienie M200, kołek drewniany, zawiasy Blum CLIP top
+BLUMOTION i GTV ECHC, prowadnik Blum 173L6100 oraz pary prowadnic GTV H45 i Blum 578M w położeniu
+częściowo wysuniętym. Kształty wykonano na podstawie cech widocznych w dokumentacji. Wymiary montażu i wiercenia
+podają karty właściwych okuć i dokumentacja projektu. [GTV konfirmat 7×50](https://gtv.com.pl/en/produkt/WK-CF0750-01/)
+· [Häfele M200 i Minifix](https://hafelethailand.com/wp-content/uploads/2026/06/OHA-2026.pdf#page=10)
+
 ## Dodawanie wariantu
 
 1. Powiązać kod, wykończenie i wymiary nominalne z kartą produktu i ofertą właściwą dla rynku. Zachować identyfikatory
