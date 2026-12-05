@@ -344,6 +344,15 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
     case 'hinge.system':
       return 'Wybierz system zawiasów z katalogu.';
     case 'hinge.material':
+      if (
+        typeof params.thickness === 'number' &&
+        typeof params.system === 'string' &&
+        typeof params.min === 'number' &&
+        typeof params.max === 'number'
+      ) {
+        const range = params.min === params.max ? mm('max') : `${formatNumber(params.min)}–${mm('max')}`;
+        return `Wybrana płyta na front ma ${mm('thickness')} grubości. Do zawiasów „${text('system')}” wybierz płytę wiórową lub MDF o grubości ${range}.`;
+      }
       return 'Front wymaga płyty wiórowej lub MDF o grubości 16–18 mm.';
     case 'hinge.support':
       return 'Od strony zawiasów potrzebny jest ciągły bok lub przegroda dochodząca do frontu korpusu.';

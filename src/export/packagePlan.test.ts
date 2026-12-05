@@ -145,6 +145,43 @@ describe('paczka produkcyjna projektu', () => {
     expect(plan.textFiles['00_PRZECZYTAJ_MNIE.txt']).not.toContain('Plik instrukcja_montazu.pdf');
   });
 
+  it('oddziela korpus DecoBoard i fronty PerfectSense z wierceniem pod zawiasy Blum', () => {
+    const carcass = 'pfleiderer-u11027-sd-18';
+    const fronts = 'egger-perfectsense-u999-pm-18';
+    const project = {
+      ...presets.r3,
+      units: presets.r3.units.map((unit) => ({
+        ...unit,
+        materials: {
+          ...unit.materials,
+          carcass,
+          fronts,
+          edgeThin: 'rehau-abs-u11027-sd-23x0.8',
+          edgeThick: 'egger-abs-u999-pm-23x1',
+        },
+      })),
+    };
+    const input = packageInput(project);
+    expect(input.design.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+    const { boards, textFiles } = preparePackagePlan(input);
+    expect(boards.carcass.some((row) => row.boardId === carcass)).toBe(true);
+    expect(boards.fronts).toEqual([
+      expect.objectContaining({
+        boardId: fronts,
+        qty: 2,
+        tNom: 18,
+        D1: 'egger-abs-u999-pm-23x1',
+        notes: 'Lico B przeznacz na widoczną stronę frontu.',
+      }),
+    ]);
+    expect(input.design.bom.hardware).toEqual(
+      expect.arrayContaining([expect.objectContaining({ itemId: 'blum-110-full', qty: 8 })]),
+    );
+    const doorPanels = input.design.panels.filter((panel) => panel.boardId === fronts);
+    expect(doorPanels.flatMap((panel) => panel.machining.filter((h) => h.purpose === 'hingeCup'))).toHaveLength(8);
+    expect(textFiles['00_PRZECZYTAJ_MNIE.txt']).toContain(`[${fronts}]`);
+  });
+
   it('ignorowanie informacji w edytorze zachowuje użyte pozycje niezweryfikowane w README', () => {
     const input = packageInput();
     const unresolved = input.design.diagnostics.filter((issue) => issue.key === 'catalog.unverified');

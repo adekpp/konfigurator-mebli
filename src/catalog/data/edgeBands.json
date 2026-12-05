@@ -109,5 +109,47 @@
         "note": "Obrzeże H1145 ST10 i dostępne formaty dopasowane do dekoru płyty."
       }
     ]
+  },
+  {
+    "id": "rehau-abs-u11027-sd-23x0.8",
+    "name": "REHAU ABS do Pfleiderer U11027 SD Biel Arktyczna, 23 × 0,8 mm",
+    "maker": "REHAU",
+    "verified": true,
+    "material": "abs",
+    "decorCode": "U11027 SD",
+    "decor": "Biel Arktyczna",
+    "w": 23,
+    "t": 0.8,
+    "sources": [
+      {
+        "url": "https://www.baars-bloemhoff.nl/product/abs-kb-bestemd-voor-pfleiderer-u11027-sd-zid389832",
+        "note": "Dopasowanie do dokładnego dekoru U11027 SD, ABS REHAU 23 × 0,8 mm, indeks dostawcy 389832."
+      },
+      {
+        "url": "https://interior.rehau.com/ch-de/entdecken-sie-die-neue-pfleiderer-kollektion-2025-2028",
+        "note": "REHAU potwierdza dopasowaną serię obrzeży RAUKANTEX do kolekcji Pfleiderer 2025–2028."
+      }
+    ]
+  },
+  {
+    "id": "egger-abs-u999-pm-23x1",
+    "name": "EGGER ABS U999 PMST9 Czarny, 23 × 1 mm",
+    "maker": "EGGER",
+    "verified": true,
+    "material": "abs",
+    "decorCode": "U999 PM",
+    "decor": "Czarny",
+    "w": 23,
+    "t": 1,
+    "sources": [
+      {
+        "url": "https://www.egger.com/get_download/1ce0005e-7b25-472e-b086-2c9c50ec50d7/FL_PerfectSense_pl.pdf?country=PL#page=7",
+        "note": "Program EGGER PerfectSense: dopasowane obrzeże ABS do U999 PM w rozmiarze 23 × 1 mm."
+      },
+      {
+        "url": "https://centrum.meble.pl/p2158511%2Cobrzeze-abs-u999-pmst9-czarny-23-x-1-mm-egger.html",
+        "note": "Polski dostawca oferuje to obrzeże jako EGGER U999 PMST9, ABS 23 × 1 mm."
+      }
+    ]
   }
 ]

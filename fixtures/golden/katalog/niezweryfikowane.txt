@@ -6,6 +6,10 @@ drazek-owalny-30x15 [rails] Drążek owalny 30×15 na wspornikach końcowych
   Rozstaw podpór do 1000 mm jest założeniem warsztatowym. Sprawdź obciążenie i mocowania zakupionego zestawu. Odjęcie 3 mm od światła dotyczy ogólnych gniazd końcowych. Podpora Hettich 9120560 pozostawia 41 mm nad rurą, zatem przy podwieszeniu oś jest 56 mm pod płytą. Krótszy drążek na dwóch końcówkach ma domyślną oś 41 mm.
 egger-h1145-st10-18 [boards] EGGER H1145 ST10 Dąb Bardolino naturalny, 18 mm
   Masa powierzchniowa jest orientacyjna, a rzeczywista grubość zależy od partii. Przed produkcją zmierz płytę i sprawdź jej masę u dostawcy.
+egger-perfectsense-u999-pm-18 [boards] EGGER PerfectSense U999 PM/ST9 Czarny, MDF 18 mm
+  Strona widoczna ma matowe wykończenie PM, a tył strukturę ST9. Model przyjmuje nominalne 18 mm i orientacyjną masę 13,8 kg/m². Przed obróbką potwierdź grubość i masę partii.
+egger-perfectsense-u999-pm-19 [boards] EGGER PerfectSense U999 PM/ST9 Czarny, MDF 19 mm
+  Strona widoczna ma matowe wykończenie PM, a tył strukturę ST9. Model przyjmuje nominalne 19 mm i masę podaną dla tego wariantu przez dystrybutora. Przed obróbką potwierdź grubość i masę partii.
 egger-u708-st9-18 [boards] EGGER U708 ST9 Szary jasny, 18 mm
   Masa powierzchniowa jest orientacyjna, a rzeczywista grubość zależy od partii. Przed produkcją zmierz płytę i sprawdź jej masę u dostawcy.
 egger-u708-st9-25 [boards] EGGER U708 ST9 Szary jasny, 25 mm
@@ -48,6 +52,8 @@ mocowanie-toru-posadzka [hardware] Mocowanie toru do posadzki według specyfikac
   Jedna pozycja montażowa. Specyfikację łącznika i dopuszczenie wiercenia w posadzce potwierdź na miejscu.
 mocowanie-toru-sufit [hardware] Mocowanie toru do sufitu według specyfikacji projektu
   Jedna pozycja montażowa. Potwierdź nośne podłoże, instalacje i mocowanie do pracy nad głową.
+pfleiderer-u11027-sd-18 [boards] Pfleiderer DecoBoard P2 U11027 SD Biel Arktyczna, 18 mm
+  Model przyjmuje nominalne 18 mm i masę 12,06 kg/m² z górnej średniej gęstości w karcie. Przed obróbką zmierz grubość partii. Jeśli dobór okuć jest na granicy obciążenia, potwierdź masę u dostawcy.
 sevroll-gemini-18 [slidingSystems] Sevroll Gemini 18 z uchwytem Fiona
   Projekt przyjmuje strefę torów 80 mm, wypełnienie bez obrzeża i rozstaw wkrętów wg Kallisto. Przekroje samych torów Gemini mają 76 i 53 mm. Głębokość montażową i zasady mocowania oraz oklejania należy potwierdzić dla Gemini przed zamówieniem.
 sevroll-gemini-18-oaza [slidingSystems] Sevroll Gemini 18 z uchwytem Oaza

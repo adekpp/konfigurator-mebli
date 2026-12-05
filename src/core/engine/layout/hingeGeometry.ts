@@ -127,13 +127,19 @@ export function prepareHinged(
       const board = catalog.board(
         unit.overrides?.[key]?.boardId ?? front.boardId ?? unit.materials.fronts ?? unit.materials.carcass,
       );
-      if (
-        !board ||
-        !['chipboard', 'mdf'].includes(board.kind) ||
-        board.tAct < system.minT ||
-        board.tAct > system.maxT
-      ) {
+      if (!board || !['chipboard', 'mdf'].includes(board.kind)) {
         diagnostics.push(hingeError(front.id, 'material'));
+        break;
+      }
+      if (board.tAct < system.minT || board.tAct > system.maxT) {
+        diagnostics.push(
+          hingeError(front.id, 'material', {
+            thickness: board.tAct,
+            system: system.name,
+            min: system.minT,
+            max: system.maxT,
+          }),
+        );
         break;
       }
       const mount = side === 'L' ? bounds.left : bounds.right;

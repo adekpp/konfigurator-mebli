@@ -43,6 +43,8 @@ describe('katalog — zasady ADR 0005', () => {
       'blum-antaro-mocowania', // #109 — mocowania dna, drewnianego tyłu i dystansów.
       'drazek-owalny-30x15', // #44 — projektowy rozstaw podpór i naddatek długości ogólnych gniazd końcowych
       'egger-h1145-st10-18', // masa powierzchniowa i grubość rzeczywista partii
+      'egger-perfectsense-u999-pm-18', // #136 — masa i grubość partii.
+      'egger-perfectsense-u999-pm-19',
       'egger-u708-st9-18',
       'egger-u708-st9-25',
       'gemini-18-zestaw', // #43 — skład zestawu na skrzydło
@@ -64,6 +66,7 @@ describe('katalog — zasady ADR 0005', () => {
       'mocowanie-scienne-2-katowniki', // #57 — model kątownika, wkręty do korpusu
       'mocowanie-toru-posadzka', // #114 — dobór do podłoża w miejscu realizacji.
       'mocowanie-toru-sufit',
+      'pfleiderer-u11027-sd-18', // #136 — masa i grubość partii.
       'sevroll-gemini-18', // #43 — strefa torów, obrzeże wypełnienia
       'sevroll-gemini-18-oaza', // #43 — strefa torów, mocowanie, dostępność profilu
       'system-32-podporki-d5', // #56 — głębokość otworów 12 mm
@@ -86,6 +89,40 @@ describe('płyty (research 02, [SKP2] [PFL] [EGG] [HDF1])', () => {
 
   it('assumption: HDF 3 mm ma ok. 2,7 kg/m² (gęstość > 900 kg/m³ z poradnika, [KB2]; #57)', () => {
     expect(must(defaultCatalog.board('hdf-3-bialy'), 'HDF')).toMatchObject({ tNom: 3, tAct: 3, kgM2: 2.7 });
+  });
+
+  it('assumption: DecoBoard P2 U11027 SD 18 mm używa górnej gęstości średniej z karty Pfleiderer', () => {
+    expect(defaultCatalog.board('pfleiderer-u11027-sd-18')).toMatchObject({
+      productLine: 'DecoBoard P2',
+      decorCode: 'U11027 SD',
+      sheet: { l: 2800, w: 2100 },
+      tNom: 18,
+      kgM2: 12.06,
+      E: 1600,
+    });
+    expect(defaultCatalog.edgeBand('rehau-abs-u11027-sd-23x0.8')).toMatchObject({
+      decorCode: 'U11027 SD',
+      material: 'abs',
+      w: 23,
+      t: 0.8,
+    });
+  });
+
+  it.each([18, 19])('PerfectSense U999 PM %i mm ma oklejane krawędzie i różne lica', (thickness) => {
+    expect(defaultCatalog.board(`egger-perfectsense-u999-pm-${thickness}`)).toMatchObject({
+      productLine: 'PerfectSense Premium Matt',
+      decorCode: 'U999 PM',
+      sheet: { l: 2800, w: 2070 },
+      kind: 'mdf',
+      tNom: thickness,
+      interchangeableFaces: false,
+    });
+    expect(defaultCatalog.edgeBand('egger-abs-u999-pm-23x1')).toMatchObject({
+      decorCode: 'U999 PM',
+      material: 'abs',
+      w: 23,
+      t: 1,
+    });
   });
 });
 

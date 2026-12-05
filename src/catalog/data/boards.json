@@ -61,6 +61,7 @@
     "id": "egger-u708-st9-18",
     "name": "EGGER U708 ST9 Szary jasny, 18 mm",
     "maker": "EGGER",
+    "productLine": "Eurodekor",
     "verified": false,
     "kind": "chipboard",
     "decor": "Szary jasny",
@@ -104,6 +105,7 @@
     "id": "egger-u708-st9-25",
     "name": "EGGER U708 ST9 Szary jasny, 25 mm",
     "maker": "EGGER",
+    "productLine": "Eurodekor",
     "verified": false,
     "kind": "chipboard",
     "decor": "Szary jasny",
@@ -151,6 +153,7 @@
     "id": "egger-h1145-st10-18",
     "name": "EGGER H1145 ST10 Dąb Bardolino naturalny, 18 mm",
     "maker": "EGGER",
+    "productLine": "Eurodekor",
     "verified": false,
     "kind": "chipboard",
     "decor": "Dąb Bardolino naturalny",
@@ -190,6 +193,7 @@
     "id": "kronospan-8685-sm-16",
     "name": "Kronospan 8685 SM Biel Alpejska 16 mm",
     "maker": "Kronospan",
+    "productLine": "Kronodesign MF PB",
     "verified": false,
     "kind": "chipboard",
     "decor": "Biel Alpejska",
@@ -208,6 +212,123 @@
       {
         "url": "https://kronosfera.pl/k/plyta-meblowa-laminowana-biel-alpejska-8685-sm-16mm-grubosc-mm-16-wymiary-2800-x-2070-mm,3312,4944",
         "note": "Dekor 8685 SM, format handlowy 2800 × 2070 × 16 mm."
+      },
+      {
+        "url": "https://kronospan.com/public/files/downloads/kronodesign/kronodesign-catalogue.pdf",
+        "note": "Katalog Kronodesign identyfikuje dekor 8685 SM jako Snow White."
+      }
+    ]
+  },
+  {
+    "id": "pfleiderer-u11027-sd-18",
+    "name": "Pfleiderer DecoBoard P2 U11027 SD Biel Arktyczna, 18 mm",
+    "maker": "Pfleiderer",
+    "productLine": "DecoBoard P2",
+    "verified": false,
+    "kind": "chipboard",
+    "decor": "Biel Arktyczna",
+    "decorCode": "U11027 SD",
+    "tNom": 18,
+    "tAct": 18,
+    "sheet": { "l": 2800, "w": 2100 },
+    "grain": false,
+    "previewColor": "#F2F1EE",
+    "interchangeableFaces": true,
+    "kgM2": 12.06,
+    "E": 1600,
+    "remarks": "Model przyjmuje nominalne 18 mm i masę 12,06 kg/m² z górnej średniej gęstości w karcie. Przed obróbką zmierz grubość partii. Jeśli dobór okuć jest na granicy obciążenia, potwierdź masę u dostawcy.",
+    "sources": [
+      {
+        "url": "https://www.pfleiderer.com/pl-pl/produkty/dekory/szczegoly/u11027",
+        "note": "Dekor U11027 Biel Arktyczna w strukturze SD Sandpearl."
+      },
+      {
+        "url": "https://www.pfleiderer.com/file_pim/Werbemittel/ekolekcja-xpress-dst-programm-magazynowy-i-szybkiej-dostawy--im0041366.pdf#page=7",
+        "note": "Program DST 2025–2028: U11027 SD, DecoBoard P2 w formacie 2800 × 2100 mm, grubość 18 lub 19 mm."
+      },
+      {
+        "url": "https://www.pfleiderer.com/global-en/products/coated-panels/detail/decoboard-p2",
+        "note": "Płyta wiórowa P2 z dekoracyjną żywicą melaminową po obu stronach."
+      },
+      {
+        "url": "https://www.pfleiderer.com/file_pim/Dokumente/dane-techniczne-decoboard-p2-im0039484.pdf#page=1",
+        "note": "Dla 18 mm karta podaje średnią gęstość 650–670 kg/m³ zależnie od zakładu. Górna wartość przy 18 mm daje 12,06 kg/m². Moduł sprężystości rdzenia wynosi 1600 N/mm²."
+      }
+    ]
+  },
+  {
+    "id": "egger-perfectsense-u999-pm-18",
+    "name": "EGGER PerfectSense U999 PM/ST9 Czarny, MDF 18 mm",
+    "maker": "EGGER",
+    "productLine": "PerfectSense Premium Matt",
+    "verified": false,
+    "kind": "mdf",
+    "decor": "Czarny",
+    "decorCode": "U999 PM",
+    "tNom": 18,
+    "tAct": 18,
+    "sheet": { "l": 2800, "w": 2070 },
+    "grain": false,
+    "previewColor": "#232323",
+    "interchangeableFaces": false,
+    "kgM2": 13.8,
+    "remarks": "Strona widoczna ma matowe wykończenie PM, a tył strukturę ST9. Model przyjmuje nominalne 18 mm i orientacyjną masę 13,8 kg/m². Przed obróbką potwierdź grubość i masę partii.",
+    "sources": [
+      {
+        "url": "https://www.egger.com/pl/meble-i-aranzacja-wnetrz/dekory/U999_PM?country=PL",
+        "note": "Dekor U999 Czarny, struktura lakierowana PerfectSense Premium Matt (PM)."
+      },
+      {
+        "url": "https://www.egger.com/get_download/1ce0005e-7b25-472e-b086-2c9c50ec50d7/FL_PerfectSense_pl.pdf?country=PL#page=7",
+        "note": "Program EGGER PerfectSense: lakierowany MDF U999 PM o wymiarach 2800 × 2070 × 18 mm."
+      },
+      {
+        "url": "https://plytyposert.pl/produkt/plyta-mdf-czarny-u999-pm-18-mm/",
+        "note": "Polski dostawca podaje wymiary 2800 × 2070 × 18 mm oraz wykończenie PM na licu i ST9 na tyle."
+      },
+      {
+        "url": "https://drimensa.nl/product/egger-u999-pm-st9-zwart-eurodekor-mdf-8000-005-636",
+        "note": "Dystrybutor podaje 80 kg dla arkusza 2800 × 2070 × 18 mm, czyli około 13,8 kg/m²."
+      },
+      {
+        "url": "https://www.egger.com/get_download/0e406b46-336f-404a-bbbf-3cc30e84316d/Technical_data_sheet_PerfectSense_Premium_Gloss_and_Matt_English.pdf?country=PL",
+        "note": "Karta producenta opisuje rdzeń MDF i tolerancje gotowej płyty z jednostronnym lakierowaniem."
+      }
+    ]
+  },
+  {
+    "id": "egger-perfectsense-u999-pm-19",
+    "name": "EGGER PerfectSense U999 PM/ST9 Czarny, MDF 19 mm",
+    "maker": "EGGER",
+    "productLine": "PerfectSense Premium Matt",
+    "verified": false,
+    "kind": "mdf",
+    "decor": "Czarny",
+    "decorCode": "U999 PM",
+    "tNom": 19,
+    "tAct": 19,
+    "sheet": { "l": 2800, "w": 2070 },
+    "grain": false,
+    "previewColor": "#232323",
+    "interchangeableFaces": false,
+    "kgM2": 14.25,
+    "remarks": "Strona widoczna ma matowe wykończenie PM, a tył strukturę ST9. Model przyjmuje nominalne 19 mm i masę podaną dla tego wariantu przez dystrybutora. Przed obróbką potwierdź grubość i masę partii.",
+    "sources": [
+      {
+        "url": "https://www.egger.com/pl/meble-i-aranzacja-wnetrz/dekory/U999_PM?country=PL",
+        "note": "Dekor U999 Czarny, struktura lakierowana PerfectSense Premium Matt (PM)."
+      },
+      {
+        "url": "https://www.meble.pl/p6530581%2Cplyta-gleboki-mat-egger-u999-pmst9-perfectsense-mattst9-czarny-19-mm.html",
+        "note": "Wariant U999 PM/ST9 dostępny u polskiego dostawcy jako 2800 × 2070 × 19 mm."
+      },
+      {
+        "url": "https://www.steinwandel.de/mdf-u999-pm-einseitig-lackiert-st9-36229099PM.2820.html",
+        "note": "Dystrybutor podaje 14,25 kg/m² dla dokładnego wariantu 2800 × 2070 × 19 mm, z lakierowanym licem PM i tyłem ST9."
+      },
+      {
+        "url": "https://www.egger.com/get_download/0e406b46-336f-404a-bbbf-3cc30e84316d/Technical_data_sheet_PerfectSense_Premium_Gloss_and_Matt_English.pdf?country=PL",
+        "note": "Karta producenta opisuje rdzeń MDF i tolerancje gotowej płyty z jednostronnym lakierowaniem."
       }
     ]
   }

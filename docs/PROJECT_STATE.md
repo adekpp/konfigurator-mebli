@@ -40,6 +40,8 @@ W M7 krokiem **Wnęka** można wprowadzić pomiary, przeszkody i mocowania oraz 
 - Ścieżka od wymiarów do zamówienia (#126) korzysta z domyślnych parametrów wzorca. Paczka rozdziela płyty korpusu
   i wnętrza od płyt frontów. Własne ilustracje okuć służą do ich rozpoznania. Wymiarowanie kart i szablonów wynika
   z geometrii produkcyjnej. Frezowanie gniazd Gemini pozostaje w zakresie weryfikacji #43.
+- [Katalog producentów](katalog-producentow.md) opisuje obsługiwane materiały, rodziny okuć i warunki dodawania
+  wariantów (#134). Gotowe fronty na wymiar mają własną ścieżkę zamówienia do wdrożenia w #135.
 - Konfigurator podaje ilości potrzebne do zamówienia. Wycena zamówienia należy do wybranej hurtowni,
   ponieważ dostawcy stosują różne stawki i zasady rozliczeń.
 - Weryfikacja danych przed produkcją pozostaje w zgłoszeniach #43, #44, #56, #57, #58 i #76. Aplikacja oznacza użyte
