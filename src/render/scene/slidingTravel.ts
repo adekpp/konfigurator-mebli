@@ -10,7 +10,7 @@ export function slidingTravel(leaf: SceneLeaf, leaves: readonly SceneLeaf[], off
   for (const neighbour of leaves) {
     if (neighbour.id === leaf.id || neighbour.frontId !== leaf.frontId || neighbour.channel !== leaf.channel) continue;
     const offset = offsets.get(neighbour.id) ?? 0;
-    if (neighbour.index < leaf.index) {
+    if (neighbour.x0 < leaf.x0) {
       min = Math.max(min, neighbour.x1 + offset - leaf.x0);
     } else {
       max = Math.min(max, neighbour.x0 + offset - leaf.x1);

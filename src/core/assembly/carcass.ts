@@ -3,6 +3,7 @@ import type { CarcassModule, HardwarePlacement, Panel } from '@/core/engine/type
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { Box3 } from '@/core/geometry/vec';
 import type { FurnitureUnit } from '@/core/model/schema';
+import { hasRearSlidingFront } from '@/core/model/traverse';
 import { CONTACT_TOL } from '@/core/numeric/tolerance';
 import { PANEL_NAMES } from '@/core/outputs/labels';
 import { planCamFrame } from './cams';
@@ -285,6 +286,7 @@ export function planCarcass(
 }
 
 export function planAnchors(plan: UnitSteps, unit: FurnitureUnit): boolean {
+  if (hasRearSlidingFront(unit)) return true;
   const anchors = plan.facts('anchor');
   if (unit.construction.wallFixing !== false) {
     if (!anchors.length) return false;

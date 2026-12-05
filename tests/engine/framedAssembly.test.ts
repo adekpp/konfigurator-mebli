@@ -31,6 +31,42 @@ function wardrobe(count: number) {
 }
 
 describe('montaż ramy Laguna RAMA/GAMA', () => {
+  it('ustawia ramę tylnego zestawu licem na zewnątrz i opisuje boki z perspektywy montażu', () => {
+    const project = wardrobe(2);
+    const unit = project.units[0];
+    const rear = unit?.fronts[0];
+    if (!unit || rear?.kind !== 'sliding') throw Error('Brak korpusu wzorca.');
+    rear.side = 'rear';
+    unit.fronts.unshift({ ...rear, side: 'front', id: 'gemini', systemId: 'sevroll-gemini-18', leaves: [] });
+    unit.construction.back = { kind: 'none' };
+    unit.construction.twoSidedMounting = 'Mocowanie i stężenia z uzgodnionego projektu wykonawcy.';
+    const result = build(project, defaultCatalog);
+    expect(result.assemblyPlan.blockers).toEqual([]);
+    const layout = result.sliding.find(({ frontId }) => frontId === rear.id);
+    if (!layout) throw Error('Brak tylnego zestawu RAMA/GAMA.');
+    const prefix = `${layout.partPrefix}/SK1-`;
+    const frame = result.assemblyPlan.steps.find(
+      ({ titleKey, parts }) => titleKey === 'assembly.frameStart' && parts.some(({ key }) => key.startsWith(prefix)),
+    );
+    expect(frame?.camera.view).toBe('rear');
+    expect(frame?.parts).toEqual(
+      expect.arrayContaining([
+        { key: `${prefix}PRF:L`, state: 'new' },
+        { key: `${prefix}PRF:R`, state: 'context' },
+      ]),
+    );
+    const track = result.assemblyPlan.steps.find(
+      ({ titleKey, parts }) =>
+        titleKey === 'assembly.track' && parts.some(({ key }) => key === `${layout.partPrefix}/TG`),
+    );
+    expect(track?.camera.view).toBe('rear');
+    expect(track?.instruction).toContain('zewnętrznej krawędzi tylnego otworu szafy');
+    const hang = result.assemblyPlan.steps.find(
+      ({ action, parts }) => action === 'hang' && parts.some(({ key }) => key.startsWith(prefix)),
+    );
+    expect(hang?.camera.view).toBe('rear');
+  });
+
   it('łączy Lagunę na nadstawce ze skrzydłami Gemini i szufladą GTV w dolnych korpusach', () => {
     const parsed = decodeProjectFile(modular);
     if (!parsed.ok) throw Error('Błąd wzorca modułowej szafy');

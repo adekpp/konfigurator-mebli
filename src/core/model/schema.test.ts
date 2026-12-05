@@ -123,15 +123,21 @@ describe('schemat projektu — błędy z czytelną ścieżką', () => {
     ]);
   });
 
-  it('drzwi przesuwne w korpusie wskazują istniejący poziom, jeden komplet na poziom', () => {
+  it('drzwi przesuwne w korpusie wskazują istniejący poziom, jeden komplet na każdą stronę poziomu', () => {
     expect(issuesOf(broken((p) => delete p.units[0].fronts[0].tierId))).toEqual([
       'units[0].fronts[0].tierId: Drzwi przesuwne w korpusie muszą wskazywać poziom bryły (tierId)',
     ]);
     expect(issuesOf(broken((p) => (p.units[0].fronts[0].tierId = 'n99')))).toEqual([
       'units[0].fronts[0].tierId: Poziom „n99” nie istnieje w tym meblu',
     ]);
-    expect(issuesOf(broken((p) => p.units[0].fronts.push({ ...p.units[0].fronts[0], id: 'n0' })))).toEqual([
-      'units[0].fronts[1].tierId: Poziom „n3” ma już drzwi przesuwne',
+    expect(
+      issuesOf(broken((p) => p.units[0].fronts.push({ ...p.units[0].fronts[0], id: 'n0', side: 'front' }))),
+    ).toEqual(['units[0].fronts[1].tierId: Poziom „n3” ma już drzwi przesuwne po tej stronie']);
+  });
+
+  it('odrzuca tylne drzwi z plecami przy imporcie projektu', () => {
+    expect(issuesOf(broken((p) => (p.units[0].fronts[0].side = 'rear')))).toEqual([
+      'units[0].fronts[0].side: Drzwi z tyłu wymagają szafy wolnostojącej bez pleców',
     ]);
   });
 

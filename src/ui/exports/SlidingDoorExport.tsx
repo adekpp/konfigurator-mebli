@@ -3,6 +3,7 @@ import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import { slidingDoorDocuments } from '@/core/outputs/slidingDoors';
+import { doorLocation } from '@/core/outputs/slidingDoorTypes';
 import { geminiMachiningNotices } from '@/export/boardOrder';
 import { cutListCopy } from '@/i18n/cutList';
 import { countOf, formatMm, formatNumber } from '@/i18n/pl';
@@ -70,7 +71,7 @@ export default function SlidingDoorExport({ project, design, catalog }: DoorExpo
           <ul className="grid gap-1 text-muted-foreground text-xs">
             {data.fronts.map((front) => (
               <li key={front.frontId}>
-                {front.unitCode} · światło {formatNumber(front.openingWidth)} × {formatMm(front.openingHeight)} ·{' '}
+                {doorLocation(front)} · światło {formatNumber(front.openingWidth)} × {formatMm(front.openingHeight)} ·{' '}
                 {countOf(front.leaves.length, {
                   one: 'skrzydło',
                   few: 'skrzydła',

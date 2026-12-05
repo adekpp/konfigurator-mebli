@@ -2,6 +2,7 @@ import { MODULE_HEAD_CLEARANCE } from '@/core/engine/joints/moduleContacts';
 import type { BuildGeometry, CarcassModule } from '@/core/engine/types';
 import { boxSize } from '@/core/geometry/vec';
 import type { FurnitureUnit } from '@/core/model/schema';
+import { hasRearSlidingFront } from '@/core/model/traverse';
 import { moduleCode } from '@/core/outputs/labels';
 import { planAnchors, planCarcass } from './carcass';
 import { planDrilling, planPremount } from './preparation';
@@ -35,7 +36,7 @@ export function moduleClearance(
       };
     }
     if (module.tierIndex === 0) continue;
-    if (unit.construction.wallFixing === false) {
+    if (unit.construction.wallFixing === false && !hasRearSlidingFront(unit)) {
       return {
         unitId: unit.id,
         reason: 'unsupported',

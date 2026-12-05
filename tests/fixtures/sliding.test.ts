@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { defaultCatalog, loadCatalog } from '@/catalog';
 import { applyCommand } from '@/core/edit/apply';
 import { build } from '@/core/engine/build';
+import { buildSlidingFront } from '@/core/engine/parts/sliding';
+import { handedness } from '@/core/geometry/axis6';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import { decodeProjectJson } from '@/core/model/file';
 import type { Project } from '@/core/model/schema';
@@ -19,6 +21,49 @@ const r1a = fixture('R1a-szafa-przesuwna-2s');
 const r1b = fixture('R1b-szafa-przesuwna-3s');
 
 describe('drzwi przesuwne w build()', () => {
+  it('obraca skrzydła, lica formatek i mocowania toru od tyłu względem środka rzeczywistego otworu', () => {
+    const unit = r1b.units[0];
+    const front = unit?.fronts[0];
+    if (!unit || front?.kind !== 'sliding' || !front.tierId) throw new Error('Brak drzwi wzorca');
+    const opening = { x0: 41, x1: 2405, y0: 61, y1: 2225, zRear: 31, zFront: 681 };
+    const input = {
+      prefix: 'korpus',
+      unit,
+      front,
+      tierId: front.tierId,
+      opening,
+      catalog: defaultCatalog,
+      precision: r1b.cuttingService.precision,
+    };
+    const forward = buildSlidingFront(input);
+    const rear = buildSlidingFront({ ...input, front: { ...front, side: 'rear' } });
+    expect(forward.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(rear.diagnostics).toEqual(forward.diagnostics);
+    expect(rear.layout?.side).toBe('rear');
+    expect(rear.layout?.leaves).toHaveLength(3);
+    expect(rear.linear).toEqual(forward.linear);
+
+    const acrossX = opening.x0 + opening.x1;
+    const acrossZ = opening.zRear + opening.zFront;
+    const turn = ({ x, y, z }: { x: number; y: number; z: number }) => ({ x: acrossX - x, y, z: acrossZ - z });
+    expect(forward.hardware.some(({ assembly }) => assembly.action === 'track')).toBe(true);
+    expect(rear.hardware.map(({ position }) => position)).toEqual(
+      forward.hardware.map(({ position }) => turn(position)),
+    );
+    for (const [i, panel] of forward.panels.entries()) {
+      const rearPanel = rear.panels[i];
+      if (!rearPanel) throw new Error('Brak odwróconej formatki');
+      expect(handedness(rearPanel.placement.axes)).toBe(1);
+      expect(rearPanel.placement.axes.n).toBe('+z');
+      expect(rearPanel.placement.origin).toEqual(turn(panel.placement.origin));
+      expect(rearPanel.machining).toEqual(panel.machining);
+    }
+    expect(rear.layout?.leaves.map(({ x0, x1, zCentre }) => [x0, x1, zCentre])).toEqual(
+      forward.layout?.leaves.map(({ x0, x1, zCentre }) => [acrossX - x1, acrossX - x0, acrossZ - zCentre]),
+    );
+    expect(rear.layout?.overlapCentres).toEqual(forward.layout?.overlapCentres.map((x) => acrossX - x).reverse());
+  });
+
   it('po zmianie profilu aktualizuje formatki oraz listę cięć bez zmiany klucza wypełnienia', () => {
     const { sliding } = build(r1a, defaultCatalog);
     const original = sliding[0];

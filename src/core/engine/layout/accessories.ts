@@ -146,7 +146,7 @@ export function buildAccessories(input: Input) {
     const unknownFront = input.unit.fronts.some((f) =>
       f.kind === 'hinged'
         ? ancestry.has(f.covers)
-        : (f.tierId === undefined || f.tierId === input.tier.id) && f.id !== input.front?.frontId,
+        : f.side !== 'rear' && (f.tierId === undefined || f.tierId === input.tier.id) && f.id !== input.front?.frontId,
     );
     const passage = openingForInsert({ start: bounds.min.x, end: bounds.max.x }, input.front);
     if (unknownFront || !passage || passage.start > bounds.min.x + EPS || passage.end < bounds.max.x - EPS) {

@@ -61,6 +61,16 @@ describe('koperta pliku projektu', () => {
 });
 
 describe('łańcuch migracji', () => {
+  it('otwiera projekt z v3 i zachowuje domyślne drzwi od przodu', () => {
+    const current = r1aLikeProject();
+    const file = {
+      ...encodeProjectFile(current, '0.0.0'),
+      schemaVersion: 3,
+      project: { ...current, schemaVersion: 3 },
+    };
+    expect(decodeProjectFile(file)).toEqual({ ok: true, project: current, migratedFrom: 3 });
+  });
+
   it('zachowuje akceptacje z v2 i domyślną orientację materiału formatki', () => {
     const current = { ...r1aLikeProject(), acceptedDiagnostics: ['[test]'] };
     const file = {

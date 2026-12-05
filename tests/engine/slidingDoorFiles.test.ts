@@ -5,11 +5,13 @@ import { expect, it } from 'vitest';
 import { defaultCatalog } from '@/catalog';
 import { build } from '@/core/engine/build';
 import { slidingDoorDocuments } from '@/core/outputs/slidingDoors';
+import { buildFrontView } from '@/drawings/frontView';
 import { createDoorOrderPdf } from '@/export/pdf/doorOrder';
 import { PDF_FONT_URLS } from '@/export/pdf/fonts';
 import { doorOrderForm, slidingDoorCutSheets, slidingDoorOrderCsv } from '@/export/slidingDoorFiles';
 import { writeWorkbook } from '@/export/writeWorkbook';
 import { presets } from '@/state/presets';
+import { frontDrawingInput } from '@/ui/drawings/frontDrawingInput';
 
 const fonts = { regular: readFileSync(PDF_FONT_URLS.regular), bold: readFileSync(PDF_FONT_URLS.bold) };
 
@@ -118,4 +120,47 @@ it('podaje wariant domykacza Gemini H − 44 i pionowy kierunek słojów dębowy
   const book = await writeWorkbook(slidingDoorCutSheets(data));
   const entry = unzipSync(new Uint8Array(await book.arrayBuffer()))['xl/sharedStrings.xml'];
   expect(entry && strFromU8(entry)).toContain('wzdłuż wysokości');
+});
+
+it('rozdziela fizyczne zestawy dwustronne w zamówieniu, rozkroju i rzutach', async () => {
+  const project = structuredClone(presets.r1a);
+  const unit = project.units[0];
+  const front = unit?.fronts[0];
+  if (!unit || front?.kind !== 'sliding') throw new Error('Brak wzorca R1a');
+  unit.construction.back = { kind: 'none' };
+  unit.fronts.push({ ...front, id: `n${project.nextId++}`, side: 'rear', leafCount: 3, leaves: [] });
+  const design = build(project, defaultCatalog);
+  const data = slidingDoorDocuments(project, design, defaultCatalog);
+  expect(data.complete).toBe(true);
+  expect(data.fronts.map(({ side, leaves }) => [side, leaves.length])).toEqual([
+    ['front', 2],
+    ['rear', 3],
+  ]);
+  expect(data.cuts.filter(({ kind }) => kind === 'track').map(({ label }) => label)).toEqual([
+    'SZ1-PRZ-TG',
+    'SZ1-PRZ-TD',
+    'SZ1-TYL-TG',
+    'SZ1-TYL-TD',
+  ]);
+  const csv = slidingDoorOrderCsv(data);
+  const pdf = await orderText(data);
+  const workbook = await writeWorkbook(slidingDoorCutSheets(data));
+  const cells = unzipSync(new Uint8Array(await workbook.arrayBuffer()))['xl/sharedStrings.xml'];
+  expect(cells).toBeDefined();
+  for (const text of [csv, pdf, cells && strFromU8(cells)]) {
+    expect(text).toContain('SZ1 · przód');
+    expect(text).toContain('SZ1 · tył');
+  }
+  expect(cells && strFromU8(cells)).toContain('SZ1-TYL-SK3-WP');
+  const frontView = frontDrawingInput(design, unit);
+  const rearView = frontDrawingInput(design, unit, 'rear');
+  expect(frontView.doors).toHaveLength(2);
+  expect(rearView.doors).toHaveLength(3);
+  const firstLeaf = rearView.doors?.find(({ channel }) => channel === 0);
+  const firstShape = buildFrontView(rearView, true)?.layers.find(({ name }) => name === 'DOORS_REAR')?.entities[0];
+  expect(firstLeaf).toBeDefined();
+  expect(firstShape).toMatchObject({
+    kind: 'rectangle',
+    bounds: { min: { x: unit.dims.w - (firstLeaf?.x1 ?? 0) } },
+  });
 });

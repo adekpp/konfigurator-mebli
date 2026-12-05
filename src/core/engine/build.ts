@@ -1,8 +1,9 @@
 import { buildAssemblyPlan } from '@/core/assembly/plan';
 import type { Catalog } from '@/core/catalog/types';
 import { boxSize } from '@/core/geometry/vec';
-import type { FurnitureUnit, Project, Tier } from '@/core/model/schema';
-import { iterateNodes } from '@/core/model/traverse';
+import type { FurnitureUnit, Project, SlidingFront, Tier } from '@/core/model/schema';
+import { hasRearSlidingFront, iterateNodes } from '@/core/model/traverse';
+import { EPS } from '@/core/numeric/tolerance';
 import { buildOutputs } from '@/core/outputs';
 import { validateBuild } from '@/core/validation/validate';
 import { buildJoinery } from './joints/build';
@@ -109,16 +110,28 @@ function buildModule(
     ...(construction.top === 'over' && { topOver: { frontExtension: face?.tAct ?? 0 } }),
   });
   if (!carcass) return { ...EMPTY, diagnostics: [error(target, 'carcass.dimensions')] };
-  const front = unit.fronts.find(
-    (candidate) => candidate.kind === 'sliding' && candidate.mount === 'inCarcass' && candidate.tierId === tier.id,
+  const slidingFronts = unit.fronts.filter(
+    (candidate): candidate is SlidingFront =>
+      candidate.kind === 'sliding' && candidate.mount === 'inCarcass' && candidate.tierId === tier.id,
   );
-  const doors =
-    front?.kind === 'sliding'
-      ? buildSlidingFront({ prefix, unit, front, tierId: tier.id, opening: carcass.opening, catalog, precision })
+  const front = slidingFronts.find((candidate) => candidate.side !== 'rear');
+  const rear = slidingFronts.find((candidate) => candidate.side === 'rear');
+  const rearAllowed = backKind === 'none' && unit.type === 'wardrobe';
+  const buildDoors = (door: SlidingFront | undefined) =>
+    door
+      ? buildSlidingFront({ prefix, unit, front: door, tierId: tier.id, opening: carcass.opening, catalog, precision })
       : undefined;
-  const interiorOpening = groove
-    ? { ...carcass.opening, zRear: carcass.opening.zRear + groove.inset + groove.w }
-    : carcass.opening;
+  const doors = buildDoors(front);
+  const rearDoors = buildDoors(rearAllowed ? rear : undefined);
+  const doorSets = [doors, rearDoors].filter((set) => set !== undefined);
+  const rearClearance = rearDoors?.layout?.frontClearance ?? 0;
+  const frontClearance = doors?.layout?.frontClearance ?? 0;
+  const interiorOpening = {
+    ...carcass.opening,
+    zRear: carcass.opening.zRear + (groove ? groove.inset + groove.w : rearClearance),
+  };
+  const depth = carcass.opening.zFront - carcass.opening.zRear;
+  const tracksTooDeep = rearClearance > 0 && frontClearance > 0 && depth <= rearClearance + frontClearance + EPS;
   const interior = solveInterior({
     prefix,
     unit,
@@ -126,14 +139,21 @@ function buildModule(
     opening: interiorOpening,
     catalog,
     precision,
-    frontClearance: doors?.layout?.frontClearance ?? 0,
+    frontClearance,
     overlapCentres:
-      (doors?.layout ?? sharedFront)?.overlapCentres.filter((x) => x > carcass.opening.x0 && x < carcass.opening.x1) ??
-      [],
+      (doors?.layout ?? sharedFront ?? rearDoors?.layout)?.overlapCentres.filter(
+        (x) => x > carcass.opening.x0 && x < carcass.opening.x1,
+      ) ?? [],
   });
   let panels = [...carcass.panels];
   let interiorPanels = interior.panels;
-  const diagnostics = [...(doors?.diagnostics ?? []), ...interior.diagnostics];
+  const diagnostics = [
+    ...doorSets.flatMap((set) => set.diagnostics),
+    ...(rear && !rearAllowed ? [error(rear.id, 'sliding.rearRequiresOpenWardrobe')] : []),
+    ...(tracksTooDeep
+      ? [error(target, 'sliding.twoSidedDepth', { depth, front: frontClearance, rear: rearClearance })]
+      : interior.diagnostics),
+  ];
   if (groove && backBoard) {
     const fitted = groovedBack({
       prefix,
@@ -162,7 +182,7 @@ function buildModule(
     if (back.ok) panels.push(...back.panels);
     else diagnostics.push(error(target, `back.${back.reason}`));
   }
-  panels.push(...interiorPanels, ...(doors?.panels ?? []));
+  panels.push(...interiorPanels, ...doorSets.flatMap((set) => set.panels));
   const hinged = prepareHinged(
     unit,
     interior.nodes,
@@ -240,15 +260,16 @@ function buildModule(
     ),
     catalog,
     interiorRear: interiorOpening.zRear,
-    interiorFront: carcass.opening.zFront - (doors?.layout?.frontClearance ?? 0),
+    interiorFront: carcass.opening.zFront - frontClearance,
+    rearVisible: Boolean(rearDoors),
   });
   const interiorHardware = attachRailSupports(interior.hardware, joinery.panels, catalog, diagnostics);
   return {
     panels: joinery.panels,
     diagnostics: [...diagnostics, ...joinery.diagnostics],
-    sliding: doors?.layout ? [doors.layout] : [],
+    sliding: doorSets.flatMap((set) => set.layout ?? []),
     hardware: [
-      ...(doors?.hardware ?? []),
+      ...doorSets.flatMap((set) => set.hardware),
       ...interiorHardware,
       ...joinery.hardware,
       ...drawers.hardware,
@@ -256,7 +277,7 @@ function buildModule(
       ...(feet?.hardware ?? []),
       ...accessories.hardware,
     ],
-    linear: [...(doors?.linear ?? []), ...interior.linear, ...drawers.linear],
+    linear: [...doorSets.flatMap((set) => set.linear), ...interior.linear, ...drawers.linear],
     interiors: [
       {
         unitId: unit.id,
@@ -287,6 +308,8 @@ function cachedModule(
   const signature = JSON.stringify([
     module,
     topOfColumn,
+    unit.type,
+    hasRearSlidingFront(unit),
     unit.bodies.length === 1 && unit.bodies[0]?.tiers.length === 1,
     unit.construction,
     unit.materials,
@@ -328,7 +351,7 @@ export function build(project: Project, catalog: Catalog): BuildResult {
     let niche: NicheLayout | undefined;
     let sharedFront: SlidingFrontLayout | undefined;
     if (unit.type === 'builtIn' && unit.niche) {
-      const front = unit.fronts.find((f) => f.kind === 'sliding' && f.mount === 'niche');
+      const front = unit.fronts.find((f) => f.kind === 'sliding' && f.mount === 'niche' && f.side !== 'rear');
       if (unit.fronts.length > (front ? 1 : 0)) {
         diagnostics.push(error(unit.id, 'niche.singleFront'));
         units.push(unit);

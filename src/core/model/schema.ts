@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { CuttingServiceProfileSchema } from './cuttingService';
 import { IdSchema, numericIdValue } from './ids';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const DiagnosticFingerprintSchema = z.string().min(1);
 
@@ -146,6 +146,8 @@ export const ConstructionSchema = z.strictObject({
   /** Szczeliny frontów uchylnych: zewnętrzna i między frontami (mm). */
   frontGaps: z.strictObject({ outer: z.number().min(0).max(10), between: z.number().min(0).max(10) }).exactOptional(),
   wallFixing: z.boolean().exactOptional(),
+  /** Potwierdzone dla miejsca instalacji usztywnienie i zabezpieczenie szafy z drzwiami od tyłu. */
+  twoSidedMounting: z.string().trim().min(1).max(500).exactOptional(),
 });
 export type Construction = z.infer<typeof ConstructionSchema>;
 
@@ -315,11 +317,14 @@ export const SlidingFrontSchema = z.strictObject({
   mount: z.enum(['inCarcass', 'niche']),
   /** Poziom bryły, którego otwór zamykają drzwi (wymagany przy `inCarcass`). */
   tierId: IdSchema.exactOptional(),
+  /** Strona korpusu; brak pola w zapisanym projekcie oznacza przód. */
+  side: z.enum(['front', 'rear']).exactOptional(),
   leafCount: z.union([z.int().min(2).max(8), z.literal('auto')]),
   softClose: z.boolean(),
   leaves: z.array(LeafSchema).max(8),
 });
 export type SlidingFront = z.infer<typeof SlidingFrontSchema>;
+export type SlidingFrontSide = NonNullable<SlidingFront['side']>;
 
 /** Drzwi uchylne przypisane do komory lub poddrzewa wnętrza. */
 export const HingedFrontSchema = z.strictObject({
@@ -490,20 +495,27 @@ function checkProjectInvariants(project: ProjectBase, sink: IssueSink): void {
       });
     }
 
-    const slidingTiers = new Set<string>();
+    const slidingSidesByTier = new Set<string>();
     unit.fronts.forEach((front, fi) => {
       const fp: Path = [...up, 'fronts', fi];
       claimId(front.id, fp);
       if (front.kind === 'sliding') {
+        if (
+          front.side === 'rear' &&
+          (front.mount !== 'inCarcass' || unit.type !== 'wardrobe' || unit.construction.back?.kind !== 'none')
+        ) {
+          sink.add([...fp, 'side'], 'Drzwi z tyłu wymagają szafy wolnostojącej bez pleców');
+        }
         if (front.mount === 'inCarcass') {
+          const opening = `${front.tierId}/${front.side ?? 'front'}`;
           if (front.tierId === undefined) {
             sink.add([...fp, 'tierId'], 'Drzwi przesuwne w korpusie muszą wskazywać poziom bryły (tierId)');
           } else if (!tierIds.has(front.tierId)) {
             sink.add([...fp, 'tierId'], `Poziom „${front.tierId}” nie istnieje w tym meblu`);
-          } else if (slidingTiers.has(front.tierId)) {
-            sink.add([...fp, 'tierId'], `Poziom „${front.tierId}” ma już drzwi przesuwne`);
+          } else if (slidingSidesByTier.has(opening)) {
+            sink.add([...fp, 'tierId'], `Poziom „${front.tierId}” ma już drzwi przesuwne po tej stronie`);
           } else {
-            slidingTiers.add(front.tierId);
+            slidingSidesByTier.add(opening);
           }
         } else if (front.tierId !== undefined) {
           sink.add([...fp, 'tierId'], 'Drzwi przesuwne we wnęce nie wskazują poziomu bryły');

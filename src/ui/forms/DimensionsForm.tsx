@@ -7,7 +7,7 @@ import type { EditCommand } from '@/core/edit/commands';
 import { initialNiche } from '@/core/engine/layout/niche';
 import { DEFAULT_BACK_GROOVE } from '@/core/engine/parts/groovedBack';
 import { type Construction, DimsSchema, type FurnitureUnit } from '@/core/model/schema';
-import { iterateNodes } from '@/core/model/traverse';
+import { hasRearSlidingFront, iterateNodes } from '@/core/model/traverse';
 import { pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import { fieldClass, NumberField } from './NumberField';
@@ -82,6 +82,7 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
     setConstruction({ base: { kind: 'legs', legSystemId: id, h } });
   };
   const gaps = construction.frontGaps ?? { outer: 2, between: 2 };
+  const rearSliding = hasRearSlidingFront(unit);
   const externalDrawers = unit.bodies.some((body) => body.tiers.some((tier) => hasExternalDrawers(tier.interior)));
   const overlayDoors = unit.fronts.some((front) => front.kind === 'hinged' && front.style === 'overlay');
   const typeNames: Record<FurnitureUnit['type'], string> = {
@@ -192,8 +193,9 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
             {assembly?.mode === 'upright' && (
               <>
                 <p className="text-muted-foreground text-xs">
-                  Każdy korpus składasz osobno na wolnym stanowisku, następnie przemieszczasz pionowo do ściany. Podaj
-                  najmniejsze zmierzone prześwity.
+                  {rearSliding
+                    ? 'Każdy korpus składasz osobno i przemieszczasz pionowo na miejsce. Podaj najmniejsze zmierzone prześwity.'
+                    : 'Każdy korpus składasz osobno na wolnym stanowisku, następnie przemieszczasz pionowo do ściany. Podaj najmniejsze zmierzone prześwity.'}
                 </p>
                 {(
                   [
@@ -205,7 +207,11 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
                     ['rearSpace', 'Wolne miejsce za korpusem na stanowisku', 12000],
                     ['rearWorkingDepth', 'Miejsce potrzebne osobie i narzędziom do pracy z tyłu', 12000],
                     ['toolSpace', 'Miejsce potrzebne do wkręcenia łącznika z narzędziem', 1000],
-                    ['anchorSpace', 'Prześwit nad wieńcem potrzebny do zamocowania kątownika przy ścianie', 1000],
+                    ...(rearSliding
+                      ? []
+                      : ([
+                          ['anchorSpace', 'Prześwit nad wieńcem potrzebny do zamocowania kątownika przy ścianie', 1000],
+                        ] as const)),
                     ['supportHeight', 'Wysokość podparcia nad posadzką na stanowisku', 1000],
                   ] as const
                 ).map(([field, label, max]) => (
@@ -244,8 +250,9 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
                     checked={assembly.siteReady ?? false}
                     onChange={(e) => setAssembly({ siteReady: e.currentTarget.checked })}
                   />
-                  Sprawdzono podpory i stężenia, dostęp do kotew przy ścianie oraz wolną drogę dla pionowych części,
-                  korpusów i sprzętu.
+                  {rearSliding
+                    ? 'Sprawdzono podpory i stężenia, dostęp do uzgodnionych mocowań oraz wolną drogę dla pionowych części, korpusów i sprzętu.'
+                    : 'Sprawdzono podpory i stężenia, dostęp do kotew przy ścianie oraz wolną drogę dla pionowych części, korpusów i sprzętu.'}
                 </label>
                 {assemblyIssue && (
                   <p role="status" className="text-warning text-sm">
@@ -284,6 +291,7 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
               <select
                 className={fieldClass}
                 value={backKind}
+                disabled={rearSliding}
                 onChange={(event) => {
                   const kind = event.currentTarget.value;
                   if (kind === 'nailed' || kind === 'none' || kind === 'groove')
@@ -295,6 +303,11 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
                 <option value="none">{copy.none}</option>
               </select>
             </label>
+            {rearSliding && (
+              <p className="text-muted-foreground text-xs">
+                Aby dodać plecy, najpierw usuń drzwi od tyłu w kroku Drzwi przesuwne → Tył.
+              </p>
+            )}
             {backKind === 'groove' &&
               (
                 [
@@ -400,15 +413,19 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
               <p className="text-muted-foreground text-xs">Minifix ukrywa łączniki pod blatem.</p>
             )}
             <ConnectorIllustration minifix={construction.connector?.systemId === 'minifix-15-m200'} />
-            <label className="flex min-h-8 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="size-4 accent-primary"
-                checked={construction.wallFixing ?? true}
-                onChange={(event) => setConstruction({ wallFixing: event.currentTarget.checked })}
-              />
-              {copy.wallFixing}
-            </label>
+            {rearSliding ? (
+              <p className="text-muted-foreground text-xs">Sposób mocowania wpisz w kroku Drzwi przesuwne → Tył.</p>
+            ) : (
+              <label className="flex min-h-8 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={construction.wallFixing ?? true}
+                  onChange={(event) => setConstruction({ wallFixing: event.currentTarget.checked })}
+                />
+                {copy.wallFixing}
+              </label>
+            )}
             {(unit.type === 'chest' || unit.type === 'tvUnit' || construction.frontGaps || externalDrawers) && (
               <fieldset className="grid gap-3">
                 <legend className="font-medium text-sm">Szczeliny frontów</legend>

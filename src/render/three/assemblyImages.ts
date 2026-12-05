@@ -44,6 +44,14 @@ function vector(v: Vec3) {
   return new Vector3(v.x, v.y, v.z);
 }
 
+/** Płaskie skrzydło leży na stole z licem skierowanym w stronę widza. */
+function tabletopDoorView(outward: number) {
+  return {
+    direction: new Vector3(outward * 0.1, 0.15, outward).normalize(),
+    up: new Vector3(outward, 0, 0),
+  };
+}
+
 function loosePanelView(panel: Panel, normal: Vec3, edge: boolean) {
   const axes = panel.placement.axes;
   const up = vector(dirOf(edge ? axes.n : axes.v));
@@ -86,6 +94,7 @@ async function stepFrame(
   const svg: string[] = [];
   const { fresh, visible } = visibleParts(step, fitted);
   const { camera } = step;
+  const outward = camera.view === 'rear' ? -1 : 1;
   let axes = viewAxes(camera.pose, camera.view);
   let caption = POSES[camera.pose];
   if (camera.view === 'rear') caption = 'Korpus pionowo · widok od tyłu';
@@ -131,16 +140,16 @@ async function stepFrame(
     caption = `${design.partLabels[sample.key]} · formatka na płasko`;
     hint = step.titleKey === 'assembly.camMount' ? 'Punkty pod trzpienie i kołki ustalające' : 'Miejsce gniazda drążka';
   } else if (step.phase === 'P2' && step.titleKey.startsWith('assembly.frame')) {
-    axes = { direction: new Vector3(0.1, 0.15, 1).normalize(), up: new Vector3(1, 0, 0) };
-    caption = 'Rama na stole · widok od frontu';
+    axes = tabletopDoorView(outward);
+    caption = camera.view === 'rear' ? 'Rama na stole · lico od tyłu szafy' : 'Rama na stole · widok od frontu';
     for (const box of boxes) {
       if (step.titleKey === 'assembly.frameStart' && box.partKey.endsWith('PRF:R')) {
-        offsets.set(box.partKey, { x: 160, y: 0, z: 0 });
+        offsets.set(box.partKey, { x: 160 * outward, y: 0, z: 0 });
         continue;
       }
       if (!fresh.has(box.partKey) || offsets.has(box.partKey)) continue;
-      if (box.partKey.endsWith('PRF:R')) offsets.set(box.partKey, { x: 90, y: 0, z: 0 });
-      else if (box.partKey.endsWith('PRF:L')) offsets.set(box.partKey, { x: -90, y: 0, z: 0 });
+      if (box.partKey.endsWith('PRF:R')) offsets.set(box.partKey, { x: 90 * outward, y: 0, z: 0 });
+      else if (box.partKey.endsWith('PRF:L')) offsets.set(box.partKey, { x: -90 * outward, y: 0, z: 0 });
       else if (step.titleKey !== 'assembly.frameStart') offsets.set(box.partKey, { x: 0, y: 95, z: 0 });
     }
     if (step.titleKey === 'assembly.frameGuides') {
@@ -186,11 +195,11 @@ async function stepFrame(
       const prefix = leaf.partKey.slice(0, -2);
       boxes = boxes.filter((box) => box.partKey.startsWith(prefix));
       for (const box of boxes) {
-        if (box.partKey.endsWith('PRF:L')) offsets.set(box.partKey, { x: -110, y: 0, z: 0 });
-        if (box.partKey.endsWith('PRF:R')) offsets.set(box.partKey, { x: 110, y: 0, z: 0 });
+        if (box.partKey.endsWith('PRF:L')) offsets.set(box.partKey, { x: -110 * outward, y: 0, z: 0 });
+        if (box.partKey.endsWith('PRF:R')) offsets.set(box.partKey, { x: 110 * outward, y: 0, z: 0 });
         if (box.partKey.endsWith('-KD')) offsets.set(box.partKey, { x: 0, y: -100, z: 0 });
       }
-      axes = { direction: new Vector3(0.1, 0.15, 1).normalize(), up: new Vector3(1, 0, 0) };
+      axes = tabletopDoorView(outward);
       caption = `${design.partLabels[leaf.partKey]} · skrzydło na płasko`;
       hint = step.repeat > 1 ? `Powtórz dla ${step.repeat} skrzydeł` : 'Montaż profili';
     }
@@ -213,8 +222,11 @@ async function stepFrame(
       if (boxes.length < visible.size) hint = 'Widok z odsłoniętym wnętrzem';
     }
     if (step.action === 'hang') {
-      for (const key of fresh) offsets.set(key, { x: 0, y: 35, z: 110 });
-      axes = viewAxes('standing', 'iso');
+      for (const key of fresh) offsets.set(key, { x: 0, y: 35, z: 110 * outward });
+      axes =
+        camera.view === 'rear'
+          ? { direction: new Vector3(-0.69, 0.5, -1.22).normalize(), up: new Vector3(0, 1, 0) }
+          : viewAxes('standing', 'iso');
     }
     if (step.action === 'fix') axes = { direction: new Vector3(0.52, 0.67, -1).normalize(), up: new Vector3(0, 1, 0) };
     if (step.titleKey === 'assembly.couple') {

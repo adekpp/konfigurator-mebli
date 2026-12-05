@@ -40,8 +40,8 @@ import { gzipSync } from 'node:zlib';
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  // Edytor i tekstury (#142), blaty (#144) oraz wskazówki do ustawień zawiasów (#145): ok. 919 kB gzip.
-  totalJsGzip: 920_000,
+  // Edytor i tekstury (#142), blaty (#144), zawiasy (#145) i szafa dwustronna (#148): ok. 923 kB gzip.
+  totalJsGzip: 924_000,
 };
 
 export interface BundleBudgets {

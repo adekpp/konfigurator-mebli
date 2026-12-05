@@ -54,7 +54,17 @@ export async function projectPreviewPng(project: Project, design: BuildResult): 
     const y = heading + Math.floor(i / cols) * cardHeight;
     const inside = cardWidth - 40;
     const input = frontDrawingInput(design, unit);
-    const views = input.doors?.length || input.facades?.length ? [false, true] : [false];
+    const rear = design.sliding.some(({ partPrefix, side }) => side === 'rear' && partPrefix.startsWith(`${unit.id}/`))
+      ? frontDrawingInput(design, unit, 'rear')
+      : undefined;
+    const views = [{ input, doors: false, title: 'Wnętrze' }];
+    if (input.doors?.length || input.facades?.length)
+      views.push({
+        input,
+        doors: true,
+        title: rear ? 'Drzwi od przodu' : input.facades?.length ? 'Fronty zamknięte' : 'Drzwi zamknięte',
+      });
+    if (rear) views.push({ input: rear, doors: true, title: 'Drzwi od tyłu' });
     ctx.fillStyle = '#c9d1c9';
     ctx.fillRect(x, y, inside, 2);
     ctx.fillStyle = '#273831';
@@ -67,17 +77,13 @@ export async function projectPreviewPng(project: Project, design: BuildResult): 
       : `Szer. ${dims.w} × wys. ${dims.h} × gł. ${dims.d} mm`;
     ctx.fillText(sizes, x, y + 73);
     const viewWidth = (inside - (views.length - 1) * 32) / views.length;
-    for (const [index, doors] of views.entries()) {
-      const drawing = buildFrontView(input, doors);
+    for (const [index, view] of views.entries()) {
+      const drawing = buildFrontView(view.input, view.doors);
       if (!drawing) throw new RangeError(`Brak geometrii do podglądu szafy ${unit.code}.`);
       const viewX = x + index * (viewWidth + 32);
       ctx.fillStyle = '#506259';
       ctx.font = 'bold 19px Arial, sans-serif';
-      ctx.fillText(
-        doors ? (input.facades?.length ? 'Fronty zamknięte' : 'Drzwi zamknięte') : 'Wnętrze',
-        viewX,
-        y + 113,
-      );
+      ctx.fillText(view.title, viewX, y + 113);
       await drawView(ctx, drawing, viewX, y + 130, viewWidth, cardHeight - 164);
     }
   }

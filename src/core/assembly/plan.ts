@@ -1,7 +1,7 @@
 import type { Catalog } from '@/core/catalog/types';
 import type { BuildGeometry, Diagnostic } from '@/core/engine/types';
 import type { FurnitureUnit, Project } from '@/core/model/schema';
-import { iterateUnitNodes } from '@/core/model/traverse';
+import { hasRearSlidingFront, iterateUnitNodes } from '@/core/model/traverse';
 import { moduleCode } from '@/core/outputs/labels';
 import { installAccessories } from './accessories';
 import { planCarcass, planInterior } from './carcass';
@@ -89,6 +89,15 @@ function planUnit(
     );
   if (errors.length)
     return blocker(unit, 'buildError', errors, 'Przed montażem rozwiąż błędy projektu przypisane do tego mebla.');
+  const rearDoors = hasRearSlidingFront(unit);
+  const mounting = rearDoors ? unit.construction.twoSidedMounting?.trim() : undefined;
+  if (rearDoors && !mounting)
+    return blocker(
+      unit,
+      'unsupported',
+      ['sliding.twoSidedMounting'],
+      'Ustal z wykonawcą, jak usztywnić i zamocować szafę bez pleców. Zapisz opis w kroku Drzwi przesuwne → Tył → Usztywnienie i mocowanie szafy.',
+    );
   const ceilingKnown = ceiling !== undefined;
   const site = uprightSite(unit, ceiling);
   if (site) return site;
@@ -168,7 +177,7 @@ function planUnit(
   const legs = interiors.flatMap((layout) => layout.legs ?? []);
   const warnings: AssemblyStep['warnings'][number][] = [];
   if (!ceilingKnown) warnings.push('ceiling');
-  if (unit.construction.wallFixing === false) warnings.push('wallFixing');
+  if (!rearDoors && unit.construction.wallFixing === false) warnings.push('wallFixing');
   plan.add('P0', {
     key: 'inventory',
     action: 'inventory',
@@ -178,10 +187,14 @@ function planUnit(
         ? 'Porównaj części i okucia z listą. Przygotuj stanowisko do montażu w pionie, niezależne stężenia i sprzęt do kontrolowanego przemieszczania. Sprawdź najniższy sufit na całej drodze i dostęp do mocowań przed dosunięciem.'
         : 'Porównaj etykiety, formatki, odcinki i ilości okuć z listami projektu. Przygotuj zabezpieczone podłoże, stabilne podpory i miejsce na obrót korpusu.',
       modular &&
-        'Przed złożeniem wyznacz miejsca podparcia, złączy i kotew ściennych. Sprawdź dojazd podnośnika, przestrzeń dla osprzętu i dostęp narzędzi do mocowań po osadzeniu nadstawek. Jeśli dostęp lub stabilizacja są niewystarczające, ustal inną metodę przed montażem.',
+        (rearDoors
+          ? 'Przed złożeniem wyznacz miejsca podparcia, złączy i uzgodnionych mocowań. Sprawdź dostęp narzędzi po zestawieniu brył.'
+          : 'Przed złożeniem wyznacz miejsca podparcia, złączy i kotew ściennych. Sprawdź dojazd podnośnika, przestrzeń dla osprzętu i dostęp narzędzi do mocowań po osadzeniu nadstawek. Jeśli dostęp lub stabilizacja są niewystarczające, ustal inną metodę przed montażem.'),
       !ceilingKnown &&
         'Zmierz wysokość pomieszczenia i wpisz ją w projekcie, aby sprawdzić prześwit przed rozpoczęciem montażu.',
-      unit.construction.wallFixing === false &&
+      rearDoors && 'Usztywnij i podeprzyj ramę bez pleców przed obrotem, przesuwaniem lub osadzaniem kolejnych brył.',
+      !rearDoors &&
+        unit.construction.wallFixing === false &&
         'W projekcie wyłączono mocowanie do ściany. Przed użytkowaniem uzgodnij sposób zabezpieczenia mebla przed przewróceniem.',
     ]
       .filter(Boolean)
@@ -209,6 +222,17 @@ function planUnit(
     if (!assembled)
       return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
+  if (mounting)
+    plan.add('P7', {
+      key: 'stabilizeTwoSided',
+      action: 'fix',
+      title: 'Usztywnij i zamocuj szafę dwustronną',
+      instruction: `Wykonaj mocowanie zgodnie z uzgodnionym opisem. ${mounting} Sprawdź podłoże i przebieg instalacji. Potwierdź stateczność i sztywność całego korpusu przed montażem torów i zawieszeniem skrzydeł.`,
+      context: panels
+        .filter(({ role }) => ['sideLeft', 'sideRight', 'top', 'bottom'].includes(role))
+        .map(({ key }) => key),
+      warnings: ['twoPersons', 'verifyHardware'],
+    });
   if (niche && !planNicheTrim(plan)) return unsupported('Brakuje podparcia lub mocowania elementów maskujących wnęki.');
   const rails = interiors.flatMap((layout) => layout.rails);
   if (!planInterior(plan, rails)) {

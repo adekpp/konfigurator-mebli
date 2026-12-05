@@ -23,6 +23,7 @@ import type { Viewport3DProps } from './Viewport3D';
 const presets: readonly { readonly id: CameraPreset; readonly label: string; readonly name: string }[] = [
   { id: 'iso', label: 'Perspektywa', name: 'Kamera w perspektywie' },
   { id: 'front', label: 'Na wprost', name: 'Kamera z przodu' },
+  { id: 'rear', label: 'Od tyłu', name: 'Kamera od tyłu' },
   { id: 'side', label: 'Z boku', name: 'Kamera z boku' },
 ];
 const EMPTY_HIGHLIGHTS: readonly PartKey[] = [];
@@ -110,6 +111,7 @@ export default function SceneViewport({
   const [opened, setOpened] = useState<string | null>(null);
   const [drawerAction, setDrawerAction] = useState<DrawerAction | null>(null);
   const [doorsHidden, setDoorsHidden] = useState(false);
+  const hasRearDoors = result.sliding.some(({ side }) => side === 'rear');
   const accessories = result.interiors.flatMap((layout) => layout.accessories ?? []);
   const picked = accessories.find((a) => a.key === selectedKey);
   const active = opened && opened === picked?.key ? opened : undefined;
@@ -237,22 +239,24 @@ export default function SceneViewport({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t bg-card px-2.5 py-2 sm:px-4">
         <fieldset className="flex min-w-0 flex-wrap gap-1">
           <legend className="sr-only">Ustawienie kamery</legend>
-          {presets.map(({ id, label, name }) => (
-            <Button
-              key={id}
-              type="button"
-              size="sm"
-              variant={view.preset === id ? 'secondary' : 'ghost'}
-              aria-label={name}
-              aria-pressed={view.preset === id}
-              onClick={() => {
-                setResetAfterFocus(focus?.id);
-                setView({ preset: id });
-              }}
-            >
-              {label}
-            </Button>
-          ))}
+          {presets
+            .filter(({ id }) => id !== 'rear' || hasRearDoors)
+            .map(({ id, label, name }) => (
+              <Button
+                key={id}
+                type="button"
+                size="sm"
+                variant={view.preset === id ? 'secondary' : 'ghost'}
+                aria-label={name}
+                aria-pressed={view.preset === id}
+                onClick={() => {
+                  setResetAfterFocus(focus?.id);
+                  setView({ preset: id });
+                }}
+              >
+                {label}
+              </Button>
+            ))}
         </fieldset>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {(initialCamera !== 'front' || hideDoors) && source.leaves.length > 0 && (

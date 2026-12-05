@@ -18,6 +18,7 @@ interface Front {
   readonly layout: SlidingFrontLayout;
   readonly leaves: readonly Leaf[];
   readonly tracks: readonly LinearPart[];
+  readonly side?: 'front' | 'rear';
 }
 
 export function collectFronts(
@@ -26,7 +27,8 @@ export function collectFronts(
   linear: readonly LinearPart[],
   codes?: ReadonlyMap<string, string>,
 ): Front[] | undefined {
-  const fronts = [];
+  const fronts: Front[] = [];
+  const rearModules = new Set(layouts.filter(({ side }) => side === 'rear').map(({ tierId }) => tierId));
   for (const layout of layouts) {
     const linearByItem = linear.filter((part) => part.key.startsWith(`${layout.partPrefix}/`));
     const tracks = linearByItem.filter((part) => plan.catalog.item(part.itemId)?.kind === 'track');
@@ -46,7 +48,7 @@ export function collectFronts(
       if (!key || !system || tracks.length !== layout.tracks.length) return undefined;
       const leafPrefix = `${layout.partPrefix}/SK${index + 1}-`;
       const profiles = linearByItem.filter((part) => part.key.startsWith(leafPrefix));
-      const frame = system.frame && collectFrame(leaf, profiles);
+      const frame = system.frame && collectFrame(leaf, profiles, layout.side === 'rear');
       if (system.frame ? !frame : !panel) return undefined;
       leaves.push({
         filling: { key, ...(panel && { panel }) },
@@ -57,7 +59,13 @@ export function collectFronts(
       });
     }
     const code = codes?.get(layout.tierId);
-    fronts.push({ layout, leaves, tracks, code: code ? `${code} · ` : '' });
+    const side = rearModules.has(layout.tierId) ? (layout.side ?? 'front') : undefined;
+    const location = side ? (side === 'rear' ? 'Tył' : 'Przód') : undefined;
+    const label = [code, location]
+      .filter(Boolean)
+      .map((part) => `${part} · `)
+      .join('');
+    fronts.push({ layout, leaves, tracks, code: label, ...(side && { side }) });
   }
   return fronts;
 }
@@ -69,8 +77,9 @@ function keys({ filling, frame, profiles }: Leaf): string[] {
 export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
   for (const { leaves, layout, code } of fronts) {
     const system = plan.catalog.slidingSystem(layout.systemId);
+    const rear = layout.side === 'rear';
     if (system?.frame) {
-      for (const leaf of leaves) if (leaf.frame) planFramedLeaf(plan, leaf.frame, leaf.number, system, code);
+      for (const leaf of leaves) if (leaf.frame) planFramedLeaf(plan, leaf.frame, leaf.number, system, code, rear);
       continue;
     }
     const groups = Map.groupBy(leaves, ({ filling, profiles }) =>
@@ -104,7 +113,7 @@ export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
         facts,
         tools: ['driver'],
         warnings: ['orientation', 'verifyHardware'],
-        view: 'top',
+        view: rear ? 'rear' : 'top',
         repeat: entries.length,
       });
     }
@@ -112,9 +121,11 @@ export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
 }
 
 export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[], niche?: Niche): void {
-  for (const { layout, tracks, leaves, code } of fronts) {
+  for (const { layout, tracks, leaves, code, side } of fronts) {
     const framed = leaves.some((leaf) => leaf.frame);
     const focus = geminiMachining(layout.systemId) === 'focusII';
+    const rear = side === 'rear';
+    const view = rear ? 'rear' : 'front';
     for (const track of tracks) {
       const item = plan.catalog.item(track.itemId);
       if (item?.kind !== 'track') continue;
@@ -130,21 +141,30 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[],
         key: 'track',
         token: track.key,
         action: 'attach',
-        title: `Zamontuj ${top ? 'górny' : 'dolny'} tor ${plan.labels[track.key]}`,
+        title: `${side ? code : ''}Zamontuj ${top ? 'górny' : 'dolny'} tor ${plan.labels[track.key]}`,
         instruction:
-          niche && layout.nicheMount ? nicheTrackInstruction(top, niche, host) : trackInstruction(top, framed, focus),
+          niche && layout.nicheMount
+            ? nicheTrackInstruction(top, niche, host)
+            : trackInstruction(top, framed, focus, rear),
         add: [track.key],
         context: host ? [host.key] : [],
         facts,
         tools: ['tape', 'pencil', 'drill', 'driver'],
         warnings: ['orientation'],
+        ...(side && { view }),
         explode: top ? '-y' : '+y',
       });
     }
     const ordered = leaves.toSorted((a, b) => a.channel - b.channel || a.number - b.number);
     for (const leaf of ordered) {
       const context = [...keys(leaf), ...tracks.map((p) => p.key)];
-      const lane = leaf.channel === 0 ? 'tylnym' : 'przednim';
+      const lane = side
+        ? leaf.channel === 0
+          ? 'wewnętrznym'
+          : 'zewnętrznym'
+        : leaf.channel === 0
+          ? 'tylnym'
+          : 'przednim';
       plan.add('P9', {
         key: 'hangLeaf',
         token: leaf.filling.key,
@@ -156,7 +176,7 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[],
         context,
         focus: leaf.frame ? leaf.frame.fillings.map((f) => f.key) : [leaf.filling.key],
         warnings: ['twoPersons', 'orientation'],
-        view: 'front',
+        view,
       });
     }
     plan.add('P10', {
@@ -170,7 +190,7 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[],
       context: leaves.flatMap(keys),
       focus: leaves.map((leaf) => leaf.filling.key),
       tools: framed ? ['hex4', 'level'] : ['driver', 'level'],
-      view: 'front',
+      view,
     });
     if (layout.softCloseName) {
       plan.add('P10', {
@@ -182,15 +202,15 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[],
         context: leaves.map((leaf) => leaf.filling.key),
         tools: ['driver'],
         warnings: ['verifyHardware'],
-        view: 'detail',
+        view: rear ? 'rear' : 'detail',
       });
     }
   }
 }
 
-function trackInstruction(top: boolean, framed: boolean, focus: boolean): string {
+function trackInstruction(top: boolean, framed: boolean, focus: boolean, rear: boolean): string {
   if (framed) {
-    return 'Ustaw tor zgodnie z przekrojem RAMA/GAMA, rys. 7 na s. 3. Zachowaj orientację względem frontu zabudowy, pion obu torów i rozstaw kanałów. Załóż elementy ustalające i zamocuj tor metodą wskazaną dla dostarczonego zestawu i podłoża.';
+    return `Ustaw tor zgodnie z przekrojem RAMA/GAMA, rys. 7 na s. 3. Zachowaj orientację względem ${rear ? 'zewnętrznej krawędzi tylnego otworu szafy' : 'frontu zabudowy'}, pion obu torów i rozstaw kanałów. Załóż elementy ustalające i zamocuj tor metodą wskazaną dla dostarczonego zestawu i podłoża.`;
   }
   if (focus) {
     return top

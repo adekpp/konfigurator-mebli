@@ -72,6 +72,10 @@ export function findUnitIndex(project: Project, unitId: string): number {
   return project.units.findIndex((u) => u.id === unitId);
 }
 
+export function hasRearSlidingFront(unit: Pick<FurnitureUnit, 'fronts'>): boolean {
+  return unit.fronts.some((front) => front.kind === 'sliding' && front.side === 'rear');
+}
+
 export function findFront(
   project: Project,
   frontId: string,

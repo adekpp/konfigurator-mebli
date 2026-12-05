@@ -92,6 +92,7 @@ export function InspectorPanel({
           .find((f) => f.key === selection.key && f.kind !== 'board')
       : undefined;
   const materialUnit = panelUnit ?? unit;
+  const interiorBounds = design.interiors.find(({ tierId }) => tierId === activeModule?.tier.id)?.nodes[0]?.bounds;
   const preset = (Object.keys(presets) as PresetKey[]).find((key) => presets[key].id === project.id) ?? '';
   const orderBlocked = design.diagnostics.some((issue) => issue.severity === 'error');
   const hasSliding = project.units.some(({ fronts }) => fronts.some(({ kind }) => kind === 'sliding'));
@@ -249,10 +250,11 @@ export function InspectorPanel({
               tierId={activeModule.tier.id}
               catalog={catalog}
               dispatch={dispatch}
-              layout={design.sliding.find(
+              layouts={design.sliding.filter(
                 ({ tierId }) =>
                   tierId === (activeModule.unit.type === 'builtIn' ? activeModule.unit.id : activeModule.tier.id),
               )}
+              usableDepth={interiorBounds && interiorBounds.max.z - interiorBounds.min.z}
             />
           </Suspense>
         ) : (

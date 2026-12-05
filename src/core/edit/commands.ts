@@ -137,6 +137,7 @@ export const EditCommandSchema = z.discriminatedUnion('type', [
     type: z.literal('addSlidingFront'),
     unitId: IdSchema,
     tierId: IdSchema,
+    side: SlidingFrontSchema.shape.side,
     front: SlidingFrontInputSchema,
   }),
   z.strictObject({ type: z.literal('setSlidingFront'), frontId: IdSchema, patch: SlidingFrontPatchSchema }),
@@ -180,6 +181,8 @@ export type EditRefusalCode =
   | 'anchorNotAllowed'
   | 'anchorTaken'
   | 'tierHasSlidingFront'
+  | 'rearSlidingNeedsOpenBack'
+  | 'rearSlidingPresent'
   | 'nicheFronts'
   | 'tooDeep'
   | 'limitReached';

@@ -266,9 +266,14 @@ export function createAssemblyManualPdf(
                 'Przygotuj równe, stabilne podparcie i osłoń podłogę. Przed obracaniem zdejmij luźne elementy.',
               ]
             : []),
-          ...(data.furniture.some((u) => u.uprightStation)
+          ...(data.furniture.some((u) => u.uprightStation && !u.rearDoors)
             ? [
                 'Przy montażu pionowym dostarcz pojedyncze boki na stanowisko w pionie. Na stabilnych podporach przygotuj przestrzeń dla pracownika i narzędzi. Zamknij tył przed przemieszczeniem korpusu do ściany.',
+              ]
+            : []),
+          ...(data.furniture.some((u) => u.uprightStation && u.rearDoors)
+            ? [
+                'Do montażu pionowego szafy dwustronnej przygotuj miejsce na pracę z obu stron. Ustaw boki na stabilnych podporach. Przed przenoszeniem usztywnij ramę bez pleców i utrzymaj jej stabilizację do zamocowania na miejscu.',
               ]
             : []),
           'Sprawdź etykiety, strony wierceń i obrzeża. Dopasuj wiertła i ogranicznik głębokości do kart wierceń.',
@@ -342,6 +347,7 @@ export function createAssemblyManualPdf(
     const numbers = (key: string) =>
       data.steps.flatMap((s, i) => (s.unitId === unit.id && s.titleKey === key ? [i + 1] : []));
     const anchors = numbers('assembly.anchor'),
+      braces = numbers('assembly.stabilizeTwoSided'),
       adjust = numbers('assembly.adjustLeaf'),
       couples = numbers('assembly.couple');
     checks.push(subhead(unit.code), {
@@ -349,7 +355,9 @@ export function createAssemblyManualPdf(
         'Sprawdź wypoziomowanie korpusu i stabilność podparcia.',
         anchors.length
           ? `Sprawdź mocowanie do ściany wykonane w ${anchors.length === 1 ? 'kroku' : 'krokach'} ${anchors.join(', ')}.`
-          : 'Przed użytkowaniem sprawdź sposób zabezpieczenia szafy przed przewróceniem.',
+          : braces.length
+            ? `Sprawdź usztywnienie i zabezpieczenie szafy przed przewróceniem wykonane w kroku ${braces.join(', ')}.`
+            : 'Przed użytkowaniem sprawdź sposób zabezpieczenia szafy przed przewróceniem.',
         ...(couples.length
           ? [`Sprawdź wszystkie połączenia korpusów wykonane w krokach ${couples.join(', ')} oraz stabilność zabudowy.`]
           : []),
