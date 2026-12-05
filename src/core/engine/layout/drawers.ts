@@ -255,6 +255,7 @@ export function buildDrawerInserts(input: DrawersInput) {
             board: facadeBoard,
             catalog,
             gaps: unit.construction.frontGaps ?? { outer: 2, between: 2 },
+            topOver: unit.construction.top === 'over',
           });
         if (!facing) {
           report('facadeFit', { index: boxes.length + 1 });

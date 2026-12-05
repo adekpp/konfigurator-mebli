@@ -6,7 +6,7 @@ import type { Project } from '@/core/model/schema';
 import { buildSceneModel } from '@/render/scene/buildSceneModel';
 import { presets } from '@/state/presets';
 
-describe('Regał, komoda i szafka RTV', () => {
+describe('Korpusy i wyposażenie mebli', () => {
   function change(p: Project, edit: (u: Project['units'][number]) => void) {
     const copy = structuredClone(p);
     const unit = copy.units[0];
@@ -38,7 +38,8 @@ describe('Regał, komoda i szafka RTV', () => {
     expect(p.t).toBe(16);
     expect(panelWorldBox(p.placement, p).min.z).toBe(434);
     expect(all.interiors[0]?.drawers[0]?.facade?.handleCentre.z).toBe(450);
-    expect(all.panels.find((p) => p.role === 'top')?.w).toBe(431);
+    expect(all.panels.find((p) => p.role === 'top')?.w).toBe(447);
+    expect(all.panels.find((p) => p.role === 'bottom')?.w).toBe(431);
   });
   it('podczas pełnego wysuwu przesuwa całą skrzynkę wraz z frontem, prowadnice i nóżki pozostają przy korpusie', () => {
     for (const preset of [presets.r6, presets.r7]) {
@@ -119,12 +120,99 @@ describe('Regał, komoda i szafka RTV', () => {
     expect(d.assemblyPlan.blockers).toEqual([]);
     expect(d.assemblyPlan.steps.length).toBeGreaterThan(10);
   });
+  it.each([
+    ['r5', 800, 1800, 350, 1782, 347],
+    ['r6', 1000, 800, 450, 682, 429],
+    ['r7', 1800, 450, 400, 332, 379],
+  ] as const)('%s przykrywa boki pełnym blatem i przenosi obrzeża do listy formatek', (key, w, h, d, sideL, sideW) => {
+    const result = build(presets[key], catalog);
+    const top = result.panels.find((p) => p.role === 'top');
+    const left = result.panels.find((p) => p.role === 'sideLeft');
+    const right = result.panels.find((p) => p.role === 'sideRight');
+    if (!top || !left || !right) throw Error('Brak blatu lub boków');
+    expect(panelWorldBox(top.placement, top)).toEqual({ min: { x: 0, y: h - 18, z: 3 }, max: { x: w, y: h, z: d } });
+    for (const side of [left, right]) {
+      expect(side).toMatchObject({ l: sideL, w: sideW });
+      expect(panelWorldBox(side.placement, side).max.y).toBe(h - 18);
+      expect(side.edges).toEqual({ D1: 'abs-22x0.8-bialy' });
+      expect(
+        result.hardware.some(
+          (h) =>
+            h.assembly.action === 'join' && h.assembly.parts.includes(top.key) && h.assembly.parts.includes(side.key),
+        ),
+      ).toBe(true);
+    }
+    expect(result.cutList.find((row) => row.partKeys.includes(top.key))).toMatchObject({
+      l: w,
+      w: d - 3,
+      cutL: w - 1.6,
+      cutW: d - 3.8,
+      D1: 'abs-22x0.8-bialy',
+      S1: 'abs-22x0.8-bialy',
+      S2: 'abs-22x0.8-bialy',
+    });
+  });
+  it.each(['r5', 'r6', 'r7'] as const)('%s montuje blat z Minifix bez wiercenia od góry', (key) => {
+    const result = build(presets[key], catalog);
+    expect(result.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(result.assemblyPlan.blockers).toEqual([]);
+    const top = result.panels.find((p) => p.role === 'top');
+    if (!top) throw Error('Brak blatu');
+    expect(top.machining.filter((hole) => hole.purpose === 'camBolt').length).toBeGreaterThan(0);
+    expect(top.machining.filter((hole) => hole.face === 'B')).toEqual([]);
+  });
+  it.each(['r5', 'r6', 'r7'] as const)('%s dopuszcza montaż blatu na konfirmaty', (key) => {
+    const result = change(presets[key], (u) => {
+      u.construction.connector = { systemId: 'konfirmat-7x50', autoSwitch: false };
+    });
+    expect(result.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(result.assemblyPlan.blockers).toEqual([]);
+    expect(result.panels.find((p) => p.role === 'top')?.machining).toContainEqual(
+      expect.objectContaining({ face: 'B', purpose: 'confirmat', depth: 'through' }),
+    );
+  });
+  it('zachowuje wymiary zapisanego R7 z wieńcem między bokami', () => {
+    for (const explicit of [true, false]) {
+      const result = change(presets.r7, (u) => {
+        u.construction.connector = { systemId: 'konfirmat-7x50', autoSwitch: false };
+        if (explicit) u.construction.top = 'between';
+        else delete u.construction.top;
+      });
+      expect(result.panels.find((p) => p.role === 'top')).toMatchObject({ l: 1764, w: 379 });
+      expect(result.panels.find((p) => p.role === 'sideLeft')).toMatchObject({ l: 350, w: 379 });
+      expect(result.panels.filter((p) => p.role === 'drawerFacade').map((p) => [p.l, p.w])).toEqual([
+        [374, 346],
+        [374, 346],
+      ]);
+    }
+  });
+  it.each(['r1a', 'r1b', 'r2', 'r3', 'r4'] as const)('%s zachowuje osadzenie drzwi po zmianie blatu', (key) => {
+    const before = build(presets[key], catalog);
+    const result = change(presets[key], (u) => {
+      u.construction.top = 'over';
+    });
+    expect(result.diagnostics.filter(({ severity }) => severity === 'error')).toEqual([]);
+    expect(result.assemblyPlan.blockers).toEqual([]);
+    expect(result.sliding).toEqual(before.sliding);
+    expect(result.interiors.map((i) => i.hinged)).toEqual(before.interiors.map((i) => i.hinged));
+    expect(result.niches).toEqual(before.niches);
+    expect(result.modules).toEqual(before.modules);
+    for (const module of result.modules) {
+      const top = result.panels.find((p) => p.key === `${module.partPrefix}/top`);
+      if (!top) throw Error('Brak blatu modułu');
+      const box = panelWorldBox(top.placement, top);
+      expect(box.min.x).toBe(module.bounds.min.x);
+      expect(box.max.x).toBe(module.bounds.max.x);
+      expect(box.max.y).toBe(module.bounds.max.y);
+    }
+  });
   it('R6 — cztery prowadnice 400 mm, rzeczywiste cztery fronty i mocowania', () => {
     const d = build(presets.r6, catalog),
       layout = d.interiors[0];
     expect(layout?.drawers.map((dd) => dd.nl)).toEqual([400, 400, 400, 400]);
     const fronts = d.panels.filter((p) => p.role === 'drawerFacade');
     expect(fronts.map((p) => p.l)).toEqual([996, 996, 996, 996]);
+    expect(fronts.map((p) => p.w)).toEqual([181, 164, 164, 163]);
     expect(fronts.map((p) => p.machining.length)).toEqual([10, 10, 10, 10]);
     expect(d.hardware.filter((f) => f.itemId === 'blum-z9610e1')).toHaveLength(4);
     expect(layout?.legs).toHaveLength(6);
@@ -138,11 +226,16 @@ describe('Regał, komoda i szafka RTV', () => {
     const d = build(presets.r7, catalog),
       layout = d.interiors[0];
     expect(layout?.drawers.map((dd) => dd.nl)).toEqual([350, 350]);
-    expect(
-      d.panels
-        .filter((p) => p.role === 'drawerFacade')
-        .map((p) => p.machining.filter((h) => h.purpose === 'facadePilot').length),
-    ).toEqual([4, 4]);
+    const fronts = d.panels.filter((p) => p.role === 'drawerFacade');
+    expect(fronts.map((p) => [p.l, p.w])).toEqual([
+      [374, 328],
+      [374, 328],
+    ]);
+    expect(fronts.map((p) => panelWorldBox(p.placement, p).max)).toEqual([
+      { x: 376, y: 430, z: 400 },
+      { x: 1798, y: 430, z: 400 },
+    ]);
+    expect(fronts.map((p) => p.machining.filter((h) => h.purpose === 'facadePilot').length)).toEqual([4, 4]);
     expect(layout?.legs).toHaveLength(10);
     expect(d.hardware.filter((f) => f.itemId === 'klimas-kmh-4x30')).toHaveLength(8);
     expect(d.linear.filter((f) => f.itemId === 'blum-z31l1036a')).toHaveLength(0);

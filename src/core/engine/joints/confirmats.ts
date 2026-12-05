@@ -16,7 +16,9 @@ export function cabinetContacts(panels: readonly PlacedPanel[]): Contact[] {
   const hosts = panels.filter(
     ({ panel }) => SIDES.has(panel.role) || CROSS_PANELS.has(panel.role) || panel.role === 'partition',
   );
-  const guests = panels.filter(({ panel }) => BETWEEN_SIDES.has(panel.role) || panel.role === 'partition');
+  const guests = panels.filter(
+    ({ panel }) => SIDES.has(panel.role) || BETWEEN_SIDES.has(panel.role) || panel.role === 'partition',
+  );
   for (const host of hosts) {
     for (const guest of guests) {
       if (!isButtJoint(host.panel, guest.panel)) continue;
@@ -32,6 +34,7 @@ function isButtJoint(host: Panel, guest: Panel): boolean {
   const guestRole: string = guest.role;
   return (
     (SIDES.has(hostRole) && BETWEEN_SIDES.has(guestRole)) ||
+    (hostRole === 'top' && SIDES.has(guestRole)) ||
     (CROSS_PANELS.has(hostRole) && guestRole === 'partition') ||
     (hostRole === 'partition' && guestRole === 'fixedShelf')
   );

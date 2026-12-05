@@ -70,11 +70,11 @@ function buildModule(
     return { ...EMPTY, diagnostics: [error(target, 'catalog.missingBoard', { id: missing ?? materials.carcass })] };
   }
 
-  const applied = [...iterateNodes(tier.interior)].some(
-    (n) => n.kind === 'cell' && n.insert?.kind === 'drawers' && n.insert.placement === 'external',
+  const externalDrawerCells = [...iterateNodes(tier.interior)].flatMap((node) =>
+    node.kind === 'cell' && node.insert?.kind === 'drawers' && node.insert.placement === 'external' ? [node.id] : [],
   );
-  const face = applied ? catalog.board(materials.fronts ?? materials.carcass) : undefined;
-  if (applied && !face)
+  const face = externalDrawerCells.length ? catalog.board(materials.fronts ?? materials.carcass) : undefined;
+  if (externalDrawerCells.length && !face)
     return {
       ...EMPTY,
       diagnostics: [error(target, 'catalog.missingBoard', { id: materials.fronts ?? materials.carcass })],
@@ -106,6 +106,7 @@ function buildModule(
     ...(groove && { rearPlinthInset: groove.inset + groove.w }),
     baseSetback: construction.base?.setback ?? 0,
     precision,
+    ...(construction.top === 'over' && { topOver: { frontExtension: face?.tAct ?? 0 } }),
   });
   if (!carcass) return { ...EMPTY, diagnostics: [error(target, 'carcass.dimensions')] };
   const front = unit.fronts.find(
@@ -171,6 +172,7 @@ function buildModule(
     catalog,
     project.cuttingService,
     Boolean(front),
+    construction.top === 'over' ? externalDrawerCells : [],
   );
   const drawers = buildDrawerInserts({
     prefix,
@@ -370,11 +372,7 @@ export function build(project: Project, catalog: Catalog): BuildResult {
       niches.push(niche);
     }
     units.push(unit);
-    if (
-      (unit.type === 'builtIn' && !niche) ||
-      unit.construction.top === 'over' ||
-      unit.construction.bottom === 'over'
-    ) {
+    if ((unit.type === 'builtIn' && !niche) || unit.construction.bottom === 'over') {
       diagnostics.push(error(unit.id, 'carcass.unsupported'));
       continue;
     }

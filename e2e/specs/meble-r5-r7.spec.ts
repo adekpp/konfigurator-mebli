@@ -17,6 +17,12 @@ test('przełącza regał i szafkę RTV, zachowuje wnętrze przy zmianie typu i p
   await preset.selectOption('r7');
   await expect(kind).toHaveValue('tvUnit');
   await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
+  const top = page.getByLabel('Górna płyta', { exact: true });
+  await expect(top).toHaveValue('over');
+  await top.selectOption('between');
+  await expect(top).toHaveValue('between');
+  await page.getByRole('button', { name: 'Cofnij', exact: true }).click();
+  await expect(top).toHaveValue('over');
   await expect(page.getByLabel('Model nóżek')).toHaveValue('gtv-sqa100-01');
   await page.getByRole('navigation', { name: 'Tryb widoku' }).getByRole('button', { name: '3D', exact: true }).click();
   const scene = page.getByRole('region', { name: 'Podgląd 3D' });
@@ -31,6 +37,16 @@ test('przełącza regał i szafkę RTV, zachowuje wnętrze przy zmianie typu i p
   await expect(open).toHaveAttribute('aria-pressed', 'true');
   await open.click();
   await expect(open).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByRole('banner').getByRole('button', { name: 'Eksport', exact: true }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Pobierz CSV', exact: true }).click();
+  const rows = (await readFile(await (await download).path(), 'utf8')).split('\r\n').map((line) => line.split(';'));
+  const cap = rows.find((row) => row[1] === 'RTV1-WG');
+  expect(cap?.slice(6, 8)).toEqual(['1800', '397']);
+  const facades = rows.filter((row) => row[1]?.includes('-FZ'));
+  expect(facades.flatMap((row) => row[1]?.split(', ') ?? [])).toHaveLength(2);
+  expect(facades.every((row) => row[6] === '374' && row[7] === '328')).toBe(true);
 });
 
 test('zmienia zabudowę z trzema korpusami na regał i przywraca pomiary oraz wspólne drzwi', async ({ page }) => {

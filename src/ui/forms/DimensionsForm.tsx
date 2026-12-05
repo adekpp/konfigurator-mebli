@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import { type FasteningSymbol, fasteningGlyph } from '@/catalog/fasteningSymbols';
 import type { AssemblyBlocker } from '@/core/assembly/types';
 import type { Catalog } from '@/core/catalog/types';
@@ -62,6 +62,7 @@ function ConnectorIllustration({ minifix }: { minifix: boolean }) {
 }
 
 export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatch, children }: DimensionsFormProps) {
+  const topFieldId = useId();
   const copy = pl.configuration;
   const { construction } = unit;
   const setConstruction = (patch: Partial<Construction>) =>
@@ -81,6 +82,8 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
     setConstruction({ base: { kind: 'legs', legSystemId: id, h } });
   };
   const gaps = construction.frontGaps ?? { outer: 2, between: 2 };
+  const externalDrawers = unit.bodies.some((body) => body.tiers.some((tier) => hasExternalDrawers(tier.interior)));
+  const overlayDoors = unit.fronts.some((front) => front.kind === 'hinged' && front.style === 'overlay');
   const typeNames: Record<FurnitureUnit['type'], string> = {
     wardrobe: 'Szafa wolnostojąca',
     builtIn: 'Szafa wnękowa',
@@ -145,6 +148,11 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
               onCommit={(value) => dispatch({ type: 'setUnitDims', unitId: unit.id, dims: { [axis]: value } })}
             />
           ))}
+        {overlayDoors && (
+          <p className="text-muted-foreground text-xs">
+            Podana głębokość dotyczy korpusu. Z przodu dolicz grubość drzwi nakładanych i miejsce na uchwyty.
+          </p>
+        )}
         <NumberField
           label={copy.ceiling}
           value={ceilingH}
@@ -249,6 +257,28 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
           </fieldset>
           <fieldset className="grid min-w-0 gap-3 border-t pt-3">
             <legend className="pr-1 font-semibold text-sm">{copy.construction}</legend>
+            <div className="grid gap-1">
+              <label htmlFor={topFieldId} className="font-medium text-sm">
+                Górna płyta
+              </label>
+              <select
+                id={topFieldId}
+                className={fieldClass}
+                value={construction.top ?? 'between'}
+                aria-describedby={`${topFieldId}-description`}
+                onChange={(event) =>
+                  setConstruction({ top: event.currentTarget.value === 'over' ? 'over' : 'between' })
+                }
+              >
+                <option value="over">Blat na bokach</option>
+                <option value="between">Płyta między bokami</option>
+              </select>
+              <p id={`${topFieldId}-description`} className="text-muted-foreground text-xs">
+                {construction.top === 'over'
+                  ? `Blat przykrywa górne krawędzie boków.${externalDrawers ? ' Zamknięte fronty szuflad mieszczą się pod blatem.' : ''}`
+                  : 'Boki dochodzą do pełnej wysokości mebla. Górna płyta opiera się na łącznikach między bokami.'}
+              </p>
+            </div>
             <label className="grid gap-1 font-medium text-sm">
               {copy.back}
               <select
@@ -366,6 +396,9 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
                 <option value="minifix-15-m200">Häfele Minifix 15 z kołkami 8 × 35</option>
               </select>
             </label>
+            {construction.top === 'over' && (
+              <p className="text-muted-foreground text-xs">Minifix ukrywa łączniki pod blatem.</p>
+            )}
             <ConnectorIllustration minifix={construction.connector?.systemId === 'minifix-15-m200'} />
             <label className="flex min-h-8 items-center gap-2 text-sm">
               <input
@@ -376,10 +409,7 @@ export function DimensionsForm({ unit, catalog, ceilingH, assemblyIssue, dispatc
               />
               {copy.wallFixing}
             </label>
-            {(unit.type === 'chest' ||
-              unit.type === 'tvUnit' ||
-              construction.frontGaps ||
-              unit.bodies.some((body) => body.tiers.some((tier) => hasExternalDrawers(tier.interior)))) && (
+            {(unit.type === 'chest' || unit.type === 'tvUnit' || construction.frontGaps || externalDrawers) && (
               <fieldset className="grid gap-3">
                 <legend className="font-medium text-sm">Szczeliny frontów</legend>
                 {(

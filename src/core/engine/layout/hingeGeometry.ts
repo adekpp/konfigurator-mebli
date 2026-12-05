@@ -78,10 +78,15 @@ export function prepareHinged(
   catalog: Catalog,
   service: CuttingServiceProfile,
   sliding: boolean,
+  externalDrawerCells: readonly string[],
 ) {
   const diagnostics: Diagnostic[] = [];
   const drafts: HingedDraft[] = [];
   const byId = new Map(nodes.map((n) => [n.id, n.bounds]));
+  const drawerOpenings = externalDrawerCells.flatMap((id) => {
+    const box = byId.get(id);
+    return box ? [box] : [];
+  });
   const fronts = unit.fronts.flatMap((f) => {
     const box = f.kind === 'hinged' && byId.get(f.covers);
     return f.kind === 'hinged' && box ? [{ front: f, box }] : [];
@@ -105,22 +110,22 @@ export function prepareHinged(
       diagnostics.push(hingeError(front.id, 'system'));
       continue;
     }
+    const otherOpenings = [...other.filter((o) => o.front.style === 'overlay').map((o) => o.box), ...drawerOpenings];
     const bounds = Object.fromEntries(
-      faces.map((face) => [
-        face,
-        faceBound(
-          face,
-          box,
-          other.filter((o) => o.front.style === 'overlay').map((o) => o.box),
-          structure,
-        ),
-      ]),
+      faces.map((face) => [face, faceBound(face, box, otherOpenings, structure)]),
     ) as Record<Face, FaceBound>;
     const inset = front.style === 'inset';
     const left = inset ? box.min.x + 2 : bounds.left.edge;
     const right = inset ? box.max.x - 2 : bounds.right.edge;
     const y = inset ? box.min.y + 2 : bounds.bottom.edge;
-    const top = inset ? box.max.y - 2 : bounds.top.edge;
+    const overlayZ = opening.zFront + 1.5;
+    const cap = bounds.top.host;
+    const underCap = cap?.role === 'top' && panelWorldBox(cap.placement, cap).max.z > overlayZ + EPS;
+    const top = inset
+      ? box.max.y - 2
+      : underCap
+        ? box.max.y - (unit.construction.frontGaps?.outer ?? 2)
+        : bounds.top.edge;
     for (let i = 0; i < front.leaves; i++) {
       const side = front.leaves === 2 ? (i === 0 ? 'L' : 'R') : (front.hingeSide ?? 'L');
       const key = `${prefix}/hinged:${front.id}:F${i + 1}`;
@@ -151,7 +156,7 @@ export function prepareHinged(
       const w = q((right - left - (front.leaves - 1) * 3) / front.leaves, service.precision, 'down');
       const h = q(top - y, service.precision, 'down');
       const x = side === 'L' ? left : right - w;
-      const z = inset ? opening.zFront - board.tAct : opening.zFront + 1.5;
+      const z = inset ? opening.zFront - board.tAct : overlayZ;
       const mode = inset ? 'inset' : mount.shared ? 'half' : 'full';
       const overlay = side === 'L' ? box.min.x - left : right - box.max.x;
       const required = overlay - system.variants[mode].offset;

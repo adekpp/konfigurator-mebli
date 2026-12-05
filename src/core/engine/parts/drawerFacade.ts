@@ -20,11 +20,12 @@ interface Input {
   board: Board;
   catalog: Catalog;
   gaps: { outer: number; between: number };
+  topOver: boolean;
 }
 
-/** Front pokrywa cały skrajny wieniec/bok i pół grubości wspólnej przegrody lub półki. */
+/** Nakładany front wchodzi pod blat. Na bokach i pozostałych wieńcach zachowuje zakład. */
 export function buildDrawerFacade(input: Input) {
-  const { drawer, board, catalog, hosts, bounds, y, slot, gaps, precision } = input;
+  const { drawer, board, catalog, hosts, bounds, y, slot, gaps, precision, topOver } = input;
   const handle = catalog.item('gtv-ray-128');
   if (
     handle?.kind !== 'frontPull' ||
@@ -51,7 +52,7 @@ export function buildDrawerFacade(input: Input) {
   const x0 = bounds.min.x - overlay(hosts[0]),
     x1 = bounds.max.x + overlay(hosts[1]);
   const y0 = y - overlay(lower),
-    y1 = y + slot + overlay(upper);
+    y1 = y + slot + (topOver && upper?.role === 'top' ? -gaps.outer : overlay(upper));
   const l = q(x1 - x0, precision, 'down'),
     w = q(y1 - y0, precision, 'down');
   if (l < handle.length + 8 || w < 46) return undefined;
