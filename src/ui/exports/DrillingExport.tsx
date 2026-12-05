@@ -54,6 +54,7 @@ export function DrillingExport({ design, catalog, projectName }: DrillingExportP
         <select
           className={fieldClass}
           value={panel?.key ?? ''}
+          title={panel && `${design.partLabels[panel.key] ?? panel.key} · ${PANEL_NAMES[panel.role]}`}
           disabled={busy || !design.panels.length}
           onChange={(event) => {
             setPartKey(event.target.value);
