@@ -26,8 +26,16 @@ export const deriveGtvH45Prestige: DeriveDrawerSystem = (input, system) => {
   // Czoło i tył mieszczą się między bokami. Rysunek GTV dopuszcza ±0,2 mm dla każdej z dwóch prowadnic.
   const nominalBoxWidth = openingWidth - 2 * system.sideClearance;
   const nominalEndWidth = nominalBoxWidth - 2 * sideThickness;
-  if (nominalEndWidth <= 0 || nominalBoxWidth - 2 * system.sideTolerance > runner.nl + EPS)
-    return { ok: false, reason: 'width' };
+  if (nominalEndWidth <= 0) return { ok: false, reason: 'widthNarrow' };
+  if (nominalBoxWidth - 2 * system.sideTolerance > runner.nl + EPS) {
+    const automatic = nl === 'auto' ? undefined : deriveGtvH45Prestige({ ...input, nl: 'auto' }, system);
+    return {
+      ok: false,
+      reason: 'width',
+      runnerLength: runner.nl,
+      ...(automatic?.ok && { automaticLength: automatic.nl }),
+    };
+  }
 
   // Najbliższy dostępny wymiar, jednocześnie ograniczony warunkiem SKW ≤ NL.
   const maxEndWidth = q(runner.nl - 2 * sideThickness, precision, 'down');

@@ -193,7 +193,14 @@ export function buildDrawerInserts(input: DrawersInput) {
           system.metal && ['depth', 'precision', 'length', 'height'].includes(supply.reason)
             ? `metal${supply.reason[0]?.toUpperCase()}${supply.reason.slice(1)}`
             : supply.reason,
-          { index: boxes.length + 1, ...(system.metal && { minimum: metalMin }) },
+          {
+            index: boxes.length + 1,
+            ...(system.metal && { minimum: metalMin }),
+            ...(supply.reason === 'width' && {
+              runnerLength: supply.runnerLength,
+              ...(supply.automaticLength !== undefined && { automaticLength: supply.automaticLength }),
+            }),
+          },
         );
         break;
       }

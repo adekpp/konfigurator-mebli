@@ -363,8 +363,16 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Same płyty szuflady ważą ${formatNumber(num(params, 'mass'), 1)} kg przy limicie prowadnic ${text('limit')} kg. Zmniejsz szufladę lub wybierz lżejszy materiał.`;
     case 'drawer.depth':
       return 'Za drzwiami brakuje głębokości na wybraną prowadnicę i 10 mm zapasu. Skróć prowadnicę lub pogłęb szafę.';
-    case 'drawer.width':
-      return 'Szerokość skrzynki musi mieścić się między prowadnicami i nie może przekraczać ich długości. Dopasuj szerokość komory, dystanse lub prowadnice.';
+    case 'drawer.width': {
+      const length = typeof params.runnerLength === 'number' ? ` ${mm('runnerLength')}` : '';
+      const fix =
+        typeof params.automaticLength === 'number'
+          ? `W polu „Długość prowadnic” wybierz „Automatycznie”, aby dobrać prowadnice ${mm('automaticLength')}.`
+          : 'Zwęź komorę albo wybierz inny system szuflad.';
+      return `Prowadnice${length} są za krótkie dla tak szerokiej szuflady. ${fix}`;
+    }
+    case 'drawer.widthNarrow':
+      return 'W tej komorze brakuje miejsca na szufladę i prowadnice. Poszerz komorę.';
     case 'drawer.precision':
       return 'Krok cięcia nie zapewnia luzu 12,5–12,9 mm na obie prowadnice z osobna. Wybierz dokładniejsze cięcie lub zmień szerokość komory.';
     case 'drawer.passage':
