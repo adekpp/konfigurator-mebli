@@ -76,7 +76,7 @@ function ModuleOutline({ bounds }: { bounds: Box3 }) {
   }, [bounds]);
   return (
     <box3Helper
-      args={[box, 0x346855]}
+      args={[box, 0x275b9e]}
       material-depthTest={false}
       material-transparent
       material-opacity={0.8}
@@ -198,7 +198,7 @@ export default function SceneViewport({
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Podgląd 3D">
       <div
-        className="min-h-[clamp(20rem,48svh,32rem)] flex-1 bg-[radial-gradient(ellipse_at_36%_18%,#f8f6f1_5%,#ece9e1_68%,#ddd8ce_100%)] lg:min-h-64"
+        className="min-h-[clamp(16rem,37svh,30rem)] flex-1 bg-(image:--studio-background) lg:min-h-64"
         style={{ cursor: hoveredKey ? 'pointer' : 'grab' }}
       >
         <CanvasBoundary fallback={<Unavailable />}>
@@ -234,7 +234,7 @@ export default function SceneViewport({
           </Canvas>
         </CanvasBoundary>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-background px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t bg-card px-2.5 py-2 sm:px-4">
         <fieldset className="flex min-w-0 flex-wrap gap-1">
           <legend className="sr-only">Ustawienie kamery</legend>
           {presets.map(({ id, label, name }) => (

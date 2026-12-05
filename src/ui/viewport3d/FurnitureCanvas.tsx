@@ -223,13 +223,13 @@ export function Furniture({
   onHover,
   onClick,
 }: FurnitureProps) {
-  const [builder] = useState(() => new FurnitureBuilder());
+  const invalidate = useThree((state) => state.invalidate);
+  const [builder] = useState(() => new FurnitureBuilder({ baseUrl: import.meta.env.BASE_URL, invalidate }));
   const offsets = useRef(new Map<string, number>());
   const motion = useRef<Motion | null>(null);
   const handled = useRef<LeafAction | null>(null);
   const drawerOffsets = useRef(new Map<string, number>());
   const drawerMotions = useRef<Motion[]>([]);
-  const invalidate = useThree((state) => state.invalidate);
 
   useLayoutEffect(() => () => builder.dispose(), [builder]);
 

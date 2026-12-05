@@ -1,7 +1,8 @@
-import { type Mesh, Vector3 } from 'three';
+import { BoxGeometry, type Mesh, Vector3 } from 'three';
 import { expect, it, vi } from 'vitest';
 import { axis6 } from '@/core/geometry/axis6';
 import type { SceneBox } from '@/render/scene/buildSceneModel';
+import { boardTextureGeometry } from './boardTextures';
 import { FurnitureBuilder } from './FurnitureBuilder';
 
 const panel: SceneBox = {
@@ -52,4 +53,24 @@ it('podświetla wszystkie formatki diagnostyki bez zmiany zaznaczenia', () => {
   builder.highlight(null, 'selected');
   expect(visibility()).toEqual([false, false, true, false]);
   builder.dispose();
+});
+
+it('skaluje usłojenie w milimetrach i zachowuje je wzdłuż długości formatki', () => {
+  const cube = new BoxGeometry();
+  const wood: SceneBox = { ...panel, surfaces: ['raw', 'raw', 'band', 'raw', 'wood', 'wood'], faceFinish: 'oak' };
+  const full = boardTextureGeometry(cube, wood);
+  const shorter = boardTextureGeometry(cube, { ...wood, size: { ...panel.size, x: 1000 } });
+  const groove = boardTextureGeometry(cube, {
+    ...wood,
+    size: { ...panel.size, y: 200 },
+    textureOffset: { x: 0, y: 200, z: 0 },
+  });
+  const fullUV = full.getAttribute('uv');
+  const shortUV = shorter.getAttribute('uv');
+  const grooveUV = groove.getAttribute('uv');
+  expect(fullUV.getX(16)).toBeCloseTo(fullUV.getX(17));
+  expect(fullUV.getY(17) - fullUV.getY(16)).toBeCloseTo(2000 / 1800);
+  expect(shortUV.getY(17) - shortUV.getY(16)).toBeCloseTo(1000 / 1800);
+  expect(fullUV.getX(16) - grooveUV.getX(18)).toBeCloseTo(200 / 1800);
+  for (const geometry of [cube, full, shorter, groove]) geometry.dispose();
 });

@@ -85,7 +85,13 @@ export function CutListExport({ design, project, catalog }: CutListExportProps) 
         </label>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" size="sm" disabled={unavailable || Boolean(busy)} onClick={() => void exportFile('csv')}>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={unavailable || Boolean(busy)}
+          onClick={() => void exportFile('csv')}
+        >
           {copy.downloadCsv}
         </Button>
         <Button

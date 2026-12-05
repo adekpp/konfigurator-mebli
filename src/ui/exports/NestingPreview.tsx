@@ -21,14 +21,13 @@ function SheetDrawing({ material, sheet, number }: { material: MaterialLayout; s
         role="img"
         aria-label={`Rozkrój arkusza ${number}, ${material.name}, ${dimensions(sheetWidth, sheetHeight)}`}
       >
-        <rect width={sheetWidth} height={sheetHeight} fill="#dfdccf" />
+        <rect width={sheetWidth} height={sheetHeight} className="fill-muted" />
         <rect
           x={trim}
           y={trim}
           width={sheetWidth - 2 * trim}
           height={sheetHeight - 2 * trim}
-          fill="#f2f0e9"
-          stroke="#787666"
+          className="fill-card stroke-muted-foreground"
           strokeDasharray="4 3"
           vectorEffect="non-scaling-stroke"
         />
@@ -42,8 +41,7 @@ function SheetDrawing({ material, sheet, number }: { material: MaterialLayout; s
               y={part.y}
               width={part.width}
               height={part.height}
-              fill="#c3d7c9"
-              stroke="#446954"
+              className="fill-secondary stroke-primary"
               vectorEffect="non-scaling-stroke"
             />
             {part.height >= fontSize && part.width > fontSize * String(index + 1).length && (
@@ -52,7 +50,7 @@ function SheetDrawing({ material, sheet, number }: { material: MaterialLayout; s
                 y={part.y + part.height / 2}
                 textAnchor="middle"
                 dominantBaseline="central"
-                fill="#243d2f"
+                className="fill-secondary-foreground"
                 fontSize={Math.min(fontSize, part.height * 0.75)}
               >
                 {part.width > fontSize * (part.label.length * 0.65 + 1) ? part.label : index + 1}

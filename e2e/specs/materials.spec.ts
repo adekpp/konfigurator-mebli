@@ -112,3 +112,14 @@ test('wyszukuje front komody po serii producenta i eksportuje go z osobnym obrze
   expect(frontRow[18]).toContain('Lico B przeznacz na widoczną stronę frontu.');
   expect(partRow(rows, 'KM1-BL')[10]).toBe('abs-22x0.8-bialy');
 });
+
+test('nie proponuje płyty korpusu, gdy jej grubość nie pasuje do drzwi przesuwnych', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Kroki' }).getByRole('button', { name: 'Materiały' }).click();
+  const inspector = page.getByRole('complementary', { name: 'Inspektor' });
+  await inspector.getByRole('button', { name: /Szary jasny.*25 mm/ }).click();
+  await inspector.getByRole('combobox', { name: 'Elementy' }).selectOption('fronts');
+  await expect(inspector.getByText('Płyta korpusu nie pasuje do systemu frontów.', { exact: false })).toBeVisible();
+  await expect(inspector.getByRole('button', { name: 'Użyj materiału korpusu' })).toHaveCount(0);
+  await expect(inspector.getByRole('button', { name: /biały \(uni\).*18 mm/ })).toHaveAttribute('aria-pressed', 'true');
+});

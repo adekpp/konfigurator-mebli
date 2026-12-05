@@ -1,10 +1,12 @@
+import { SlidersHorizontal } from 'lucide-react';
 import { useMemo } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { BuildResult, PartKey } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
 import type { Bounds2 } from '@/drawings/ir';
-import { pl, type ViewModeKey } from '@/i18n/pl';
+import { formatNumber, pl, type ViewModeKey } from '@/i18n/pl';
+import { Button } from '@/ui/components/ui/button';
 import type { ViewFocus } from '@/ui/diagnosticTargets';
 import { FrontDrawing } from '@/ui/drawings/FrontDrawing';
 import { frontDrawingInput } from '@/ui/drawings/frontDrawingInput';
@@ -24,6 +26,7 @@ interface ViewportProps {
   readonly nesting: NestingViewState;
   readonly mode: ViewModeKey;
   readonly onModeChange: (mode: ViewModeKey) => void;
+  readonly onShowInspector: () => void;
   readonly design: BuildResult;
   readonly catalog: Catalog;
   readonly project: Project;
@@ -46,6 +49,7 @@ export function Viewport({
   nesting,
   mode,
   onModeChange,
+  onShowInspector,
   design,
   catalog,
   project,
@@ -82,25 +86,39 @@ export function Viewport({
   }
 
   return (
-    <main id="project-viewport" className="flex min-h-0 min-w-0 flex-col">
-      <nav className="flex items-center gap-1 overflow-x-auto border-b px-3 py-2" aria-label="Tryb widoku">
-        {MODES.map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={m === mode}
-            onClick={() => onModeChange(m)}
-            className={cn(
-              'shrink-0 rounded-md px-3 py-1 text-sm transition-colors hover:bg-accent',
-              m === mode && 'bg-secondary font-medium',
-            )}
+    <main id="project-viewport" tabIndex={-1} className="flex min-h-0 min-w-0 flex-col bg-workspace">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b bg-card px-2.5 py-1.5 sm:px-4">
+        <nav className="flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-1" aria-label="Tryb widoku">
+          {MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={m === mode}
+              onClick={() => onModeChange(m)}
+              className={cn(
+                'min-h-8 shrink-0 rounded-md px-2.5 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+                m === mode ? 'bg-secondary text-secondary-foreground' : 'text-muted-foreground',
+              )}
+            >
+              {pl.viewModes[m]}
+            </button>
+          ))}
+        </nav>
+        <Button type="button" variant="outline" size="sm" className="ms-auto lg:hidden" onClick={onShowInspector}>
+          <SlidersHorizontal aria-hidden="true" />
+          Ustawienia
+        </Button>
+        {mode === 'view3d' && unit && (
+          <span
+            className="hidden shrink-0 text-muted-foreground text-xs tabular-nums xl:inline"
+            title="Szerokość × wysokość × głębokość"
           >
-            {pl.viewModes[m]}
-          </button>
-        ))}
-      </nav>
+            {[unit.dims.w, unit.dims.h, unit.dims.d].map((value) => formatNumber(value)).join(' × ')} mm
+          </span>
+        )}
+      </div>
       {modules.length > 1 && activeModule && (
-        <label className="flex items-center gap-2 border-b px-4 py-2 text-sm">
+        <label className="flex flex-wrap items-center gap-2 border-b bg-card px-4 py-2 text-sm">
           Edytowany korpus
           <select
             className={`${fieldClass} max-w-56`}

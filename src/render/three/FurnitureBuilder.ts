@@ -12,6 +12,7 @@ import {
 import { dirOf } from '@/core/geometry/axis6';
 import type { Vec3 } from '@/core/geometry/vec';
 import type { SceneBox, SceneModel, Surface } from '@/render/scene/buildSceneModel';
+import { BoardTextures, boardTextureGeometry } from './boardTextures';
 import { mirrorEnvironment } from './mirrorEnvironment';
 
 export const MM_TO_METRES = 0.001;
@@ -38,6 +39,10 @@ function sameVector(left: Vec3, right: Vec3): boolean {
   return left.x === right.x && left.y === right.y && left.z === right.z;
 }
 
+function sameOffset(left: Vec3 | undefined, right: Vec3 | undefined): boolean {
+  return left === right || (left !== undefined && right !== undefined && sameVector(left, right));
+}
+
 /** Jeden zestaw zasobów GPU dla sceny, z aktualizacją obiektów według kluczy formatek. */
 export class FurnitureBuilder {
   readonly group = new Group();
@@ -62,6 +67,7 @@ export class FurnitureBuilder {
     toneMapped: false,
   });
   private readonly materials = new Map<string, MeshStandardMaterial>();
+  private readonly boardTextures: BoardTextures | undefined;
   private reflection: ReturnType<typeof mirrorEnvironment> | undefined;
   private readonly entries = new Map<string, MeshEntry>();
   private readonly byLeaf = new Map<string, MeshEntry[]>();
@@ -72,6 +78,10 @@ export class FurnitureBuilder {
   private hoveredKey: string | null = null;
   private selectedKey: string | null = null;
   private highlightedKeys = new Set<string>();
+
+  constructor(preview?: { readonly baseUrl: string; readonly invalidate: () => void }) {
+    this.boardTextures = preview && new BoardTextures(preview.baseUrl, preview.invalidate);
+  }
 
   update(model: SceneModel): void {
     const remaining = new Set(this.entries.keys());
@@ -84,7 +94,7 @@ export class FurnitureBuilder {
       if (entry) {
         this.updateMesh(entry, box);
       } else {
-        const mesh = new Mesh(this.cube, this.materialsFor(box));
+        const mesh = new Mesh(this.geometryFor(box), this.materialsFor(box));
         mesh.userData = { partKey: box.partKey, leafId: box.leafId, drawerId: box.drawerId, boxId: box.id };
         this.place(mesh, box);
         const outline = new LineSegments(this.edges, this.hoverLine);
@@ -113,7 +123,10 @@ export class FurnitureBuilder {
 
     for (const id of remaining) {
       const entry = this.entries.get(id);
-      if (entry) this.group.remove(entry.mesh);
+      if (entry) {
+        this.group.remove(entry.mesh);
+        this.disposeGeometry(entry.mesh.geometry);
+      }
       this.entries.delete(id);
     }
   }
@@ -147,6 +160,7 @@ export class FurnitureBuilder {
   }
 
   dispose(): void {
+    for (const { mesh } of this.entries.values()) this.disposeGeometry(mesh.geometry);
     this.group.clear();
     this.entries.clear();
     this.byLeaf.clear();
@@ -158,15 +172,21 @@ export class FurnitureBuilder {
     this.diagnosticLine.dispose();
     for (const material of this.materials.values()) material.dispose();
     this.materials.clear();
+    this.boardTextures?.dispose();
     this.reflection?.environment.dispose();
     this.reflection?.finish.dispose();
   }
 
   private updateMesh(entry: MeshEntry, box: SceneBox): void {
     const old = entry.box;
+    const sameSize = sameVector(old.size, box.size);
+    const sameFinishes =
+      old.faceFinish === box.faceFinish &&
+      old.boardKind === box.boardKind &&
+      old.surfaces.every((surface, index) => box.surfaces[index] === surface);
     if (
       !sameVector(old.centre, box.centre) ||
-      !sameVector(old.size, box.size) ||
+      !sameSize ||
       old.axes.u !== box.axes.u ||
       old.axes.v !== box.axes.v ||
       old.axes.n !== box.axes.n ||
@@ -174,7 +194,15 @@ export class FurnitureBuilder {
     ) {
       this.place(entry.mesh, box);
     }
-    if (old.faceColor !== box.faceColor || old.surfaces.some((surface, index) => box.surfaces[index] !== surface)) {
+    if (this.boardTextures && (!sameSize || !sameFinishes || !sameOffset(old.textureOffset, box.textureOffset))) {
+      this.disposeGeometry(entry.mesh.geometry);
+      entry.mesh.geometry = this.geometryFor(box);
+    }
+    if (
+      !sameFinishes ||
+      old.faceColor !== box.faceColor ||
+      [0, 1, 2, 3].some((index) => old.bandColors?.[index] !== box.bandColors?.[index])
+    ) {
       entry.mesh.material = this.materialsFor(box);
     }
     if (old.partKey !== box.partKey || old.leafId !== box.leafId || old.drawerId !== box.drawerId) {
@@ -208,14 +236,16 @@ export class FurnitureBuilder {
 
   private materialsFor(box: SceneBox): MeshStandardMaterial[] {
     return box.surfaces.map((surface, index) => {
-      const color = index >= 4 ? box.faceColor : undefined;
-      const key =
-        surface === 'glass' && index < 4 ? 'glassEdge' : color === undefined ? surface : `${surface}:${color}`;
+      const color = index >= 4 ? box.faceColor : surface === 'band' ? box.bandColors?.[index] : undefined;
+      const finish = this.boardTextures?.finish(box, index);
+      const zone = surface === 'glass' && index < 4 ? 'glassEdge' : surface;
+      const key = `${zone}:${color ?? ''}:${finish ?? ''}`;
       const existing = this.materials.get(key);
       if (existing) return existing;
       const material = new MeshStandardMaterial(
         color === undefined ? palette[surface] : { ...palette[surface], color },
       );
+      if (finish) this.boardTextures?.configure(material, finish);
       if (surface === 'glass') {
         material.transparent = true;
         material.opacity = index >= 4 ? 0.23 : 0.7;
@@ -229,5 +259,13 @@ export class FurnitureBuilder {
       this.materials.set(key, material);
       return material;
     });
+  }
+
+  private geometryFor(box: SceneBox): BoxGeometry {
+    return this.boardTextures ? boardTextureGeometry(this.cube, box) : this.cube;
+  }
+
+  private disposeGeometry(geometry: BoxGeometry): void {
+    if (geometry !== this.cube) geometry.dispose();
   }
 }

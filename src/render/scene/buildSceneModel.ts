@@ -1,4 +1,4 @@
-import type { Catalog } from '@/core/catalog/types';
+import type { Board, Catalog } from '@/core/catalog/types';
 import { accessoryShape } from '@/core/engine/layout/accessoryShape';
 import { drawerRunnerBounds } from '@/core/engine/layout/drawerRunnerBounds';
 import type { BuildResult, Panel, PartKey } from '@/core/engine/types';
@@ -6,6 +6,7 @@ import { type Axis6, IDENTITY_AXES } from '@/core/geometry/axis6';
 import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
 import { type Box3, boxSize, type Vec3 } from '@/core/geometry/vec';
 import { moduleConnections } from '@/core/outputs/moduleConnections';
+import { type BoardFinish, boardAppearance } from './boardAppearance';
 import { frameBox } from './frameBox';
 
 export type Surface = 'laminate' | 'wood' | 'back' | 'raw' | 'band' | 'metal' | 'mirror' | 'mirrorBack' | 'glass';
@@ -19,6 +20,11 @@ export interface SceneBox {
   readonly centre: Vec3;
   /** Przybliżony odcień dekoru na licach formatki. */
   readonly faceColor?: string;
+  readonly faceFinish?: BoardFinish;
+  readonly boardKind?: Board['kind'];
+  readonly bandColors?: readonly (string | undefined)[];
+  /** Odsunięcie lokalnych boków pryzmatu od początku formatki, do ciągłego nakładania tekstury. */
+  readonly textureOffset?: Vec3;
   readonly size: Vec3;
   readonly axes: Axis6;
   /** Kolejność ścian BoxGeometry: +x, −x, +y, −y, +z, −z w lokalnej ramie formatki. */
@@ -55,7 +61,7 @@ export interface SceneDrawer {
   readonly frontWhenOpen: number;
 }
 
-export type SceneCatalog = Pick<Catalog, 'board'>;
+export type SceneCatalog = Pick<Catalog, 'board'> & Partial<Pick<Catalog, 'data' | 'edgeBand'>>;
 
 const metalSurfaces = ['metal', 'metal', 'metal', 'metal', 'metal', 'metal'] as const;
 
@@ -74,11 +80,25 @@ function profile(key: string, centre: Vec3, size: Vec3, leafId?: string): SceneB
 function panelBox(panel: Panel, catalog?: SceneCatalog, leafId?: string): SceneBox {
   const { key, l, w, t, placement, edges, boardId } = panel;
   const board = catalog?.board(boardId);
-  const laminate = panel.role === 'back' ? 'back' : board?.grain ? 'wood' : 'laminate';
+  const appearance = board && boardAppearance(board);
+  const laminate = panel.role === 'back' ? 'back' : appearance?.finish === 'oak' ? 'wood' : 'laminate';
+  const edgeIds = [edges.S2, edges.S1, edges.D2, edges.D1] as const;
+  const bandColors = edgeIds.map((id) => {
+    const band = id && catalog?.edgeBand?.(id);
+    if (!band) return undefined;
+    const reference = band.decorCode
+      ? catalog?.data?.boards.find(({ decorCode }) => decorCode === band.decorCode)
+      : band.decor === board?.decor
+        ? board
+        : undefined;
+    return reference ? boardAppearance(reference).color : '#f0eee7';
+  });
   return {
     id: key,
     partKey: key,
-    ...(board?.previewColor === undefined ? {} : { faceColor: board.previewColor }),
+    ...(appearance && { faceColor: appearance.color, faceFinish: appearance.finish }),
+    ...(board && { boardKind: board.kind }),
+    ...(bandColors.some(Boolean) && { bandColors }),
     ...(leafId === undefined ? {} : { leafId }),
     centre: toWorld(placement, { x: l / 2, y: w / 2, z: t / 2 }),
     size: { x: l, y: w, z: t },
@@ -109,6 +129,7 @@ function panelSolids(panel: Panel, box: SceneBox): readonly SceneBox[] {
     ...box,
     id: i === 0 ? box.id : `${box.id}/groove:${i}`,
     size: { x: panel.l, y: y1 - y0, z: z1 - z0 },
+    textureOffset: { x: 0, y: y0, z: z0 },
     centre: toWorld(panel.placement, { x: panel.l / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2 }),
     surfaces: [
       box.surfaces[0],
