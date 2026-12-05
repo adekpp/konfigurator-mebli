@@ -48,3 +48,42 @@ test('pobiera listę bieżącej szafy z kroków Okucia i Eksport', async ({ page
   await page.getByRole('button', { name: 'Cofnij', exact: true }).click();
   await expect(xlsxButton).toBeEnabled();
 });
+
+test('otwiera model okucia z listy, zmienia kadr klawiaturą i wraca do wybranej pozycji', async ({ page }) => {
+  await page.goto('/');
+  const steps = page.getByRole('navigation', { name: 'Kroki' });
+  await steps.getByRole('button', { name: 'Okucia', exact: true }).click();
+  const list = page.getByRole('region', { name: 'Lista okuć' });
+  await expect(list.getByRole('button', { name: /Obejrzyj w 3D.*zestaw okuć jednego skrzydła/ })).toHaveCount(0);
+  const confirmat = list.getByRole('button', { name: /Obejrzyj w 3D.*konfirmat 7×50/ });
+  await confirmat.click();
+
+  const dialog = page.getByRole('dialog', { name: /konfirmat 7×50/ });
+  const canvas = dialog.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await expect
+    .poll(() => canvas.evaluate((surface) => surface instanceof HTMLCanvasElement && !!surface.getContext('webgl2')))
+    .toBe(true);
+  const before = await canvas.screenshot();
+  const side = dialog.getByRole('button', { name: 'Z boku' });
+  await side.press('Enter');
+  await expect(side).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(confirmat).toBeFocused();
+
+  await steps.getByRole('button', { name: 'Wymiary i korpus' }).click();
+  await page.getByText('Ustawienia konstrukcji i montażu', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Złącza korpusu' }).selectOption('minifix-15-m200');
+  await page.setViewportSize({ width: 390, height: 720 });
+  await steps.getByRole('button', { name: 'Okucia', exact: true }).click();
+  const cam = list.getByRole('button', { name: /Obejrzyj w 3D.*Mimośród Häfele Minifix 15 do płyty od 18 mm/ });
+  await cam.click();
+  const camDialog = page.getByRole('dialog', { name: /Mimośród Häfele Minifix 15 do płyty od 18 mm/ });
+  await expect(camDialog).toContainText('262.26.034');
+  await expect(camDialog.locator('canvas')).toBeVisible();
+  await expect.poll(() => camDialog.evaluate((el) => el.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
+  await camDialog.getByRole('button', { name: 'Zamknij model 3D' }).click();
+  await expect(cam).toBeFocused();
+});

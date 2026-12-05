@@ -40,8 +40,8 @@ import { gzipSync } from 'node:zlib';
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  // Dane wariantów i weryfikacja doboru do frontów (#134) dają około 904,5 kB gzip.
-  totalJsGzip: 905_000,
+  // Modele 3D okuć dołączane na żądanie (#138) zwiększają całość do około 910 kB gzip.
+  totalJsGzip: 911_000,
 };
 
 export interface BundleBudgets {

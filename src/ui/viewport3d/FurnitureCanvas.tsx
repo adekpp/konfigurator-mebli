@@ -10,7 +10,7 @@ import { slidingTarget, slidingTravel } from '@/render/scene/slidingTravel';
 import { FurnitureBuilder, MM_TO_METRES } from '@/render/three/FurnitureBuilder';
 import type { ViewportFocus } from './Viewport3D';
 
-export type CameraPreset = 'iso' | 'front' | 'side';
+export type CameraPreset = 'iso' | 'front' | 'side' | 'top';
 
 interface CameraView {
   readonly preset: CameraPreset;
@@ -20,6 +20,7 @@ const directions = {
   iso: [0.78, 0.43, 1.12],
   front: [0, 0, 1],
   side: [1, 0, 0],
+  top: [0, 1, 0.001],
 } as const;
 
 interface CameraRigProps {
@@ -152,7 +153,7 @@ function StudioFloor({ bounds: { min, max } }: { bounds: Box3 }) {
   );
 }
 
-export function StudioLight({ bounds }: { bounds: Box3 }) {
+export function StudioLight({ bounds }: { bounds?: Box3 }) {
   const { gl, scene, invalidate } = useThree();
   useLayoutEffect(() => {
     const environment = new RoomEnvironment();
@@ -177,7 +178,7 @@ export function StudioLight({ bounds }: { bounds: Box3 }) {
     <>
       <hemisphereLight args={['#f5f8ff', '#908274', 0.58]} />
       <directionalLight position={[-3, 5, 4]} color="#fff4e3" intensity={1.18} />
-      <StudioFloor bounds={bounds} />
+      {bounds && <StudioFloor bounds={bounds} />}
     </>
   );
 }
