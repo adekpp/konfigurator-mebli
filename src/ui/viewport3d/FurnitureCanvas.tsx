@@ -24,11 +24,12 @@ const directions = {
 
 interface CameraRigProps {
   readonly bounds: Box3;
+  readonly drawerReach: number;
   readonly view: CameraView;
   readonly focus: ViewportFocus | undefined;
 }
 
-export function CameraRig({ bounds, view, focus }: CameraRigProps) {
+export function CameraRig({ bounds, drawerReach, view, focus }: CameraRigProps) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
   const canvas = useThree((state) => state.gl.domElement);
   const size = useThree((state) => state.size);
@@ -39,7 +40,11 @@ export function CameraRig({ bounds, view, focus }: CameraRigProps) {
     (Math.hypot(bounds.max.x - bounds.min.x, bounds.max.y - bounds.min.y, bounds.max.z - bounds.min.z) * MM_TO_METRES) /
       2,
   );
-  const { min, max } = focus?.bounds ?? bounds;
+  const { min, max } =
+    focus?.bounds ??
+    (size.width < 650 || view.preset === 'side'
+      ? { min: bounds.min, max: { ...bounds.max, z: Math.max(bounds.max.z, drawerReach) } }
+      : bounds);
   const focusId = focus?.id;
 
   useLayoutEffect(() => {
@@ -182,6 +187,11 @@ export interface LeafAction {
   readonly animate: boolean;
 }
 
+export interface DrawerAction {
+  readonly id: string | null;
+  readonly animate: boolean;
+}
+
 interface Motion {
   readonly id: string;
   readonly from: number;
@@ -192,11 +202,12 @@ interface Motion {
 interface FurnitureProps {
   readonly model: SceneModel;
   readonly action: LeafAction | null;
+  readonly drawerAction: DrawerAction | null;
   readonly selectedKey: PartKey | null;
   readonly hoveredKey: PartKey | null;
   readonly highlightedKeys: readonly PartKey[];
   readonly onHover: (key: PartKey | null) => void;
-  readonly onClick: (key: PartKey, leafId: string | undefined) => void;
+  readonly onClick: (key: PartKey, leafId: string | undefined, drawerId: string | undefined) => void;
 }
 
 const SLIDE_DURATION = 250;
@@ -204,6 +215,7 @@ const SLIDE_DURATION = 250;
 export function Furniture({
   model,
   action,
+  drawerAction,
   selectedKey,
   hoveredKey,
   highlightedKeys,
@@ -214,6 +226,8 @@ export function Furniture({
   const offsets = useRef(new Map<string, number>());
   const motion = useRef<Motion | null>(null);
   const handled = useRef<LeafAction | null>(null);
+  const drawerOffsets = useRef(new Map<string, number>());
+  const drawerMotions = useRef<Motion[]>([]);
   const invalidate = useThree((state) => state.invalidate);
 
   useLayoutEffect(() => () => builder.dispose(), [builder]);
@@ -223,6 +237,8 @@ export function Furniture({
     motion.current = null;
     offsets.current.clear();
     for (const leaf of model.leaves) builder.setLeafOffset(leaf.id, 0);
+    for (const drawer of model.drawers ?? [])
+      builder.setDrawerOffset(drawer.id, drawerOffsets.current.get(drawer.id) ?? 0);
     invalidate();
   }, [builder, invalidate, model]);
 
@@ -251,15 +267,45 @@ export function Furniture({
     invalidate();
   }, [action, builder, invalidate, model]);
 
+  useLayoutEffect(() => {
+    const start = performance.now();
+    const nextOffsets = new Map<string, number>();
+    const nextMotions: Motion[] = [];
+    for (const { id, travel } of model.drawers ?? []) {
+      const from = Math.min(drawerOffsets.current.get(id) ?? 0, travel);
+      const to = drawerAction?.id === id ? travel : 0;
+      if (drawerAction?.animate && from !== to) {
+        nextOffsets.set(id, from);
+        nextMotions.push({ id, from, to, start });
+      } else {
+        nextOffsets.set(id, to);
+        builder.setDrawerOffset(id, to);
+      }
+    }
+    drawerOffsets.current = nextOffsets;
+    drawerMotions.current = nextMotions;
+    if (model.drawers?.length) invalidate();
+  }, [builder, drawerAction, invalidate, model]);
+
   useFrame(() => {
-    const active = motion.current;
-    if (!active) return;
-    const progress = (performance.now() - active.start) / SLIDE_DURATION;
-    const position = MathUtils.lerp(active.from, active.to, MathUtils.smoothstep(progress, 0, 1));
-    offsets.current.set(active.id, position);
-    builder.setLeafOffset(active.id, position);
-    if (progress >= 1) motion.current = null;
-    else invalidate();
+    if (!motion.current && !drawerMotions.current.length) return;
+    const time = performance.now();
+    if (motion.current) {
+      const { id, from, to, start } = motion.current;
+      const progress = (time - start) / SLIDE_DURATION;
+      const position = MathUtils.lerp(from, to, MathUtils.smoothstep(progress, 0, 1));
+      offsets.current.set(id, position);
+      builder.setLeafOffset(id, position);
+      if (progress >= 1) motion.current = null;
+    }
+    drawerMotions.current = drawerMotions.current.filter(({ id, from, to, start }) => {
+      const progress = (time - start) / SLIDE_DURATION;
+      const position = MathUtils.lerp(from, to, MathUtils.smoothstep(progress, 0, 1));
+      drawerOffsets.current.set(id, position);
+      builder.setDrawerOffset(id, position);
+      return progress < 1;
+    });
+    if (motion.current || drawerMotions.current.length) invalidate();
   });
 
   function hover(event: ThreeEvent<PointerEvent>) {
@@ -270,8 +316,12 @@ export function Furniture({
   function click(event: ThreeEvent<MouseEvent>) {
     if (event.delta > 5) return;
     event.stopPropagation();
-    const { partKey, leafId } = event.object.userData as { partKey?: PartKey; leafId?: string };
-    if (partKey !== undefined) onClick(partKey, leafId);
+    const { partKey, leafId, drawerId } = event.object.userData as {
+      partKey?: PartKey;
+      leafId?: string;
+      drawerId?: string;
+    };
+    if (partKey !== undefined) onClick(partKey, leafId, drawerId);
   }
 
   return (

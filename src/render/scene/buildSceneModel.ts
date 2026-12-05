@@ -14,6 +14,7 @@ export interface SceneBox {
   readonly id: string;
   readonly partKey: PartKey;
   readonly leafId?: string;
+  readonly drawerId?: string;
   readonly tiltX?: number;
   readonly centre: Vec3;
   /** Przybliżony odcień dekoru na licach formatki. */
@@ -43,7 +44,15 @@ export interface SceneModel {
   readonly profiles: readonly SceneBox[];
   readonly fittings?: readonly SceneBox[];
   readonly leaves: readonly SceneLeaf[];
+  readonly drawers?: readonly SceneDrawer[];
   readonly bounds?: Box3;
+}
+
+export interface SceneDrawer {
+  readonly id: string;
+  readonly travel: number;
+  readonly behindDoors: boolean;
+  readonly frontWhenOpen: number;
 }
 
 export type SceneCatalog = Pick<Catalog, 'board'>;
@@ -125,6 +134,9 @@ export function buildSceneModel(
   let parking: Readonly<Record<string, number>> = {};
   const glazing: SceneBox[] = [];
   const moving = new Map<string, number>();
+  const drawerByPart = new Map<PartKey, string>();
+  const fixedRunners = new Set<string>();
+  const drawers: SceneDrawer[] = [];
 
   for (const interior of result.interiors ?? []) {
     for (const [index, leaf] of (interior.hinged ?? []).entries()) {
@@ -197,7 +209,26 @@ export function buildSceneModel(
     }
     for (const drawer of interior.drawers) {
       const facade = drawer.facade;
+      const frontPanel = panelByKey.get(drawer.front);
+      const closedZ = facade
+        ? facade.handleCentre.z + facade.projection
+        : frontPanel
+          ? panelWorldBox(frontPanel.placement, frontPanel).max.z
+          : (drawer.metal?.profiles.find(({ role }) => role === 'front')?.bounds.max.z ?? 0);
+      drawers.push({
+        id: drawer.id,
+        travel: drawer.nl,
+        frontWhenOpen: closedZ + drawer.nl,
+        behindDoors:
+          !facade &&
+          (Boolean(interior.hinged?.length) ||
+            result.sliding.some(({ tierId }) => tierId === interior.tierId || tierId === interior.unitId)),
+      });
+      for (const key of [drawer.left, drawer.right, drawer.back, drawer.bottom, drawer.front]) {
+        drawerByPart.set(key, drawer.id);
+      }
       if (facade) {
+        drawerByPart.set(facade.key, drawer.id);
         const { x, y, z } = facade.handleCentre;
         for (const [index, s] of facade.stabilizers.entries())
           profiles.push({
@@ -224,6 +255,7 @@ export function buildSceneModel(
       }
       if (drawer.metal) {
         for (const p of drawer.metal.profiles) {
+          if (p.role === 'runner') fixedRunners.add(p.key);
           const { min, max } = p.bounds;
           profiles.push({
             ...profile(
@@ -240,6 +272,7 @@ export function buildSceneModel(
         const side = panelByKey.get(key);
         if (!side) continue;
         const box = drawerRunnerBounds(drawer, side);
+        fixedRunners.add(`${key}/runner`);
         profiles.push({
           id: `${key}/runner`,
           partKey: key,
@@ -391,16 +424,19 @@ export function buildSceneModel(
       return { ...profile(`${key}/vhs:${i}`, centre, size), partKey: key };
     }),
   );
-  const park = (box: SceneBox) => {
+  const placeInScene = (box: SceneBox): SceneBox => {
+    const drawerId = fixedRunners.has(box.id) ? undefined : drawerByPart.get(box.partKey);
+    if (drawerId) box = { ...box, drawerId };
     const dz = moving.get(box.partKey);
-    if (dz && !box.id.endsWith('/runner')) return { ...box, centre: { ...box.centre, z: box.centre.z + dz } };
+    if (dz && drawerId) return { ...box, centre: { ...box.centre, z: box.centre.z + dz } };
     const dx = box.leafId && parking[box.leafId];
     return dx ? { ...box, centre: { ...box.centre, x: box.centre.x + dx } } : box;
   };
   return {
-    panels: openAccessory ? [...panels, ...glazing].map(park) : [...panels, ...glazing],
-    profiles: openAccessory ? profiles.map(park) : profiles,
+    panels: [...panels, ...glazing].map(placeInScene),
+    profiles: profiles.map(placeInScene),
     leaves,
+    ...(drawers.length && { drawers }),
     ...(fittings.length && { fittings }),
     ...(bounds === undefined ? {} : { bounds }),
   };
