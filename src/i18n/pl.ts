@@ -285,10 +285,14 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `W katalogu brakuje profilu drążka „${text('id')}”.`;
     case 'layout.railSupportHeight':
       return `Wybrana podpora środkowa wymaga osi ${mm('offset')} pod stałą płytą. Wyczyść pole osi lub wpisz ten wymiar.`;
+    case 'layout.railLowerSupport':
+      return `Dolny drążek ma rozpiętość ${mm('width')}. Na dwóch wspornikach może mieć do ${mm('limit')}. Zwęź komorę przegrodą albo podziel ją półką stałą i ustaw drążki osobno w obu komorach.`;
     case 'layout.railCeiling':
       return 'Podpora pośrednia drążka wymaga zamocowania pod wieńcem lub półką stałą. Sprawdź podziały komory.';
     case 'layout.railSupport':
       return 'Gniazdo drążka wymaga mocowania do boku lub pełnej przegrody. Sprawdź podział komórki i głębokość przegrody.';
+    case 'layout.railSupportEdge':
+      return `Drążek o przekroju ${mm('width')} × ${mm('height')} wypada zbyt blisko krawędzi płyty. Zmniejsz cofnięcie przegrody albo zmień układ drążków.`;
     case 'layout.railDimensions':
       return 'Drążek nie mieści się w tej komórce. Sprawdź jej wymiary i położenie drążka pod półką.';
     case 'joint.minConnectors':
@@ -299,6 +303,10 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Półka o rozpiętości ${mm('span')} może się uginać. Zalecana rozpiętość dla tej płyty to najwyżej ${mm('limit')}. Użyj grubszej płyty lub dodaj przegrodę.`;
     case 'rail.clearance':
       return `Pod drążkiem jest ${mm('height')} wolnej wysokości. Na krótkie ubrania potrzeba co najmniej ${mm('minimum')}.`;
+    case 'rail.clearanceMeasured':
+      return `Pod drążkiem jest ${mm('height')} wolnej wysokości, a ubrania na wieszakach potrzebują ${mm('minimum')}. Zwiększ wysokość komory albo przesuń drążek wyżej.`;
+    case 'rail.clearanceLevels':
+      return `Na ubrania pod każdym drążkiem przypada ${mm('height')}. Dwa poziomy z miejscem po ${mm('minimum')} wymagają komory o wysokości ${mm('required')}, a jest ${mm('total')}. Zwiększ wysokość komory, wpisz wymiary krótszych ubrań albo wybierz jeden poziom.`;
     case 'leg.system':
       return 'Wybierz katalogowy model nóżek w ustawieniach podstawy.';
     case 'leg.height':
@@ -452,6 +460,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return num(params, 'depth') < num(params, 'minimum')
         ? `Na wieszaki jest ${mm('depth')} głębokości. Zwiększ ją do co najmniej ${mm('minimum')}.`
         : `Głębokość na wieszaki wynosi ${mm('depth')}. Sprawdź, czy ubrania mieszczą się za drzwiami.`;
+    case 'hanging.depthRows':
+      return `Wnętrze ma ${mm('depth')} głębokości, czyli ${mm('perRow')} na rząd. Dwa rzędy po ${mm('minimum')} wymagają ${mm('required')} w środku. Przy tych samych drzwiach pogłęb szafę o co najmniej ${mm('shortfall')}, wpisz zmierzoną głębokość ubrań na wieszakach albo wybierz jeden rząd.`;
     case 'partition.underOverlap':
       if (text('side') === 'rear')
         return `Z tyłu liczba zakładek skrzydeł bez przegród wynosi ${text('count')}. Sprawdź dostęp do komór po rozsunięciu drzwi lub zmień liczbę skrzydeł w kroku Drzwi przesuwne → Tył.`;

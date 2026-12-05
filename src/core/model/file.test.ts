@@ -61,6 +61,16 @@ describe('koperta pliku projektu', () => {
 });
 
 describe('łańcuch migracji', () => {
+  it('otwiera projekt z v4, zachowując istniejący pojedynczy drążek bez zmian', () => {
+    const current = r1aLikeProject();
+    const file = {
+      ...encodeProjectFile(current, '0.0.0'),
+      schemaVersion: 4,
+      project: { ...current, schemaVersion: 4 },
+    };
+    expect(decodeProjectFile(file)).toEqual({ ok: true, project: current, migratedFrom: 4 });
+  });
+
   it('otwiera projekt z v3 i zachowuje domyślne drzwi od przodu', () => {
     const current = r1aLikeProject();
     const file = {

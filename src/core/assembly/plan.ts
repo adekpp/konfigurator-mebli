@@ -235,7 +235,7 @@ function planUnit(
     });
   if (niche && !planNicheTrim(plan)) return unsupported('Brakuje podparcia lub mocowania elementów maskujących wnęki.');
   const rails = interiors.flatMap((layout) => layout.rails);
-  if (!planInterior(plan, rails)) {
+  if (!planInterior(plan, rails, rearDoors)) {
     return unsupported('Brakuje potwierdzonych połączeń potrzebnych do bezpiecznego złożenia tego układu.');
   }
   installDrawers(plan, drawers);

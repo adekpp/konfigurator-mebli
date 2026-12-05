@@ -230,9 +230,24 @@ export function buildFrontView(
     if (panel.role === 'back') backing.push(rectangle(panelWorldBox(panel.placement, panel)));
     if (INTERIOR.has(panel.role)) inside.push(rectangle(panelWorldBox(panel.placement, panel)));
   }
-  for (const { key, from, to } of rails) {
-    if (!visibleInside(key)) continue;
+  const projectedRails = Map.groupBy(
+    rails.filter(({ key }) => visibleInside(key)),
+    ({ from, to }) => `${from.x}/${from.y}/${to.x}/${to.y}`,
+  );
+  for (const group of projectedRails.values()) {
+    const rail = group[0];
+    if (!rail) continue;
+    const { from, to } = rail;
     fitting.push({ kind: 'line', from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y } });
+    if (group.length > 1) {
+      const fontSize = Math.min(size * 0.65, (to.x - from.x) / 12);
+      fitting.push({
+        kind: 'text',
+        value: `${group.length} drążki w głąb`,
+        position: { x: (from.x + to.x) / 2, y: from.y - fontSize * 0.9 },
+        fontSize,
+      });
+    }
   }
   const connections = new Map<string, DrawingEntity>();
   for (const a of input.accessories ?? [])

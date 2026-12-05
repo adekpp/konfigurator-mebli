@@ -123,6 +123,86 @@ describe('solveInterior', () => {
     ).toEqual([852, 1686]);
   });
 
+  it('rozkłada cztery drążki w komorze, zachowując położenie ręcznie ustawionego górnego drążka', () => {
+    const input = fixtureInput(R1A, []);
+    const root = {
+      kind: 'cell',
+      id: 'rail-cell',
+      insert: {
+        kind: 'rail',
+        id: 'r1',
+        systemId: 'drazek-owalny-30x15',
+        arrangement: 'both',
+        axisBelowTop: 101,
+      },
+    } as const;
+    const result = solveInterior({
+      ...input,
+      root,
+      opening: { ...input.opening, x1: 968, zRear: 95, zFront: 1300 },
+    });
+    expect(result.diagnostics).toEqual([]);
+    expect(result.linear.map(({ key, length }) => [key, length])).toEqual(
+      ['', ':rear', ':lower', ':lower-rear'].map((suffix) => [`${input.prefix}/rail:r1${suffix}`, 947]),
+    );
+    expect(
+      result.rails.map(({ from, row, level, hangingDepth, hangingHeight }) => [
+        from.y,
+        from.z,
+        row,
+        level,
+        hangingDepth,
+        hangingHeight,
+      ]),
+    ).toEqual([
+      [2181, 927.5, 'front', 'upper', 555, 996],
+      [2181, 372.5, 'rear', 'upper', 555, 996],
+      [1129, 927.5, 'front', 'lower', 555, 996],
+      [1129, 372.5, 'rear', 'lower', 555, 996],
+    ]);
+    for (const {
+      key,
+      from: { y, z },
+    } of result.rails) {
+      expect(
+        result.hardware.filter(({ assembly }) => assembly.parts.includes(key)).map(({ position }) => position),
+      ).toEqual([
+        { x: 18, y, z },
+        { x: 968, y, z },
+      ]);
+    }
+  });
+
+  it('stosuje odrębne górne podpory dla rzędów i odrzuca zbyt szeroki dolny drążek bez stałej płyty', () => {
+    const input = fixtureInput(R1A, []);
+    const root = {
+      kind: 'cell',
+      id: 'rail-cell',
+      insert: { kind: 'rail', id: 'r1', systemId: 'drazek-owalny-30x15' },
+    } as const;
+    const buildWithArrangement = (arrangement: 'frontBack' | 'upperLower' | 'both') =>
+      solveInterior({
+        ...input,
+        root: { ...root, insert: { ...root.insert, arrangement } },
+        opening: { ...input.opening, x1: 1182, zRear: 95, zFront: 1300 },
+      });
+    const rows = buildWithArrangement('frontBack');
+    expect(rows.diagnostics).toEqual([]);
+    expect(rows.hardware.filter(({ itemId }) => itemId === 'podpora-drazka-srodkowa-hettich-41')).toMatchObject([
+      { position: { x: 600, y: 2282, z: 927.5 } },
+      { position: { x: 600, y: 2282, z: 372.5 } },
+    ]);
+    for (const arrangement of ['upperLower', 'both'] as const) {
+      const levels = buildWithArrangement(arrangement);
+      expect(levels.diagnostics).toMatchObject([
+        { key: 'layout.railLowerSupport', severity: 'error', params: { width: 1164, limit: 1000 } },
+      ]);
+      expect(levels.rails).toEqual([]);
+      expect(levels.linear).toEqual([]);
+      expect(levels.hardware).toEqual([]);
+    }
+  });
+
   it('przelicza nieaktualną kotwicę jako swobodną i wskazuje jej brak', () => {
     const result = solveInterior(fixtureInput(R1A, []));
     expect(result.partitionCentres).toEqual([800]);

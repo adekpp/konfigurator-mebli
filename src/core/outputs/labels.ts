@@ -1,3 +1,4 @@
+import { railSlots } from '@/core/engine/layout/rail';
 import type { LinearPart, Panel, PartKey, SlidingFrontLayout } from '@/core/engine/types';
 import type { LayoutNode, Project } from '@/core/model/schema';
 import { iterateNodes } from '@/core/model/traverse';
@@ -62,7 +63,13 @@ function labelLayout(root: LayoutNode): ReadonlyMap<string, string> {
 
   function visit(node: LayoutNode, columns: readonly number[]) {
     if (node.kind === 'cell') {
-      if (node.insert?.kind === 'rail') labels.set(`rail:${node.insert.id}`, `DR${++rail}`);
+      if (node.insert?.kind === 'rail') {
+        const code = `DR${++rail}`;
+        for (const { suffix, row, level } of railSlots(node.insert.arrangement)) {
+          const suffixCode = `${level === 'lower' ? '-DOL' : ''}${row === 'rear' ? '-TYL' : ''}`;
+          labels.set(`rail:${node.insert.id}${suffix}`, `${code}${suffixCode}`);
+        }
+      }
       if (node.insert && node.insert.kind !== 'rail' && node.insert.kind !== 'drawers') {
         labels.set(`accessory:${node.insert.id}`, `WYP${++accessory}`);
       }

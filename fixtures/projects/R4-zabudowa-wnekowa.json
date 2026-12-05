@@ -1,10 +1,10 @@
 {
   "format": "konfigurator-mebli/projekt",
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "catalogVersion": "2026.12.19",
   "appVersion": "0.0.0",
   "project": {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "id": "r4-zabudowa",
     "name": "R4 – zabudowa nierównej wnęki",
     "catalogVersion": "2026.12.19",
