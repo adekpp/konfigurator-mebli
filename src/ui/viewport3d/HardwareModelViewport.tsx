@@ -57,7 +57,7 @@ export default function HardwareModelViewport({
 
   return (
     <div className="grid gap-2">
-      <div className="h-[min(43dvh,24rem)] min-h-44 cursor-grab overflow-hidden rounded-md border bg-[radial-gradient(ellipse_at_36%_18%,#f8f6f1_5%,#ece9e1_68%,#ddd8ce_100%)] active:cursor-grabbing">
+      <div className="h-[min(43dvh,24rem)] min-h-44 cursor-grab overflow-hidden rounded-md border bg-(image:--studio-background) active:cursor-grabbing">
         {scene ? (
           <Canvas camera={{ fov: 36 }} dpr={[1, 1.5]} frameloop="demand" fallback={fallback}>
             <StudioLight />

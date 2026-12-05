@@ -74,6 +74,7 @@ pnpm dev
 
 - [`docs/plan-wdrozenia.md`](docs/plan-wdrozenia.md) — plan, architektura, kamienie milowe
 - [`docs/adr/`](docs/adr/) — decyzje architektoniczne
+- [`DESIGN.md`](DESIGN.md) — nawigacja, kolorystyka i podgląd materiałów
 - [`docs/research/`](docs/research/) — research: konfiguratory, materiały, złącza, okucia (z URL-ami źródeł)
 - [`docs/glossary.md`](docs/glossary.md) — słownik pojęć PL ↔ EN
 - [`CLAUDE.md`](CLAUDE.md) — zasady pracy w repozytorium

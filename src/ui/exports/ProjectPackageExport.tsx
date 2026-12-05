@@ -1,3 +1,4 @@
+import { Download, FileText } from 'lucide-react';
 import { useState } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult } from '@/core/engine/types';
@@ -36,6 +37,7 @@ export default function ProjectPackageExport(props: PackageProps) {
   const blocked = errors.length > 0 || empty || unplaced.length > 0;
   const limitations = assemblyLimitations(project, design.assemblyPlan);
   const sliding = design.sliding.length > 0;
+  const machiningNotices = geminiMachiningNotices(design.sliding);
 
   async function prepareManual(): Promise<AssemblyManualRequest> {
     const [{ assemblyManualData }, { renderAssemblyImages }] = await Promise.all([
@@ -84,40 +86,52 @@ export default function ProjectPackageExport(props: PackageProps) {
   }
 
   return (
-    <section aria-label="Paczka projektu" aria-busy={Boolean(busy)} className="grid gap-3 border-b pb-5 text-sm">
-      <h3 className="font-semibold">Paczka projektu</h3>
-      <ul className="grid gap-1 text-muted-foreground">
-        <li>
-          <strong className="text-foreground">Do hurtowni płyt.</strong> Formatki korpusu i wnętrza oraz osobne arkusze
-          w projektach z frontami.
-        </li>
-        {sliding && (
-          <li>
-            <strong className="text-foreground">Do wykonawcy drzwi.</strong> Zamówienie skrzydeł na wymiar. Jeśli
-            wykonawca dostarcza wypełnienia, pomiń je przy zamawianiu płyt.
-          </li>
-        )}
-        <li>
-          <strong className="text-foreground">Do zakupów i montażu.</strong> Lista okuć, karty wierceń i instrukcja
-          montażu.
-        </li>
-      </ul>
-      {geminiMachiningNotices(design.sliding).map((notice) => (
-        <p key={notice} className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
-          {notice}
-        </p>
-      ))}
-      <Button type="button" disabled={Boolean(busy) || blocked} onClick={() => void save('zip')}>
-        Pobierz paczkę ZIP
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={Boolean(busy) || Boolean(limitations.length)}
-        onClick={() => void save('manual')}
-      >
-        Pobierz instrukcję montażu PDF
-      </Button>
+    <section aria-label="Paczka projektu" aria-busy={Boolean(busy)} className="grid gap-4 text-sm">
+      <div className="grid gap-3 rounded-xl border bg-secondary p-4">
+        <div className="grid gap-1">
+          <h3 className="font-semibold text-base">Paczka projektu</h3>
+          <p className="text-muted-foreground">Formatki, lista okuć i dokumentacja montażowa w jednym pliku.</p>
+        </div>
+        <Button type="button" className="min-h-10" disabled={Boolean(busy) || blocked} onClick={() => void save('zip')}>
+          <Download aria-hidden="true" />
+          Pobierz paczkę ZIP
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={Boolean(busy) || Boolean(limitations.length)}
+          onClick={() => void save('manual')}
+        >
+          <FileText aria-hidden="true" />
+          Pobierz instrukcję montażu PDF
+        </Button>
+        <details className="text-muted-foreground text-xs">
+          <summary className="cursor-pointer rounded-sm py-1 font-medium text-foreground focus-visible:outline-2">
+            Co zawiera paczka
+          </summary>
+          <ul className="mt-1 grid list-disc gap-1 ps-4">
+            <li>Formatki korpusu i wnętrza oraz osobne arkusze na fronty.</li>
+            {sliding && (
+              <li>
+                Zamówienie skrzydeł na wymiar. Jeśli wykonawca dostarcza wypełnienia, pomiń je przy zamawianiu płyt.
+              </li>
+            )}
+            <li>Lista okuć, karty wierceń i instrukcja montażu.</li>
+          </ul>
+        </details>
+      </div>
+      {machiningNotices.length > 0 && (
+        <details className="rounded-lg border border-warning/35 bg-warning/5 p-3">
+          <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2">
+            Uzgodnij obróbkę drzwi przesuwnych
+          </summary>
+          <div className="mt-2 grid gap-2 text-muted-foreground text-xs">
+            {machiningNotices.map((notice) => (
+              <p key={notice}>{notice}</p>
+            ))}
+          </div>
+        </details>
+      )}
       {limitations.length > 0 && !empty && (
         <div>
           <p className="font-medium">Instrukcja montażu jest niedostępna.</p>

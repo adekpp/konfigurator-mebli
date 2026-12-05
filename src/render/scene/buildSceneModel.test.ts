@@ -76,6 +76,23 @@ describe('model sceny 3D', () => {
     expect(scene.panels[0]?.surfaces).toEqual(['band', 'raw', 'raw', 'band', 'laminate', 'laminate']);
   });
 
+  it('pokazuje dekor płyty niezależnie od wybranego koloru obrzeża', () => {
+    const [panel] = r1a.panels;
+    if (!panel) throw new Error('Brak boku wzorca');
+    const edited = {
+      ...panel,
+      boardId: 'egger-h1145-st10-18',
+      edges: { D1: 'abs-22x0.8-bialy', S2: 'egger-abs-h1145-st10-23x0.8' },
+    };
+    const scene = buildSceneModel({ ...r1a, panels: [edited] }, defaultCatalog);
+    expect(scene.panels[0]).toMatchObject({
+      faceFinish: 'oak',
+      boardKind: 'chipboard',
+      bandColors: ['#C4A78A', undefined, undefined, '#f0eee7'],
+      surfaces: ['band', 'raw', 'raw', 'band', 'wood', 'wood'],
+    });
+  });
+
   it('renderuje pusty wynik bez obwiedni', () => {
     expect(buildSceneModel({ panels: [], sliding: [] })).toEqual({
       panels: [],

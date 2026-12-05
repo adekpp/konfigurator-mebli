@@ -45,6 +45,10 @@ test('rysuje model WebGL i przesuwa wybrane skrzydło klawiaturą', async ({ pag
   await parts.selectOption(leaf);
   const slide = view.getByRole('button', { name: 'Przesuń skrzydło' });
   await slide.focus();
+  // Poczekaj na klatkę 3D z zaznaczeniem po aktualizacji z formularza.
+  await canvas.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  );
   const before = await canvas.screenshot();
   await slide.press('Enter');
   await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);

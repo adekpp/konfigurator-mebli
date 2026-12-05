@@ -108,11 +108,16 @@ function Editor({ store }: { store: AppStore }) {
     if (step === 'niche') setViewMode('front');
     if (step === 'export') setViewMode('nesting');
   }
-  function openInspector(step: typeof ui.step) {
-    goToStep(step);
+  function showInspector() {
     const inspector = document.getElementById('project-inspector');
     inspector?.scrollTo({ top: 0 });
-    inspector?.scrollIntoView({ block: 'nearest' });
+    const mobile = window.matchMedia('(width < 64rem)').matches;
+    inspector?.scrollIntoView({ block: mobile ? 'start' : 'nearest' });
+    if (mobile) inspector?.focus({ preventScroll: true });
+  }
+  function openInspector(step: typeof ui.step) {
+    goToStep(step);
+    requestAnimationFrame(showInspector);
   }
   function showDiagnostic(issue: Diagnostic) {
     const target = diagnosticTargets(design, issue);
@@ -129,7 +134,7 @@ function Editor({ store }: { store: AppStore }) {
   }
 
   return (
-    <div className="grid min-h-dvh grid-rows-[auto_minmax(0,1fr)_auto] lg:h-dvh">
+    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] lg:h-dvh">
       <TopBar
         projectName={project.name}
         saveStatus={ui.saveStatus}
@@ -140,12 +145,12 @@ function Editor({ store }: { store: AppStore }) {
         projectActions={<ProjectTransfer project={project} onOpenCopy={replaceProject} />}
         onExport={() => openInspector('export')}
       />
-      <div className="grid min-h-0 lg:grid-cols-[var(--steps-width)_minmax(0,1fr)_clamp(20rem,26vw,24rem)] lg:[--steps-width:13rem] xl:[--steps-width:15rem]">
+      <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] lg:grid-cols-[12.5rem_minmax(0,1fr)_clamp(21rem,27vw,25rem)]">
         <StepNav
           builtIn={activeModule?.unit.type === 'builtIn'}
           current={currentStep}
           statuses={stepStatuses(project, active)}
-          onSelect={goToStep}
+          onSelect={openInspector}
         />
         <Viewport
           nesting={nesting}
@@ -160,6 +165,7 @@ function Editor({ store }: { store: AppStore }) {
           selection={selection}
           selectedKey={selection?.kind === 'part' ? selection.key : (panel?.key ?? null)}
           onModeChange={changeMode}
+          onShowInspector={showInspector}
           onSelect={select}
           onPick={(key) => select(selectPart(design, key))}
           dispatchMany={dispatchMany}
@@ -183,6 +189,11 @@ function Editor({ store }: { store: AppStore }) {
           onShowDiagnostic={showDiagnostic}
           onEditMaterial={() => openInspector('materials')}
           onGoToStep={openInspector}
+          onShowPreview={() => {
+            const viewport = document.getElementById('project-viewport');
+            viewport?.scrollIntoView({ block: 'start' });
+            viewport?.focus({ preventScroll: true });
+          }}
           panel={panel}
           selection={selection}
           onSelect={select}

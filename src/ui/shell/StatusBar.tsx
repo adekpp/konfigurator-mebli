@@ -1,4 +1,4 @@
-﻿import { AlertCircle, AlertTriangle, CircleCheck } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ChevronRight, CircleCheck } from 'lucide-react';
 import type { Diagnostic } from '@/core/engine/types';
 import { countOf, formatNumber, pl } from '@/i18n/pl';
 import type { MaterialLayout } from '@/nesting/materials';
@@ -24,12 +24,12 @@ export function StatusBar({ diagnostics, layouts, onDiagnostics }: StatusBarProp
     unplaced += layout.unplaced.length;
   }
   return (
-    <footer className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 border-t bg-card px-4 py-1 text-muted-foreground text-xs">
+    <footer className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-0.5 border-t bg-card px-3 py-1 text-muted-foreground text-xs sm:px-5">
       <button
         type="button"
         onClick={onDiagnostics}
         aria-controls="project-inspector"
-        className="flex flex-wrap gap-x-4 gap-y-1 rounded hover:text-foreground focus-visible:outline-2"
+        className="flex min-h-7 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md px-1.5 font-medium text-foreground hover:bg-accent focus-visible:outline-2"
       >
         {errors > 0 && (
           <span className="flex items-center gap-1.5">
@@ -49,8 +49,9 @@ export function StatusBar({ diagnostics, layouts, onDiagnostics }: StatusBarProp
             {pl.shell.noWarnings}
           </span>
         )}
+        <ChevronRight className="size-3 text-muted-foreground" aria-hidden="true" />
       </button>
-      <span className="ml-auto tabular-nums">
+      <span className="px-1.5 tabular-nums sm:ml-auto">
         {pl.shell.sheets} (szac.) · {layouts ? sheetCount : pl.shell.notAvailable}
         {totalArea > 0 && ` · wykorzystanie ${formatNumber((100 * usedArea) / totalArea)}%`}
         {unplaced > 0 && ` · poza arkuszami: ${unplaced}`}

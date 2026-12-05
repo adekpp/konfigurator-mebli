@@ -1,3 +1,4 @@
+import { Check, Search } from 'lucide-react';
 import { useState } from 'react';
 import { matchesSlidingFillingBoard } from '@/core/catalog/slidingFilling';
 import type { Board, Catalog, EdgeBand } from '@/core/catalog/types';
@@ -6,6 +7,7 @@ import type { Panel } from '@/core/engine/types';
 import type { FurnitureUnit, PartOverride } from '@/core/model/schema';
 import { approxEq } from '@/core/numeric/tolerance';
 import { formatMm } from '@/i18n/pl';
+import { boardAppearance } from '@/render/scene/boardAppearance';
 import { Button } from '@/ui/components/ui/button';
 import { cn } from '@/ui/lib/utils';
 import { fieldClass } from './NumberField';
@@ -79,6 +81,20 @@ function bandTitle(band: EdgeBand): string {
   return `${band.decorCode ?? band.decor} · ${band.w} × ${formatMm(band.t)}`;
 }
 
+function BoardSwatch({ board }: { board: Board }) {
+  const { color, swatchTexture } = boardAppearance(board);
+  return (
+    <span
+      className="size-12 shrink-0 rounded-md border bg-cover bg-center"
+      style={{
+        backgroundColor: color,
+        ...(swatchTexture && { backgroundImage: `url("${import.meta.env.BASE_URL}${swatchTexture}")` }),
+      }}
+      aria-hidden="true"
+    />
+  );
+}
+
 export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
   const [role, setRole] = useState<MaterialRole>('carcass');
   const [query, setQuery] = useState('');
@@ -95,13 +111,15 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
   const selected = catalog.board(selectedId);
   const selectedSource = selected?.sources[0];
   const frontRole = role === 'fronts';
+  const supportsInheritance = frontRole || role === 'shelves';
+  const inherits = supportsInheritance && unit.materials[role] === undefined;
+  const carcassBoard = catalog.board(unit.materials.carcass);
+  const canInherit = supportsInheritance && carcassBoard && matchesRole(carcassBoard, role, unit, catalog);
   const edgeKey = frontRole ? 'edgeThick' : 'edgeThin';
   const edgeId = unit.materials[edgeKey];
-  const bandChoices =
-    frontRole && selected
-      ? edgeBands.toSorted((a, b) => Number(matchingBand(selected, b)) - Number(matchingBand(selected, a)))
-      : edgeBands;
+  const matchingEdges = selected ? edgeBands.filter((band) => matchingBand(selected, band)) : [];
   const search = normalise(query);
+  const filterCount = [maker, kind, thickness, withBand].filter(Boolean).length;
   const matches = boards.filter(
     (board) =>
       (!maker || board.maker === maker) &&
@@ -117,18 +135,23 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
     const { materials } = unit;
     const updated = { ...materials, [role]: boardId };
     if (role === 'carcass' && materials.fronts === undefined) {
-      const current = catalog.board(materials.carcass);
       const next = catalog.board(boardId);
       if (
-        current &&
+        carcassBoard &&
         next &&
-        matchesRole(current, 'fronts', unit, catalog) &&
+        matchesRole(carcassBoard, 'fronts', unit, catalog) &&
         !matchesRole(next, 'fronts', unit, catalog)
       ) {
         // Grubsza płyta korpusu nie zastępuje odziedziczonego materiału skrzydeł, jeśli nie pasuje do systemu.
-        updated.fronts = current.id;
+        updated.fronts = carcassBoard.id;
       }
     }
+    dispatch({ type: 'setMaterials', unitId: unit.id, materials: updated });
+  }
+
+  function inheritBoard() {
+    const updated = { ...unit.materials };
+    delete updated[role];
     dispatch({ type: 'setMaterials', unitId: unit.id, materials: updated });
   }
 
@@ -148,19 +171,46 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
           ))}
         </select>
       </label>
-      <label className="grid gap-1 font-medium text-sm">
+      {selected && (
+        <div className="grid gap-2 rounded-lg border bg-muted/50 p-2.5">
+          <div className="flex items-center gap-2.5">
+            <BoardSwatch board={selected} />
+            <div className="grid min-w-0 gap-0.5">
+              <p className="text-muted-foreground text-xs">{inherits ? 'Jak w korpusie' : 'Wybrany materiał'}</p>
+              <p className="wrap-anywhere font-semibold text-sm">{boardTitle(selected)}</p>
+            </div>
+          </div>
+          {canInherit && !inherits && (
+            <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={inheritBoard}>
+              Użyj materiału korpusu
+            </Button>
+          )}
+          {frontRole && !canInherit && (
+            <p className="text-muted-foreground text-xs">
+              Płyta korpusu nie pasuje do systemu frontów. Wybierz płytę z listy poniżej.
+            </p>
+          )}
+        </div>
+      )}
+      <label className="relative grid gap-1 font-medium text-sm">
         Szukaj dekoru
-        <input
-          className={fieldClass}
-          type="search"
-          placeholder="Kod, nazwa, producent lub seria"
-          value={query}
-          onChange={(event) => setQuery(event.currentTarget.value)}
-        />
+        <span className="relative">
+          <Search
+            className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            className={cn(fieldClass, 'ps-8')}
+            type="search"
+            placeholder="Kod, nazwa lub producent"
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+          />
+        </span>
       </label>
       <details className="rounded-md border">
-        <summary className="cursor-pointer rounded-md px-2.5 py-2 font-medium text-sm focus-visible:outline-2">
-          Filtry
+        <summary className="cursor-pointer rounded-md px-2.5 py-2 font-medium text-sm hover:bg-muted/50 focus-visible:outline-2">
+          {filterCount ? `Filtry (${filterCount})` : 'Filtry'}
         </summary>
         <div className="grid gap-2.5 px-2.5 pb-2.5">
           <label className="grid gap-1 text-sm">
@@ -212,33 +262,31 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
         </div>
       </details>
 
-      <div className="grid gap-2">
+      <fieldset className="grid min-w-0 gap-1.5">
+        <legend className="sr-only">Dostępne dekory</legend>
         {matches.map((board) => (
           <button
             key={board.id}
             type="button"
             aria-pressed={selectedId === board.id}
             className={cn(
-              'flex min-h-14 min-w-0 items-center gap-2.5 rounded-md border p-2 text-left hover:bg-accent focus-visible:outline-2',
-              selectedId === board.id && 'border-primary bg-secondary',
+              'flex min-h-14 min-w-0 items-center gap-2.5 rounded-lg border p-2 text-left hover:bg-accent focus-visible:outline-2',
+              selectedId === board.id && 'border-primary/45 bg-secondary',
             )}
             onClick={() => {
               if (unit.materials[role] !== board.id) chooseBoard(board.id);
             }}
           >
-            <span
-              className="size-9 shrink-0 rounded-sm border bg-muted"
-              style={{ backgroundColor: board.previewColor }}
-              aria-hidden="true"
-            />
-            <span className="grid min-w-0 gap-0.5">
-              <span className="font-medium text-sm">{board.decor}</span>
-              <span className="text-muted-foreground text-xs">
+            <BoardSwatch board={board} />
+            <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="wrap-anywhere font-medium text-sm">{board.decor}</span>
+              <span className="wrap-anywhere text-muted-foreground text-xs">
                 {[board.maker, board.productLine, board.decorCode, formatMm(board.tNom), board.grain ? 'słoje' : null]
                   .filter(Boolean)
                   .join(' · ')}
               </span>
             </span>
+            {selectedId === board.id && <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />}
           </button>
         ))}
         {matches.length === 0 && (
@@ -262,7 +310,7 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
             </Button>
           </div>
         )}
-        <p className="text-muted-foreground text-xs">Kolory na ekranie są orientacyjne.</p>
+        <p className="text-muted-foreground text-xs">Kolor i struktura dekoru na ekranie są orientacyjne.</p>
         {selected?.verified === false && selected.remarks && (
           <div className="grid gap-1 rounded-md border p-2 text-xs">
             <p className="font-medium">Do potwierdzenia</p>
@@ -274,21 +322,7 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
             )}
           </div>
         )}
-        {(role === 'fronts' || role === 'shelves') && unit.materials[role] !== undefined && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const updated = { ...unit.materials };
-              delete updated[role];
-              dispatch({ type: 'setMaterials', unitId: unit.id, materials: updated });
-            }}
-          >
-            Użyj materiału korpusu
-          </Button>
-        )}
-      </div>
+      </fieldset>
 
       <fieldset className="grid gap-2 border-t pt-3">
         <legend className="pr-1 font-semibold text-sm">Obrzeża</legend>
@@ -307,19 +341,32 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
           >
             {frontRole && <option value="">Jak w korpusie</option>}
             {edgeId && !catalog.edgeBand(edgeId) && <option value={edgeId}>{edgeId}</option>}
-            {bandChoices.map((band) => (
-              <option key={band.id} value={band.id}>
-                {bandTitle(band)}
-              </option>
-            ))}
+            {matchingEdges.length > 0 && (
+              <optgroup label="Pasują do dekoru">
+                {matchingEdges.map((band) => (
+                  <option key={band.id} value={band.id}>
+                    {bandTitle(band)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label={matchingEdges.length ? 'Pozostałe obrzeża' : 'Obrzeża katalogowe'}>
+              {edgeBands
+                .filter((band) => !matchingEdges.includes(band))
+                .map((band) => (
+                  <option key={band.id} value={band.id}>
+                    {bandTitle(band)}
+                  </option>
+                ))}
+            </optgroup>
           </select>
         </label>
         {frontRole && <p className="text-muted-foreground text-xs">Dotyczy drzwi uchylnych i frontów szuflad.</p>}
         {selected && (role === 'carcass' || role === 'shelves') && (
           <p className="text-muted-foreground text-xs">
-            {edgeBands.some((band) => matchingBand(selected, band))
-              ? 'Wybór dekoru płyty pozostawia wybrane obrzeże projektu.'
-              : 'Katalog nie zawiera dopasowanego obrzeża dla wybranego dekoru. Obowiązuje obrzeże projektu.'}
+            {matchingEdges.length
+              ? 'Obrzeże wybierasz niezależnie od dekoru płyty.'
+              : 'Brak dopasowanego obrzeża tego dekoru. Wybierz dostępne obrzeże z listy.'}
           </p>
         )}
       </fieldset>

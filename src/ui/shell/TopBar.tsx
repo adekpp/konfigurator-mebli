@@ -35,19 +35,23 @@ export function TopBar({
 }: TopBarProps) {
   const SaveIcon = SAVE_ICONS[saveStatus];
   return (
-    <header className="flex min-h-12 items-center gap-2 border-b bg-card px-3 py-1 sm:gap-3 sm:px-4">
-      <span className="shrink-0 font-semibold text-sm tracking-tight sm:text-base">{pl.app.title}</span>
-      <span className="hidden text-muted-foreground sm:block" aria-hidden="true">
-        /
-      </span>
-      <span className="hidden min-w-0 truncate text-muted-foreground text-sm sm:block" title={projectName}>
-        {projectName}
-      </span>
+    <header className="flex min-h-16 items-center gap-2.5 border-b bg-card px-3 py-2 sm:gap-4 sm:px-5">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="hidden size-9 shrink-0 place-items-center rounded-lg border bg-background sm:grid">
+          <img alt="" src={`${import.meta.env.BASE_URL}favicon.svg`} className="size-6" />
+        </span>
+        <div className="min-w-0">
+          <h1 className="font-semibold text-sm leading-tight tracking-tight sm:text-base">{pl.app.title}</h1>
+          <p className="mt-0.5 truncate text-muted-foreground text-xs" title={projectName}>
+            {projectName}
+          </p>
+        </div>
+      </div>
       <span
         role="status"
         title={pl.configuration.save[saveStatus]}
         className={cn(
-          'inline-flex shrink-0 items-center gap-1.5 text-xs',
+          'inline-flex shrink-0 items-center gap-1.5 text-xs md:ml-1',
           saveStatus === 'unavailable' ? 'text-destructive' : 'text-muted-foreground',
         )}
       >
@@ -55,7 +59,7 @@ export function TopBar({
         <span className="sr-only lg:not-sr-only">{pl.configuration.save[saveStatus]}</span>
       </span>
 
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
         <Button
           type="button"
           variant="ghost"
@@ -82,6 +86,7 @@ export function TopBar({
         <Button
           type="button"
           size="sm"
+          className="min-w-8 sm:px-3"
           aria-label={pl.actions.export}
           aria-controls="project-inspector"
           onClick={onExport}
