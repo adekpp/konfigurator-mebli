@@ -3,7 +3,7 @@ import type { Box3 } from '@/core/geometry/vec';
 import type { SceneBox, Surface } from './buildSceneModel';
 
 /** Prostokątny obrys rzeczywistej tafli lub profilu w jego pozycji montażowej. */
-export function frameBox(key: string, leafId: string, { min, max }: Box3, surface: Surface): SceneBox {
+export function frameBox(key: string, leafId: string, { min, max }: Box3, surface: Surface, rear = false): SceneBox {
   return {
     id: key,
     partKey: key,
@@ -13,7 +13,7 @@ export function frameBox(key: string, leafId: string, { min, max }: Box3, surfac
     size: { x: max.x - min.x, y: max.y - min.y, z: max.z - min.z },
     surfaces:
       surface === 'mirror'
-        ? ['glass', 'glass', 'glass', 'glass', 'mirror', 'mirrorBack']
+        ? ['glass', 'glass', 'glass', 'glass', rear ? 'mirrorBack' : 'mirror', rear ? 'mirror' : 'mirrorBack']
         : [surface, surface, surface, surface, surface, surface],
   };
 }

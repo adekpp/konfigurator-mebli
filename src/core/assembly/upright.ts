@@ -3,6 +3,7 @@ import { axisOf } from '@/core/geometry/axis6';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import { AXES, type Axis, type Box3, type Vec3 } from '@/core/geometry/vec';
 import type { FurnitureUnit } from '@/core/model/schema';
+import { hasRearSlidingFront } from '@/core/model/traverse';
 import { CONTACT_TOL } from '@/core/numeric/tolerance';
 import type { UnitSteps } from './steps';
 import type { AssemblyBlocker } from './types';
@@ -16,6 +17,7 @@ export function uprightBlock(unitId: string, key: string, message: string): Asse
 export function uprightSite(unit: FurnitureUnit, ceiling: number | undefined) {
   const a = unit.construction.assembly;
   if (a?.mode !== 'upright') return;
+  const rearDoors = hasRearSlidingFront(unit);
   const fail = (key: string, message: string) => uprightBlock(unit.id, key, message);
   if (ceiling === undefined)
     return fail(
@@ -27,12 +29,14 @@ export function uprightSite(unit: FurnitureUnit, ceiling: number | undefined) {
     a.rightSpace === undefined ||
     a.rearSpace === undefined ||
     a.toolSpace === undefined ||
-    a.anchorSpace === undefined ||
+    (!rearDoors && a.anchorSpace === undefined) ||
     a.rearWorkingDepth === undefined
   )
     return fail(
       'measure',
-      'Wpisz prześwity przy bokach i z tyłu oraz zmierzone miejsce na pracę z tyłu, wkręcenie łącznika i zamocowanie kątownika.',
+      rearDoors
+        ? 'Wpisz prześwity przy bokach i z tyłu oraz miejsce na pracę z tyłu i wkręcenie łącznika.'
+        : 'Wpisz prześwity przy bokach i z tyłu oraz zmierzone miejsce na pracę z tyłu, wkręcenie łącznika i zamocowanie kątownika.',
     );
   if (a.rearSpace < a.rearWorkingDepth)
     return fail(
@@ -44,7 +48,7 @@ export function uprightSite(unit: FurnitureUnit, ceiling: number | undefined) {
       'lift',
       'Zmierz wysokość osprzętu nad unoszoną nadstawką. Dla sprzętu całkowicie pod ładunkiem wpisz 0 mm.',
     );
-  if (unit.construction.wallFixing === false)
+  if (!rearDoors && unit.construction.wallFixing === false)
     return fail(
       'anchor',
       'Montaż pionowy wymaga stabilizacji tymczasowej oraz końcowego zamocowania do ściany. Włącz mocowanie i dobierz kotwy do podłoża.',
@@ -52,7 +56,9 @@ export function uprightSite(unit: FurnitureUnit, ceiling: number | undefined) {
   if (!a.siteReady)
     return fail(
       'site',
-      'Sprawdź na miejscu stateczność podpór i stężeń, dostęp do kotew w docelowym położeniu oraz drogę przemieszczania. Potwierdź te warunki w ustawieniach montażu.',
+      rearDoors
+        ? 'Sprawdź na miejscu stateczność podpór i stężeń, dostęp do uzgodnionych mocowań oraz drogę przemieszczania. Potwierdź te warunki w ustawieniach montażu.'
+        : 'Sprawdź na miejscu stateczność podpór i stężeń, dostęp do kotew w docelowym położeniu oraz drogę przemieszczania. Potwierdź te warunki w ustawieniach montażu.',
     );
 }
 

@@ -24,13 +24,14 @@ describe('model sceny 3D', () => {
     const scene = buildSceneModel(result, defaultCatalog);
     const front = result.sliding[0];
     if (!front) throw new Error('Brak frontu Laguny.');
+    const rear = buildSceneModel({ ...result, sliding: [{ ...front, side: 'rear' }] }, defaultCatalog);
     for (const [i, leaf] of front.leaves.entries()) {
       const leafId = scene.leaves[i]?.id;
       expect(leafId).toBeDefined();
       for (const part of leaf.fillings) {
         const box = scene.panels.find((box) => box.partKey === part.key);
         expect(box?.leafId).toBe(leafId);
-        if (part.kind === 'mirror')
+        if (part.kind === 'mirror') {
           expect(box).toMatchObject({
             size: {
               x: expect.closeTo(part.width, 6),
@@ -39,15 +40,26 @@ describe('model sceny 3D', () => {
             },
             surfaces: ['glass', 'glass', 'glass', 'glass', 'mirror', 'mirrorBack'],
           });
+          expect(rear.panels.find((panel) => panel.partKey === part.key)?.surfaces.slice(4)).toEqual([
+            'mirrorBack',
+            'mirror',
+          ]);
+        }
       }
       for (const profile of leaf.profiles ?? [])
         expect(scene.profiles.find((box) => box.partKey === profile.key)).toMatchObject({ leafId });
     }
     for (const track of front.tracks) {
       const top = track.position === 'top';
-      expect(scene.profiles.find((box) => box.partKey.endsWith(top ? '/TG' : '/TD'))).toMatchObject({
+      const suffix = top ? '/TG' : '/TD';
+      expect(scene.profiles.find((box) => box.partKey.endsWith(suffix))).toMatchObject({
         size: { x: track.length, y: top ? 40 : 15.3, z: top ? 77.2 : 51.7 },
       });
+      const depth = track.section?.depth ?? front.trackZone;
+      const offset = track.section?.frontOffset ?? 0;
+      expect(rear.profiles.find((box) => box.partKey.endsWith(suffix))?.centre.z).toBeCloseTo(
+        front.opening.zRear + offset + depth / 2,
+      );
     }
   });
   it.each([r1a, r1b])('odwzorowuje wymiary, ramy i środki wszystkich formatek', (result) => {
@@ -151,6 +163,22 @@ describe('ruch skrzydeł', () => {
     expect(open).toBe(764);
     offsets.set(left.id, open);
     expect(slidingTarget(left, leaves, offsets, true)).toBe(0);
+  });
+
+  it('po obrocie zestawu od tyłu ogranicza ruch fizyczną kolejnością skrzydeł', () => {
+    const rear = leaves.map((leaf) => ({
+      ...leaf,
+      id: `tyl/${leaf.index}`,
+      frontId: 'tyl',
+      x0: leaf.start + leaf.end - leaf.x1,
+      x1: leaf.start + leaf.end - leaf.x0,
+    }));
+    const [right, , left] = rear;
+    if (!right || !left) throw new Error('Brak skrzydeł wzorca');
+    const both = [...leaves, ...rear];
+    const offsets = new Map<string, number>();
+    expect(slidingTravel(right, both, offsets)).toEqual({ min: left.x1 - right.x0, max: 2 });
+    expect(slidingTarget(right, both, offsets, false)).toBe(-764);
   });
 
   it('każda pozycja pośrednia zachowuje kolejność i granice toru przy dowolnej serii ruchów', () => {

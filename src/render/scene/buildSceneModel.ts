@@ -243,7 +243,9 @@ export function buildSceneModel(
         behindDoors:
           !facade &&
           (Boolean(interior.hinged?.length) ||
-            result.sliding.some(({ tierId }) => tierId === interior.tierId || tierId === interior.unitId)),
+            result.sliding.some(
+              ({ tierId, side }) => side !== 'rear' && (tierId === interior.tierId || tierId === interior.unitId),
+            )),
       });
       for (const key of [drawer.left, drawer.right, drawer.back, drawer.bottom, drawer.front]) {
         drawerByPart.set(key, drawer.id);
@@ -308,6 +310,7 @@ export function buildSceneModel(
 
   for (const front of result.sliding) {
     const { opening, partPrefix, trackZone } = front;
+    const rear = front.side === 'rear';
     front.leaves.forEach((leaf, index) => {
       const id = `${front.frontId}/${index + 1}`;
       const { fillingKey, channel, x0, x1, zCentre } = leaf;
@@ -326,7 +329,7 @@ export function buildSceneModel(
       if (leaf.profiles) {
         for (const filling of leaf.fillings) {
           if (filling.kind === 'board') leafByPanel.set(filling.key, id);
-          else glazing.push(frameBox(filling.key, id, filling.bounds, filling.kind));
+          else glazing.push(frameBox(filling.key, id, filling.bounds, filling.kind, rear));
         }
         for (const profile of leaf.profiles) profiles.push(frameBox(profile.key, id, profile.bounds, 'metal'));
         return;
@@ -350,8 +353,8 @@ export function buildSceneModel(
       const fillingBox = panelWorldBox(panel.placement, panel);
       // Graficzny obrys profili w obwiedni skrzydła, bez wymiarowania przekroju handlowego.
       for (const [side, from, to] of [
-        ['L', x0, fillingBox.min.x],
-        ['R', fillingBox.max.x, x1],
+        [rear ? 'R' : 'L', x0, fillingBox.min.x],
+        [rear ? 'L' : 'R', fillingBox.max.x, x1],
       ] as const) {
         if (to <= from) continue;
         profiles.push({
@@ -369,14 +372,14 @@ export function buildSceneModel(
       const top = track.position === 'top';
       const h = track.section?.height ?? (top ? 16 : 6);
       const depth = track.section?.depth ?? trackZone;
-      const face = opening.zFront - (track.section?.frontOffset ?? 0);
+      const inset = (track.section?.frontOffset ?? 0) + depth / 2;
       profiles.push(
         profile(
           `${partPrefix}/${top ? 'TG' : 'TD'}`,
           {
-            x: opening.x0 + track.length / 2,
+            x: rear ? opening.x1 - track.length / 2 : opening.x0 + track.length / 2,
             y: top ? opening.y1 - h / 2 : opening.y0 + h / 2,
-            z: face - depth / 2,
+            z: rear ? opening.zRear + inset : opening.zFront - inset,
           },
           { x: track.length, y: h, z: depth },
         ),

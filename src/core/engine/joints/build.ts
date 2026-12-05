@@ -1,5 +1,6 @@
 import type { Catalog } from '@/core/catalog/types';
 import type { FurnitureUnit } from '@/core/model/schema';
+import { hasRearSlidingFront } from '@/core/model/traverse';
 import type { Diagnostic, HardwarePlacement, Hole, Panel } from '../types';
 import { cabinetContacts, placeConfirmats } from './confirmats';
 import { placed } from './contact';
@@ -21,6 +22,15 @@ const FRONT_BAND_ROLES = new Set<string>([
   'drawerBack',
 ]);
 const DEFAULT_CONNECTOR_ID = 'konfirmat-7x50';
+const REAR_VISIBLE_ROLES = new Set<string>([
+  'sideLeft',
+  'sideRight',
+  'top',
+  'bottom',
+  'partition',
+  'fixedShelf',
+  'adjShelf',
+]);
 
 interface JoineryInput {
   readonly unit: FurnitureUnit;
@@ -30,11 +40,13 @@ interface JoineryInput {
   readonly catalog: Catalog;
   readonly interiorRear: number;
   readonly interiorFront: number;
+  readonly rearVisible?: boolean;
 }
 
-function edgeBands(unit: FurnitureUnit, panel: Panel): Panel['edges'] {
+function edgeBands(unit: FurnitureUnit, panel: Panel, rearVisible: boolean): Panel['edges'] {
   const edges = { ...panel.edges };
   if (!panel.unbanded && FRONT_BAND_ROLES.has(panel.role)) edges.D1 = unit.materials.edgeThin;
+  if (rearVisible && REAR_VISIBLE_ROLES.has(panel.role)) edges.D2 = unit.materials.edgeThin;
   if (panel.role === 'drawerFacade') {
     for (const edge of ['D1', 'D2', 'S1', 'S2'] as const)
       edges[edge] = unit.materials.edgeThick ?? unit.materials.edgeThin;
@@ -61,7 +73,7 @@ export function buildJoinery(input: JoineryInput): {
   readonly hardware: readonly HardwarePlacement[];
   readonly diagnostics: readonly Diagnostic[];
 } {
-  const { unit, panels, catalog, interiorRear, interiorFront } = input;
+  const { unit, panels, catalog, interiorRear, interiorFront, rearVisible = false } = input;
   const placement = panels.map(placed);
   const hardware: HardwarePlacement[] = [];
   const diagnostics: Diagnostic[] = [];
@@ -120,10 +132,14 @@ export function buildJoinery(input: JoineryInput): {
   }
 
   if (unit.construction.back?.kind !== 'groove') hardware.push(...placeBackNails(placement, catalog));
-  if ((input.topOfColumn ?? true) && (unit.construction.wallFixing ?? true))
+  if ((input.topOfColumn ?? true) && (unit.construction.wallFixing ?? true) && !hasRearSlidingFront(unit))
     hardware.push(...placeWallBrackets(placement, catalog));
   return {
-    panels: panels.map((panel) => ({ ...panel, edges: edgeBands(unit, panel), machining: holesOf(panel) })),
+    panels: panels.map((panel) => ({
+      ...panel,
+      edges: edgeBands(unit, panel, rearVisible),
+      machining: holesOf(panel),
+    })),
     hardware,
     diagnostics,
   };

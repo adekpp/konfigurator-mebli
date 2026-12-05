@@ -10,7 +10,7 @@ import { slidingTarget, slidingTravel } from '@/render/scene/slidingTravel';
 import { FurnitureBuilder, MM_TO_METRES } from '@/render/three/FurnitureBuilder';
 import type { ViewportFocus } from './Viewport3D';
 
-export type CameraPreset = 'iso' | 'front' | 'side' | 'top';
+export type CameraPreset = 'iso' | 'front' | 'rear' | 'side' | 'top';
 
 interface CameraView {
   readonly preset: CameraPreset;
@@ -19,6 +19,7 @@ interface CameraView {
 const directions = {
   iso: [0.78, 0.43, 1.12],
   front: [0, 0, 1],
+  rear: [0, 0, -1],
   side: [1, 0, 0],
   top: [0, 1, 0.001],
 } as const;

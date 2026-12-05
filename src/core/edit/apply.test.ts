@@ -420,7 +420,7 @@ describe('drzwi przesuwne', () => {
     });
   });
 
-  it('addSlidingFront: jeden komplet na poziom; removeFront', () => {
+  it('addSlidingFront: jeden przedni komplet na poziom; removeFront', () => {
     const p = r1aLikeProject();
     const add: EditCommand = {
       type: 'addSlidingFront',
@@ -432,6 +432,30 @@ describe('drzwi przesuwne', () => {
     const q = run(p, { type: 'removeFront', frontId: 'n21' }, add);
     expect(q.units[0]?.fronts.map((f) => f.id)).toEqual(['n22']);
     expect(refusalOf(q, { ...add, tierId: 'n99' }).code).toBe('tierNotFound');
+  });
+
+  it('zachowuje osobne drzwi na obu stronach i chroni konfigurację przed dodaniem pleców', () => {
+    const p = r1aLikeProject();
+    const construction = { ...p.units[0]?.construction, back: { kind: 'none' } } as const;
+    const rear: EditCommand = {
+      type: 'addSlidingFront',
+      unitId: 'n1',
+      tierId: 'n3',
+      side: 'rear',
+      front: { systemId: 'test-gemini-18', leafCount: 3, softClose: false },
+    };
+    const closeBack: EditCommand = {
+      type: 'setConstruction',
+      unitId: 'n1',
+      construction: { ...construction, back: { kind: 'nailed' } },
+    };
+    expect(refusalOf(p, rear).code).toBe('rearSlidingNeedsOpenBack');
+    const q = run(p, { type: 'setConstruction', unitId: 'n1', construction }, rear);
+    expect(q.units[0]?.fronts).toMatchObject([{ id: 'n21' }, { id: 'n22', side: 'rear', leafCount: 3 }]);
+    expect(refusalOf(q, rear).code).toBe('tierHasSlidingFront');
+    expect(refusalOf(q, closeBack).code).toBe('rearSlidingPresent');
+    expect(refusalOf(q, { type: 'setUnitType', unitId: 'n1', unitType: 'builtIn' }).code).toBe('rearSlidingPresent');
+    expect(run(q, { type: 'removeFront', frontId: 'n22' }, closeBack).units[0]?.fronts).toEqual(p.units[0]?.fronts);
   });
 });
 

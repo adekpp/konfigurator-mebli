@@ -18,6 +18,8 @@ export const MIGRATIONS: MigrationRegistry = {
   1: (raw) => ({ ...raw, schemaVersion: 2 }),
   // Brak nadpisania słojów oznacza dziedziczenie orientacji z katalogu.
   2: (raw) => ({ ...raw, schemaVersion: 3 }),
+  // Brak strony w zapisanych drzwiach przesuwnych oznacza przód korpusu.
+  3: (raw) => ({ ...raw, schemaVersion: 4 }),
 };
 
 export type MigrateResult =

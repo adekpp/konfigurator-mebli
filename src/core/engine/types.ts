@@ -126,6 +126,8 @@ export interface SlidingFrameProfile {
 
 export interface SlidingFrontLayout extends Omit<SlidingDeriveResult, 'leaves' | 'overlapCentres'> {
   readonly nicheMount?: 'header' | 'ceiling';
+  /** Elementy od tyłu są obrócone w świecie. Numeracja i wzory systemu biegną od lewej strony użytkownika. */
+  readonly side?: 'rear';
   readonly partPrefix: string;
   readonly frontId: string;
   readonly tierId: string;

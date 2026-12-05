@@ -3,7 +3,7 @@ import { matchesSlidingFillingBoard } from '@/core/catalog/slidingFilling';
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { SlidingFrontLayout } from '@/core/engine/types';
-import type { FurnitureUnit } from '@/core/model/schema';
+import type { FurnitureUnit, SlidingFront, SlidingFrontSide } from '@/core/model/schema';
 import { formatMm, formatNumber, pl } from '@/i18n/pl';
 import { Button } from '@/ui/components/ui/button';
 import { fieldClass } from './NumberField';
@@ -16,21 +16,143 @@ interface SlidingDoorsFormProps {
   tierId: string;
   catalog: Catalog;
   dispatch: (command: EditCommand) => void;
-  layout?: SlidingFrontLayout | undefined;
+  layouts: readonly SlidingFrontLayout[];
+  usableDepth: number | undefined;
 }
 
-export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layout }: SlidingDoorsFormProps) {
-  const copy = pl.configuration;
+export default function SlidingDoorsForm({
+  unit,
+  tierId,
+  catalog,
+  dispatch,
+  layouts,
+  usableDepth,
+}: SlidingDoorsFormProps) {
+  const [pickedSide, pickSide] = useState<SlidingFrontSide>('front');
+  const wardrobe = unit.type === 'wardrobe';
+  const side = wardrobe ? pickedSide : 'front';
   const front = unit.fronts.find(
-    (front) =>
-      front.kind === 'sliding' && (unit.type === 'builtIn' ? front.mount === 'niche' : front.tierId === tierId),
+    (candidate): candidate is SlidingFront =>
+      candidate.kind === 'sliding' &&
+      (unit.type === 'builtIn'
+        ? candidate.mount === 'niche'
+        : candidate.tierId === tierId && (candidate.side ?? 'front') === side),
   );
+  return (
+    <div className="grid gap-4">
+      {wardrobe && (
+        <fieldset className="grid grid-cols-2 gap-2">
+          <legend className="mb-1 font-medium text-sm">Strona szafy</legend>
+          {(['front', 'rear'] as const).map((value) => (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant={side === value ? 'secondary' : 'outline'}
+              aria-pressed={side === value}
+              onClick={() => pickSide(value)}
+            >
+              {value === 'front' ? 'Przód' : 'Tył'}
+            </Button>
+          ))}
+        </fieldset>
+      )}
+      {side === 'rear' && unit.construction.back?.kind !== 'none' ? (
+        <div className="grid gap-2">
+          <p className="text-muted-foreground text-sm">Aby zamontować drzwi od tyłu, usuń z projektu płytę pleców.</p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              dispatch({
+                type: 'setConstruction',
+                unitId: unit.id,
+                construction: { ...unit.construction, back: { kind: 'none' } },
+              })
+            }
+          >
+            Ustaw konstrukcję bez pleców
+          </Button>
+        </div>
+      ) : (
+        <>
+          {usableDepth !== undefined && usableDepth > 0 && layouts.some((layout) => layout.side === 'rear') && (
+            <p className="text-muted-foreground text-sm">Głębokość użytkowa wnętrza {formatMm(usableDepth)}</p>
+          )}
+          <SlidingSideForm
+            key={side}
+            unit={unit}
+            tierId={tierId}
+            catalog={catalog}
+            dispatch={dispatch}
+            side={side}
+            front={front}
+            layout={layouts.find(({ frontId }) => frontId === front?.id)}
+          />
+          {side === 'rear' && front && <MountingForm unit={unit} dispatch={dispatch} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function MountingForm({ unit, dispatch }: Pick<SlidingDoorsFormProps, 'unit' | 'dispatch'>) {
+  const id = useId();
+  const saved = unit.construction.twoSidedMounting ?? '';
+  const [edit, setEdit] = useState<{ base: string; text: string }>();
+  const text = edit?.base === saved ? edit.text : saved;
+  return (
+    <form
+      className="grid gap-2 border-t pt-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const { twoSidedMounting: _previous, ...construction } = unit.construction;
+        const mounting = text.trim();
+        dispatch({
+          type: 'setConstruction',
+          unitId: unit.id,
+          construction: { ...construction, ...(mounting && { twoSidedMounting: mounting }) },
+        });
+        setEdit(undefined);
+      }}
+    >
+      <label htmlFor={id} className="font-medium text-sm">
+        Usztywnienie i mocowanie szafy
+      </label>
+      <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+        Zapisz sposób usztywnienia i mocowania uzgodniony z wykonawcą dla tego miejsca. Opis trafi do instrukcji montażu
+        i jest potrzebny, aby ją pobrać.
+      </p>
+      <textarea
+        id={id}
+        className={`${fieldClass} py-2`}
+        aria-describedby={`${id}-hint`}
+        rows={3}
+        maxLength={500}
+        value={text}
+        onChange={(event) => setEdit({ base: saved, text: event.currentTarget.value })}
+      />
+      <Button type="submit" variant="outline" disabled={text.trim() === saved}>
+        Zapisz sposób montażu
+      </Button>
+    </form>
+  );
+}
+
+interface SlidingSideFormProps extends Pick<SlidingDoorsFormProps, 'unit' | 'tierId' | 'catalog' | 'dispatch'> {
+  side: SlidingFrontSide;
+  front: SlidingFront | undefined;
+  layout: SlidingFrontLayout | undefined;
+}
+
+function SlidingSideForm({ unit, tierId, side, front, catalog, dispatch, layout }: SlidingSideFormProps) {
+  const copy = pl.configuration;
   const systems = catalog.data.slidingSystems;
   const firstSystem = systems[0];
   const [pickedIndex, pickLeaf] = useState(0);
   const fillingHintId = useId();
 
-  if (front?.kind !== 'sliding') {
+  if (!front) {
     return firstSystem ? (
       <Button
         type="button"
@@ -40,11 +162,12 @@ export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layo
             type: 'addSlidingFront',
             unitId: unit.id,
             tierId,
+            ...(side === 'rear' && { side }),
             front: { systemId: firstSystem.id, leafCount: 'auto', softClose: false },
           })
         }
       >
-        {copy.addSliding}
+        {side === 'rear' ? 'Dodaj drzwi przesuwne z tyłu' : copy.addSliding}
       </Button>
     ) : (
       <p className="text-muted-foreground text-sm">{copy.noSlidingSystem}</p>
@@ -295,7 +418,7 @@ export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layo
         </>
       )}
       <Button type="button" variant="outline" onClick={() => dispatch({ type: 'removeFront', frontId: front.id })}>
-        Usuń drzwi z tego korpusu
+        {side === 'rear' ? 'Usuń drzwi z tyłu' : 'Usuń drzwi z tego korpusu'}
       </Button>
     </div>
   );

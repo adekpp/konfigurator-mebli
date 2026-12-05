@@ -27,7 +27,15 @@ import {
   type SplitNode,
   type Tier,
 } from '@/core/model/schema';
-import { findFront, findNode, findUnitIndex, replaceAt, updateNode, updateUnit } from '@/core/model/traverse';
+import {
+  findFront,
+  findNode,
+  findUnitIndex,
+  hasRearSlidingFront,
+  replaceAt,
+  updateNode,
+  updateUnit,
+} from '@/core/model/traverse';
 import { formatIssues, parseWith } from '@/core/model/validate';
 import {
   type ApplyResult,
@@ -119,6 +127,7 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
       const current = project.units.find((u) => u.id === cmd.unitId);
       if (!current) return refuse('unitNotFound', { unitId: cmd.unitId });
       if (current.type === cmd.unitType) return ok(project);
+      if (hasRearSlidingFront(current)) return refuse('rearSlidingPresent');
       if (cmd.unitType === 'builtIn')
         return applyCommand(project, { type: 'setNiche', unitId: current.id, niche: initialNiche(current.dims) });
       return withUnit(project, cmd.unitId, (unit) => ({
@@ -137,6 +146,7 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
 
     case 'setNiche': {
       const current = project.units.find((u) => u.id === cmd.unitId);
+      if (current && hasRearSlidingFront(current)) return refuse('rearSlidingPresent');
       if (current && (current.fronts.length > 1 || current.fronts.some((f) => f.kind !== 'sliding')))
         return refuse('nicheFronts');
       return withUnit(project, cmd.unitId, (unit) => {
@@ -152,8 +162,12 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
         };
       });
     }
-    case 'setConstruction':
+    case 'setConstruction': {
+      const current = project.units.find((u) => u.id === cmd.unitId);
+      if (current && cmd.construction.back?.kind !== 'none' && hasRearSlidingFront(current))
+        return refuse('rearSlidingPresent');
       return withUnit(project, cmd.unitId, (unit) => ({ ...unit, construction: cmd.construction }));
+    }
 
     case 'addTopTier':
     case 'removeTier':
@@ -266,13 +280,23 @@ export function applyCommand(project: Project, command: EditCommand): ApplyResul
       if (!unit.bodies.some((b) => b.tiers.some((t) => t.id === cmd.tierId))) {
         return refuse('tierNotFound', { tierId: cmd.tierId });
       }
-      if (unit.fronts.some((f) => f.kind === 'sliding' && (unit.type === 'builtIn' || f.tierId === cmd.tierId))) {
+      const side = cmd.side ?? 'front';
+      if (side === 'rear' && (unit.type !== 'wardrobe' || unit.construction.back?.kind !== 'none'))
+        return refuse('rearSlidingNeedsOpenBack');
+      if (
+        unit.fronts.some(
+          (f) =>
+            f.kind === 'sliding' &&
+            (unit.type === 'builtIn' || (f.tierId === cmd.tierId && (f.side ?? 'front') === side)),
+        )
+      ) {
         return refuse('tierHasSlidingFront', { tierId: cmd.tierId });
       }
       if (unit.fronts.length >= MAX_FRONTS) return refuse('limitReached', { limit: MAX_FRONTS });
       const ids = createIdAllocator(project.nextId);
       const standard = newSlidingFront(ids, cmd.tierId, cmd.front.systemId, cmd.front.leafCount, cmd.front.softClose);
-      const front = unit.type === 'builtIn' ? nicheFront(standard) : standard;
+      const front: SlidingFront =
+        unit.type === 'builtIn' ? nicheFront(standard) : side === 'rear' ? { ...standard, side } : standard;
       return ok({
         ...updateUnit(project, unitIndex, (u) => ({ ...u, fronts: [...u.fronts, front] })),
         nextId: ids.nextId,

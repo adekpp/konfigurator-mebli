@@ -1,6 +1,8 @@
 ﻿import { matchesSlidingFillingBoard } from '@/core/catalog/slidingFilling';
 import { selectStock } from '@/core/catalog/stock';
 import type { Catalog } from '@/core/catalog/types';
+import { axisOf, negate, type SignedAxis } from '@/core/geometry/axis6';
+import { type Box3, boxFromCorners, type Vec3 } from '@/core/geometry/vec';
 import type { Precision } from '@/core/model/cuttingService';
 import type { FurnitureUnit, SlidingFront } from '@/core/model/schema';
 import { FOCUS_II_POCKET, geminiMachining } from '@/core/outputs/geminiMachining';
@@ -30,16 +32,7 @@ function problem(front: SlidingFront, key: string, params: Diagnostic['params'] 
   return { ruleId: key, key, severity: 'error', params, targets: { nodes: [front.id] } };
 }
 
-/** Drzwi przed podziałem wnętrza. Błędy zakupu nie usuwają obliczonych zakładek. */
-export function buildSlidingFront({
-  prefix,
-  unit,
-  front,
-  tierId,
-  opening,
-  catalog,
-  precision,
-}: SlidingInput): SlidingParts {
+function buildSlidingAtFront({ prefix, unit, front, tierId, opening, catalog, precision }: SlidingInput): SlidingParts {
   const panels: Panel[] = [];
   const hardware: HardwarePlacement[] = [];
   const linear: LinearPart[] = [];
@@ -269,6 +262,46 @@ export function buildSlidingFront({
       leafY1: leafY0 + geometry.leafH,
       leaves,
       overlapCentres: geometry.overlapCentres.map((centre) => opening.x0 + centre),
+    },
+  };
+}
+
+/** Obie strony używają tych samych wymiarów systemu i lokalnej numeracji od lewej. */
+export function buildSlidingFront(input: SlidingInput): SlidingParts {
+  const result = buildSlidingAtFront(input);
+  if (input.front.side !== 'rear' || !result.layout) return result;
+
+  const { x0, x1, zFront, zRear } = input.opening;
+  const turnX = (x: number) => x0 + x1 - x;
+  const turnZ = (z: number) => zFront + zRear - z;
+  const turn = ({ x, y, z }: Vec3): Vec3 => ({ x: turnX(x), y, z: turnZ(z) });
+  const turnBox = ({ min, max }: Box3) => boxFromCorners(turn(min), turn(max));
+  const turnAxis = (axis: SignedAxis) => (axisOf(axis) === 'y' ? axis : negate(axis));
+
+  return {
+    ...result,
+    panels: result.panels.map((panel) => {
+      const { origin, axes } = panel.placement;
+      return {
+        ...panel,
+        placement: { origin: turn(origin), axes: { u: turnAxis(axes.u), v: turnAxis(axes.v), n: turnAxis(axes.n) } },
+      };
+    }),
+    hardware: result.hardware.map((piece) => ({ ...piece, position: turn(piece.position) })),
+    layout: {
+      ...result.layout,
+      side: 'rear',
+      overlapCentres: result.layout.overlapCentres.map(turnX).sort((a, b) => a - b),
+      leaves: result.layout.leaves.map((leaf) => ({
+        ...leaf,
+        x0: turnX(leaf.x1),
+        x1: turnX(leaf.x0),
+        zCentre: turnZ(leaf.zCentre),
+        fillings: leaf.fillings.map((filling) => ({ ...filling, bounds: turnBox(filling.bounds) })),
+        ...(leaf.profiles && {
+          profiles: leaf.profiles.map((profile) => ({ ...profile, bounds: turnBox(profile.bounds) })),
+        }),
+      })),
     },
   };
 }

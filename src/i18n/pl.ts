@@ -237,6 +237,10 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return `Nie da się wyliczyć skrzydeł dla otworu ${dimensions('s', 'h')}. Sprawdź wymiary i liczbę skrzydeł.`;
     case 'sliding.frontDepth':
       return `W korpusie jest ${mm('depth')} głębokości. Na tory z luzem potrzeba ${mm('required')}.`;
+    case 'sliding.rearRequiresOpenWardrobe':
+      return 'Drzwi od tyłu wymagają szafy wolnostojącej bez pleców. W ustawieniach korpusu wybierz „Plecy → Brak”.';
+    case 'sliding.twoSidedDepth':
+      return `Szafa ma ${mm('depth')} głębokości. Tory z luzem zajmują ${mm('front')} od przodu i ${mm('rear')} od tyłu. Zwiększ głębokość powyżej ${formatMm(num(params, 'front') + num(params, 'rear'))}, żeby zostało miejsce na wnętrze.`;
     case 'sliding.filling':
       return `Skrzydło ${text('leaf')} wymaga jednego wypełnienia z płyty zgodnego z systemem drzwi.`;
     case 'sliding.fillingBoard':
@@ -449,6 +453,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
         ? `Na wieszaki jest ${mm('depth')} głębokości. Zwiększ ją do co najmniej ${mm('minimum')}.`
         : `Głębokość na wieszaki wynosi ${mm('depth')}. Sprawdź, czy ubrania mieszczą się za drzwiami.`;
     case 'partition.underOverlap':
+      if (text('side') === 'rear')
+        return `Z tyłu liczba zakładek skrzydeł bez przegród wynosi ${text('count')}. Sprawdź dostęp do komór po rozsunięciu drzwi lub zmień liczbę skrzydeł w kroku Drzwi przesuwne → Tył.`;
       return num(params, 'count') === 1
         ? 'Pod jedną zakładką skrzydeł brakuje przegrody. Dopasuj układ wnętrza do drzwi.'
         : `Pod ${text('count')} zakładkami skrzydeł brakuje przegród. Dopasuj układ wnętrza do drzwi.`;
@@ -462,6 +468,8 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return num(params, 'maxHeight') > 0 ? `Obniż szafę do ${mm('maxHeight')}` : 'Obniż szafę';
     case 'wallFixing':
       return 'Włącz mocowanie do ściany, aby zabezpieczyć szafę przed przewróceniem.';
+    case 'sliding.twoSidedMounting':
+      return 'Ustal z wykonawcą, jak usztywnić i zamocować szafę bez pleców. Zapisz opis w kroku Drzwi przesuwne → Tył → Usztywnienie i mocowanie szafy.';
     case 'part.minSize':
       return `Formatka do cięcia ma ${dimensions('l', 'w')}. Minimalny wymiar w profilu hurtowni to ${dimensions('long', 'short')}.`;
     case 'body.maxWidth':
@@ -531,7 +539,9 @@ const EDIT_REFUSALS: Readonly<Record<EditRefusalCode, (p: Params) => string>> = 
   nodeHasFront: () => 'Tę komórkę zakrywa front — najpierw usuń albo przenieś front.',
   anchorNotAllowed: () => 'Do zakładki skrzydeł można przypiąć tylko przegrodę w głównym podziale kolumn.',
   anchorTaken: (p) => `Do zakładki ${num(p, 'index') + 1} jest już przypięta przegroda.`,
-  tierHasSlidingFront: () => 'Ten poziom bryły ma już drzwi przesuwne.',
+  tierHasSlidingFront: () => 'Ten poziom bryły ma już drzwi przesuwne po tej stronie.',
+  rearSlidingNeedsOpenBack: () => 'Drzwi z tyłu wymagają szafy wolnostojącej bez pleców.',
+  rearSlidingPresent: () => 'Najpierw usuń drzwi od tyłu w kroku Drzwi przesuwne → Tył.',
   nicheFronts: () =>
     'Zabudowa wnękowa ma jedną wspólną grupę drzwi. Przed zmianą pozostaw najwyżej jeden front przesuwny.',
   tooDeep: (p) => `Za dużo zagnieżdżonych podziałów (maks. ${num(p, 'max')} poziomów).`,

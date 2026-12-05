@@ -26,6 +26,7 @@ export interface DoorLeaf {
 export interface DoorOrder {
   unitCode: string;
   frontId: string;
+  side?: 'front' | 'rear';
   systemId: string;
   systemName: string;
   openingWidth: number;
@@ -41,9 +42,14 @@ export interface DoorLinearCut {
   itemId: string;
   itemName: string;
   unitCode: string;
+  side?: NonNullable<DoorOrder['side']>;
   kind: 'profile' | 'track';
   length: number;
   verified: boolean;
+}
+
+export function doorLocation({ unitCode, side }: Pick<DoorOrder, 'unitCode' | 'side'>): string {
+  return side ? `${unitCode} · ${side === 'rear' ? 'tył' : 'przód'}` : unitCode;
 }
 
 export interface DoorStockBar {

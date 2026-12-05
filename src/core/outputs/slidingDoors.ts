@@ -5,7 +5,14 @@ import type { Project } from '@/core/model/schema';
 import { FOCUS_II_WORKSHOP_NOTE, geminiMachining } from './geminiMachining';
 import { moduleCode } from './labels';
 import { planLinearStock } from './linearStock';
-import type { DoorFilling, DoorLinearCut, DoorOrder, DoorStockBar, SlidingDoorDocuments } from './slidingDoorTypes';
+import {
+  type DoorFilling,
+  type DoorLinearCut,
+  type DoorOrder,
+  type DoorStockBar,
+  doorLocation,
+  type SlidingDoorDocuments,
+} from './slidingDoorTypes';
 import type { CutListRow } from './types';
 
 export type {
@@ -67,6 +74,7 @@ function linearCuts(
   build: BuildResult,
   catalog: Catalog,
   unitCode: string,
+  side: DoorOrder['side'],
 ): DoorLinearCut[] {
   const prefix = `${layout.partPrefix}/`;
   const cuts: DoorLinearCut[] = [];
@@ -78,6 +86,7 @@ function linearCuts(
       itemId,
       itemName: item?.name ?? itemId,
       unitCode,
+      ...(side && { side }),
       kind,
       length,
       verified: item?.verified ?? false,
@@ -92,7 +101,8 @@ function linearCuts(
   for (const track of layout.tracks) {
     if (!cuts.some((cut) => cut.itemId === track.itemId)) {
       const suffix = track.position === 'top' ? 'TG' : 'TD';
-      append(prefix + suffix, `${unitCode}-${suffix}`, track.itemId, track.length, 'track');
+      const location = side ? (side === 'rear' ? '-TYL' : '-PRZ') : '';
+      append(prefix + suffix, `${unitCode}${location}-${suffix}`, track.itemId, track.length, 'track');
     }
   }
   return cuts;
@@ -128,6 +138,7 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
   const cuts: DoorLinearCut[] = [];
   const warnings = new Set<string>();
   const layouts = new Map(build.sliding.map((layout) => [layout.frontId, layout]));
+  const rearModules = new Set(build.sliding.filter(({ side }) => side === 'rear').map(({ tierId }) => tierId));
   const modules = new Map(build.modules.map((module) => [module.tierId, module]));
   const panels = new Map(build.cutList.flatMap((row) => row.partKeys.map((key) => [key, row] as const)));
   let complete = true;
@@ -145,6 +156,8 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
       }
       const module = modules.get(layout.tierId);
       const code = module ? moduleCode(unit, module.bodyIndex, module.tierIndex) : unit.code;
+      const side = rearModules.has(layout.tierId) ? (layout.side ?? 'front') : undefined;
+      const location = doorLocation({ unitCode: code, ...(side && { side }) });
       const system = catalog.slidingSystem(layout.systemId);
       warnIfUnverified(system);
       if (system?.kitItemId) warnIfUnverified(catalog.item(system.kitItemId));
@@ -154,7 +167,7 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
       );
       if (overlap) {
         warnings.add(
-          `${code} — liczba zakładek drzwi bez przegrody pod spodem: ${overlap.params.count}. Sprawdź dostęp do wnętrza szafy.`,
+          `${location} — liczba zakładek drzwi bez przegrody pod spodem: ${overlap.params.count}. Sprawdź dostęp do wnętrza szafy.`,
         );
       }
       const workshopNote = geminiMachining(layout.systemId) === 'focusII' ? FOCUS_II_WORKSHOP_NOTE : '';
@@ -173,13 +186,14 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
           requested?.some((part, i) => part.kind !== fills[i]?.kind)
         ) {
           complete = false;
-          warnings.add(`${code} — brak formatki wypełnienia skrzydła ${index + 1}.`);
+          warnings.add(`${location} — brak formatki wypełnienia skrzydła ${index + 1}.`);
         }
         return { number: index + 1, channel: leaf.channel, width: layout.leafW, height: layout.leafH, fillings: fills };
       });
       fronts.push({
         unitCode: code,
         frontId: front.id,
+        ...(side && { side }),
         systemId: layout.systemId,
         systemName: system?.name ?? layout.systemId,
         openingWidth: layout.opening.x1 - layout.opening.x0,
@@ -188,7 +202,7 @@ export function slidingDoorDocuments(project: Project, build: BuildResult, catal
         ...(layout.softCloseName === undefined ? {} : { softCloseName: layout.softCloseName }),
         leaves,
       });
-      cuts.push(...linearCuts(layout, build, catalog, code));
+      cuts.push(...linearCuts(layout, build, catalog, code, side));
     }
   }
   const orderWarnings = [...warnings];

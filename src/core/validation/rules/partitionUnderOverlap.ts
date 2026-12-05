@@ -3,8 +3,9 @@ import type { EditCommand } from '@/core/edit/commands';
 import { approxEq, CONTACT_TOL } from '@/core/numeric/tolerance';
 import { diagnostic, type Rule } from '../rule';
 
-export const partitionUnderOverlap: Rule = ({ project, result }) =>
-  result.sliding.flatMap(({ tierId, overlapCentres, frontId }) => {
+export const partitionUnderOverlap: Rule = ({ project, result }) => {
+  const frontTiers = new Set(result.sliding.flatMap(({ tierId, side }) => (side === 'rear' ? [] : [tierId])));
+  return result.sliding.flatMap(({ tierId, side, overlapCentres, frontId }) => {
     const interior = result.interiors.find((layout) => layout.tierId === tierId);
     const root = interior?.nodes[0];
     if (!interior || !root) return [];
@@ -18,9 +19,11 @@ export const partitionUnderOverlap: Rule = ({ project, result }) =>
     const message = diagnostic(
       'partition.underOverlap',
       'warning',
-      { count: missing.length },
+      { count: missing.length, ...(side === 'rear' && { side }) },
       { nodes: [root.id, frontId] },
     );
+    // O obu stronach informujemy osobno. Automatyczny podział korzysta z przednich drzwi, jeśli występują.
+    if (side === 'rear' && frontTiers.has(tierId)) return [message];
     const command: EditCommand = {
       type: 'syncPartitionsToLeaves',
       nodeId: root.id,
@@ -32,3 +35,4 @@ export const partitionUnderOverlap: Rule = ({ project, result }) =>
         : message,
     ];
   });
+};

@@ -1,6 +1,7 @@
 import type { CutListCell } from '@/core/outputs/exporters/cutListTables';
 import { encodeCsvRows } from '@/core/outputs/exporters/universalCsv';
 import type { SlidingDoorDocuments } from '@/core/outputs/slidingDoors';
+import { doorLocation } from '@/core/outputs/slidingDoorTypes';
 import { runExportWorker } from './exportWorkerClient';
 import { safeText, type WorkbookSheet } from './xlsxCells';
 import { writeWorkbookInWorker } from './xlsxWorkerClient';
@@ -27,7 +28,7 @@ export function doorOrderForm(data: SlidingDoorDocuments): DoorOrderForm {
   const leafRows: Row[] = [];
   const detailedRows: Row[] = [];
   for (const front of data.fronts) {
-    const ref = `${front.unitCode} / ${front.frontId}`;
+    const ref = `${doorLocation(front)} / ${front.frontId}`;
     setRows.push([
       ref,
       front.systemName,
@@ -42,7 +43,7 @@ export function doorOrderForm(data: SlidingDoorDocuments): DoorOrderForm {
       leafRows.push([
         ref,
         leaf.number,
-        leaf.channel === 0 ? 'Tylny' : 'Przedni',
+        front.side ? (leaf.channel === 0 ? 'Wewnętrzny' : 'Zewnętrzny') : leaf.channel === 0 ? 'Tylny' : 'Przedni',
         leaf.width,
         leaf.height,
         leaf.fillings.length > 1
@@ -128,7 +129,7 @@ export function glazingOrder(data: SlidingDoorDocuments) {
       for (const [index, pane] of leaf.fillings.entries()) {
         if (pane.kind === 'board') continue;
         rows.push([
-          front.unitCode,
+          doorLocation(front),
           front.frontId,
           leaf.number,
           index + 1,
@@ -182,7 +183,7 @@ function sheet(name: string, widths: number[], header: string[], rows: Row[]): W
 
 export function slidingDoorCutSheets(data: SlidingDoorDocuments): WorkbookSheet[] {
   const cuts = data.cuts.map((cut) => [
-    cut.unitCode,
+    doorLocation(cut),
     cut.label,
     cut.itemId,
     cut.itemName,
@@ -193,7 +194,7 @@ export function slidingDoorCutSheets(data: SlidingDoorDocuments): WorkbookSheet[
   const fillings = data.fronts.flatMap((front) =>
     front.leaves.flatMap(({ number, fillings }) =>
       fillings.map((filling, index) => [
-        front.unitCode,
+        doorLocation(front),
         number,
         filling.label,
         filling.materialId,

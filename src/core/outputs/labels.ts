@@ -162,15 +162,26 @@ export function identifyParts(
   for (const panel of panels) assign(panel.key, panel);
   for (const part of linear) assign(part.key);
   for (const key of extraKeys) assign(key);
+  const rearModules = new Set(sliding.filter(({ side }) => side === 'rear').map(({ tierId }) => tierId));
+  const sidedPrefixes = new Map<string, string>();
   for (const layout of sliding) {
     const tier = tiers.get(layout.partPrefix.slice(0, layout.partPrefix.lastIndexOf('/')));
     if (!tier) continue;
+    const side = rearModules.has(layout.tierId) ? (layout.side === 'rear' ? '-TYL' : '-PRZ') : '';
+    const prefix = tier.prefix + side;
+    if (side) sidedPrefixes.set(layout.partPrefix, prefix);
     for (const [i, leaf] of layout.leaves.entries()) {
       for (const [j, part] of leaf.fillings.entries()) {
         const code = leaf.fillings.length === 1 ? 'WP' : `WP${j + 1}`;
-        items.set(part.key, { unit: tier.unit, label: `${tier.prefix}-SK${i + 1}-${code}` });
+        items.set(part.key, { unit: tier.unit, label: `${prefix}-SK${i + 1}-${code}` });
       }
     }
+  }
+  for (const { key } of linear) {
+    const separator = key.lastIndexOf('/');
+    const prefix = sidedPrefixes.get(key.slice(0, separator));
+    const item = items.get(key);
+    if (prefix && item) items.set(key, { ...item, label: `${prefix}-${key.slice(separator + 1)}` });
   }
   return items;
 }

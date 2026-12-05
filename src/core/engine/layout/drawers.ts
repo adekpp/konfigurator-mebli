@@ -73,7 +73,11 @@ export function buildDrawerInserts(input: DrawersInput) {
   const parentById = new Map(input.nodes.map(({ id, parentId }) => [id, parentId]));
   const hingedAreas = new Set(unit.fronts.flatMap((f) => (f.kind === 'hinged' ? [f.covers] : [])));
   const unknownSliding = unit.fronts.some(
-    (f) => f.kind === 'sliding' && (f.tierId === undefined || f.tierId === tier.id) && f.id !== input.front?.frontId,
+    (f) =>
+      f.kind === 'sliding' &&
+      f.side !== 'rear' &&
+      (f.tierId === undefined || f.tierId === tier.id) &&
+      f.id !== input.front?.frontId,
   );
   for (const cell of cells) {
     if (cell.kind !== 'cell' || cell.insert?.kind !== 'drawers') continue;

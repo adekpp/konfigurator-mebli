@@ -21,6 +21,7 @@ export interface FrontDoorBox {
 
 export interface FrontDrawingInput {
   readonly niche?: NicheLayout | undefined;
+  readonly rear?: true;
   readonly modules?: readonly {
     bounds: Bounds2;
     partPrefix: string;
@@ -65,6 +66,39 @@ function dimension(axis: 'x' | 'y', from: Point2, to: Point2, at: number): Dimen
   return { kind: 'dimension', axis, from, to, at, label: formatNumber(length, 2) };
 }
 
+/** Widz stoi po przeciwnej stronie. Wymiary i napisy nadal czyta od lewej do prawej. */
+function fromRear(drawing: Drawing, reflection: number): Drawing {
+  const point = ({ x, y }: Point2): Point2 => ({ x: reflection - x, y });
+  const bounds = ({ min, max }: Bounds2): Bounds2 => ({
+    min: { x: reflection - max.x, y: min.y },
+    max: { x: reflection - min.x, y: max.y },
+  });
+  function entity(value: DrawingEntity): DrawingEntity {
+    switch (value.kind) {
+      case 'line':
+        return { ...value, from: point(value.from), to: point(value.to) };
+      case 'rectangle':
+        return { ...value, bounds: bounds(value.bounds) };
+      case 'circle':
+        return { ...value, centre: point(value.centre) };
+      case 'text':
+        return { ...value, position: point(value.position) };
+      case 'dimension':
+        return {
+          ...value,
+          from: point(value.from),
+          to: point(value.to),
+          at: value.axis === 'y' ? reflection - value.at : value.at,
+        };
+    }
+  }
+  return {
+    ...drawing,
+    bounds: bounds(drawing.bounds),
+    layers: drawing.layers.map((layer) => ({ ...layer, entities: layer.entities.map(entity) })),
+  };
+}
+
 /** Rzut ortogonalny gotowych formatek i światła komórek na płaszczyznę XY. */
 export function buildFrontView(
   input: FrontDrawingInput,
@@ -72,7 +106,12 @@ export function buildFrontView(
   highlightedAreas: readonly Bounds2[] = [],
 ): Drawing | undefined {
   const { panels, nodes, rails, doors = [] } = input;
-  const carcass = panels.filter(({ role }) => STRUCTURE.has(role)).map((p) => rectangle(panelWorldBox(p.placement, p)));
+  const carcass = panels
+    .filter(
+      ({ role }) =>
+        (input.rear && role === 'plinthRear') || (STRUCTURE.has(role) && !(input.rear && role === 'plinthFront')),
+    )
+    .map((p) => rectangle(panelWorldBox(p.placement, p)));
   if (!carcass.length) return undefined;
   const footXs = new Set<string>();
   for (const leg of input.legs ?? []) {
@@ -216,14 +255,18 @@ export function buildFrontView(
     for (const panel of panels.filter((p) => p.role.startsWith('niche') && p.role !== 'nicheReturn'))
       outline.push(rectangle(panelWorldBox(panel.placement, panel)));
   }
-  return {
-    title: input.facades?.length
-      ? showDoors
-        ? 'Rzut z frontami'
-        : 'Rzut wnętrza'
-      : doorsVisible
-        ? pl.drawing.frontWithDoors
-        : pl.drawing.frontWithoutDoors,
+  const drawing: Drawing = {
+    title: input.rear
+      ? doorsVisible
+        ? 'Rzut od tyłu z drzwiami'
+        : 'Rzut od tyłu bez drzwi'
+      : input.facades?.length
+        ? showDoors
+          ? 'Rzut z frontami'
+          : 'Rzut wnętrza'
+        : doorsVisible
+          ? pl.drawing.frontWithDoors
+          : pl.drawing.frontWithoutDoors,
     bounds: {
       min: { x: Math.min(min.x, niche?.leftWall ?? min.x) - size * 2.55, y: min.y - size * 0.55 },
       max: {
@@ -257,4 +300,5 @@ export function buildFrontView(
       { name: 'DIMENSIONS', style: 'dimension', entities: dimensions },
     ],
   };
+  return input.rear ? fromRear(drawing, min.x + max.x) : drawing;
 }

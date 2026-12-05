@@ -2,6 +2,7 @@ import type { AssemblyStep, AssemblyTool, AssemblyWarning } from '@/core/assembl
 import type { Catalog } from '@/core/catalog/types';
 import type { BuildResult } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
+import { hasRearSlidingFront } from '@/core/model/traverse';
 import { PANEL_NAMES } from '@/core/outputs/labels';
 import { formatNumber } from '@/i18n/pl';
 
@@ -24,7 +25,7 @@ export const TOOL_NAMES: Record<AssemblyTool, string> = {
 export const WARNING_NAMES: Record<AssemblyWarning, string> = {
   twoPersons: 'Pracujcie w dwie osoby.',
   orientation: 'Sprawdź lico, otwory i oklejoną krawędź na karcie formatki.',
-  diagonals: 'Porównaj obie przekątne przed unieruchomieniem pleców.',
+  diagonals: 'Porównaj obie przekątne przed usztywnieniem korpusu.',
   wallFixing: 'Dobierz mocowanie do podłoża i sprawdź przebieg instalacji.',
   ceiling: 'Zmierz prześwit na całej drodze obracania i stawiania korpusu.',
   verifyHardware: 'Sprawdź zalecenia producenta wybranego okucia.',
@@ -55,7 +56,7 @@ export interface ManualHardware {
 
 export interface AssemblyManualData {
   name: string;
-  furniture: { id: string; code: string; dimensions: string; uprightStation?: string }[];
+  furniture: { id: string; code: string; dimensions: string; uprightStation?: string; rearDoors?: true }[];
   parts: ManualPart[];
   hardware: ManualHardware[];
   steps: readonly AssemblyStep[];
@@ -76,19 +77,22 @@ export function assemblyManualData(project: Project, design: BuildResult, catalo
   });
   return {
     name: project.name,
-    furniture: project.units.map(({ id, code, dims: nominal, construction }) => {
+    furniture: project.units.map((unit) => {
+      const { id, code, dims: nominal, construction } = unit;
       const niche = design.niches?.find((n) => n.unitId === id);
       const dims = niche?.dims ?? nominal;
       const ceiling = Math.min(niche?.topMin ?? Infinity, project.room?.ceilingH ?? Infinity);
       const a = construction.assembly;
+      const rearDoors = hasRearSlidingFront(unit);
       return {
         id,
         code,
         dimensions: niche
           ? `Korpusy ${dimension(dims.w, dims.h, dims.d)} · światło frontu ${dimension(niche.opening.x1 - niche.opening.x0, niche.opening.y1)}`
           : dimension(dims.w, dims.h, dims.d),
+        ...(rearDoors && { rearDoors: true as const }),
         ...(a?.mode === 'upright' && {
-          uprightStation: `${code} · sufit ${ceiling} mm, wolne z lewej ${a.leftSpace} mm, z prawej ${a.rightSpace} mm, z tyłu ${a.rearSpace} mm (potrzebne ${a.rearWorkingDepth} mm). Podparcie ${a.supportHeight ?? 0} mm nad posadzką. Wkręcanie łącznika wymaga ${a.toolSpace} mm, mocowanie kątownika nad wieńcem ${a.anchorSpace} mm.${a.liftOverhead === undefined ? '' : ` Osprzęt nad nadstawką ${a.liftOverhead} mm.`}`,
+          uprightStation: `${code} · sufit ${ceiling} mm, wolne z lewej ${a.leftSpace} mm, z prawej ${a.rightSpace} mm, z tyłu ${a.rearSpace} mm (potrzebne ${a.rearWorkingDepth} mm). Podparcie ${a.supportHeight ?? 0} mm nad posadzką. Wkręcanie łącznika wymaga ${a.toolSpace} mm${rearDoors ? '. Uwzględnij opis uzgodnionego usztywnienia i mocowania.' : `, mocowanie kątownika nad wieńcem ${a.anchorSpace} mm.`}${a.liftOverhead === undefined ? '' : ` Osprzęt nad nadstawką ${a.liftOverhead} mm.`}`,
         }),
       };
     }),

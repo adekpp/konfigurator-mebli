@@ -14,10 +14,13 @@ export interface FramedLeaf {
 export function collectFrame(
   leaf: SlidingFrontLayout['leaves'][number],
   cut: readonly LinearPart[],
+  rear: boolean,
 ): FramedLeaf | undefined {
   const profiles = leaf.profiles ?? [];
   const group = (role: SlidingFrameProfile['role']) => profiles.filter((p) => p.role === role);
-  const handles = group('handle').sort((a, b) => a.bounds.min.x - b.bounds.min.x);
+  const handles = group('handle').sort((a, b) =>
+    rear ? b.bounds.min.x - a.bounds.min.x : a.bounds.min.x - b.bounds.min.x,
+  );
   const [first, last] = handles,
     lower = group('bottomRail'),
     upper = group('topRail');
@@ -55,10 +58,12 @@ export function planFramedLeaf(
   number: number,
   system: SlidingDoorSystemData,
   code: string,
+  rear: boolean,
 ) {
   const first = frame.fillings[0];
   if (!first) return;
   const label = (title: string) => `${code}Skrzydło ${number} · ${title}`;
+  const view = rear ? 'rear' : 'top';
   const installed = [frame.firstHandle, frame.lower];
   const kit = plan.facts('leaf', (fact) => fact.itemId === system.kitItemId && fact.assembly.parts.includes(first.key));
   plan.add('P2', {
@@ -73,7 +78,7 @@ export function planFramedLeaf(
     facts: kit,
     tools: ['tape', 'metalBits', 'driver'],
     warnings: ['verifyHardware'],
-    view: 'top',
+    view,
   });
   for (const [i, f] of frame.fillings.entries()) {
     const pane = f.kind !== 'board' && plan.catalog.glass(f.materialId);
@@ -87,12 +92,12 @@ export function planFramedLeaf(
       token: f.key,
       action: 'assemble',
       title: label(`Osadź wypełnienie ${i + 1} od dołu`),
-      instruction: `${mounting} Sprawdź stronę frontową. Wprowadź wypełnienie do przygotowanych rowków według rys. 2–3 instrukcji RAMA/GAMA.`,
+      instruction: `${mounting} ${rear ? 'Sprawdź, czy lico zewnętrzne będzie zwrócone na tył szafy.' : 'Sprawdź stronę frontową.'} Wprowadź wypełnienie do przygotowanych rowków według rys. 2–3 instrukcji RAMA/GAMA.`,
       add: [f.key],
       context: installed,
       facts: plan.facts('leaf', (fact) => fact.itemId !== system.kitItemId && fact.assembly.parts.includes(f.key)),
       warnings: pane ? ['twoPersons'] : ['orientation'],
-      view: 'top',
+      view,
     });
     installed.push(f.key);
     const divider = frame.dividers[i];
@@ -106,7 +111,7 @@ export function planFramedLeaf(
           'Osadź poziomy profil łączący na górnej krawędzi dolnego wypełnienia według rys. 3. Zostaw górny rowek dostępny dla następnego segmentu.',
         add: [divider],
         context: installed,
-        view: 'top',
+        view,
       });
       installed.push(divider);
     }
@@ -121,7 +126,7 @@ export function planFramedLeaf(
     add: [frame.upper, frame.lastHandle],
     context: installed,
     tools: ['driver'],
-    view: 'top',
+    view,
   });
   installed.push(frame.upper, frame.lastHandle);
   plan.add('P2', {
@@ -133,6 +138,6 @@ export function planFramedLeaf(
     context: installed,
     tools: ['driver', 'hex4'],
     warnings: ['verifyHardware', 'twoPersons'],
-    view: 'top',
+    view,
   });
 }
