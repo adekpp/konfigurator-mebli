@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Catalog } from '@/core/catalog/types';
 import type { EditCommand } from '@/core/edit/commands';
 import type { BuildResult } from '@/core/engine/types';
@@ -12,19 +12,27 @@ type Settings = NonNullable<Extract<EditCommand, { type: 'setHingedFront' }>['fr
 
 export default function HingedFrontForm({
   project,
-  cellId,
+  nodeId,
   design,
   catalog,
   dispatch,
+  focusOnMount = false,
 }: {
   project: Project;
-  cellId: string;
+  nodeId: string;
   design: BuildResult;
   catalog: Catalog;
   dispatch: (command: EditCommand) => void;
+  focusOnMount?: boolean;
 }) {
   const [picked, setPicked] = useState('');
-  const location = findNode(project, cellId);
+  const fieldset = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (!focusOnMount) return;
+    fieldset.current?.scrollIntoView({ block: 'nearest' });
+    fieldset.current?.focus({ preventScroll: true });
+  }, [focusOnMount]);
+  const location = findNode(project, nodeId);
   if (!location) return null;
   const unit = project.units[location.unitIndex];
   const tier = unit?.bodies[location.bodyIndex]?.tiers[location.tierIndex];
@@ -40,7 +48,7 @@ export default function HingedFrontForm({
   }
   const choices = nodes.reverse();
   const fronts = unit.fronts.filter((front): front is HingedFront => front.kind === 'hinged');
-  const cover = picked || choices.find((n) => fronts.some((f) => f.covers === n.id))?.id || cellId;
+  const cover = picked || choices.find((n) => fronts.some((f) => f.covers === n.id))?.id || nodeId;
   const front = fronts.find((f) => f.covers === cover);
   const change = (value: Settings | null) => dispatch({ type: 'setHingedFront', nodeId: cover, front: value });
   const system = catalog.data.hingeSystems[0];
@@ -61,14 +69,18 @@ export default function HingedFrontForm({
   const leaves =
     design.interiors.find((i) => i.tierId === tier.id)?.hinged?.filter((l) => l.frontId === front?.id) ?? [];
   return (
-    <fieldset className="grid gap-2 border-t pt-3">
+    <fieldset ref={fieldset} tabIndex={focusOnMount ? -1 : undefined} className="grid gap-2 border-t pt-3">
       <legend className="font-medium text-sm">Drzwi uchylne</legend>
       <label className="grid gap-1 text-sm">
         Obszar frontu
         <select className={fieldClass} value={cover} onChange={(e) => setPicked(e.currentTarget.value)}>
-          {choices.map((n, i) => (
+          {choices.map((n) => (
             <option key={n.id} value={n.id}>
-              {n.id === tier.interior.id ? 'Cały korpus' : i === 0 ? 'Wybrana komora' : `Grupa komór (${n.id})`}
+              {n.id === tier.interior.id
+                ? 'Cały korpus'
+                : n.kind === 'cell'
+                  ? 'Wybrana komora'
+                  : `Grupa komór (${n.id})`}
             </option>
           ))}
         </select>

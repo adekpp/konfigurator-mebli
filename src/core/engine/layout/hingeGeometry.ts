@@ -10,6 +10,9 @@ import type { InteriorNode } from './solve';
 
 type Face = 'left' | 'right' | 'bottom' | 'top';
 export type Mode = 'full' | 'half' | 'inset';
+export const HINGE_ROW_INSET = 100;
+const MASS_RESERVE_PERCENT = 10;
+
 export interface HingedDraft {
   front: HingedFront;
   key: string;
@@ -168,9 +171,39 @@ export function prepareHinged(
         break;
       }
       const massKg = (w * h * board.kgM2) / 1e6;
-      const band = system.bands.find((b) => b.height >= h && b.kg >= massKg * 1.1);
-      if (w <= 0 || w > (system.extraHingeWidth ?? 600) || h <= 200 || h - 200 <= w || !band) {
-        diagnostics.push(hingeError(front.id, 'size', { width: w, height: h, mass: massKg }));
+      const designMass = massKg * (1 + MASS_RESERVE_PERCENT / 100);
+      const widthLimit = system.extraHingeWidth ?? 600;
+      const heightRequired = w + 2 * HINGE_ROW_INSET;
+      const bandsAtHeight = system.bands.filter((b) => b.height >= h);
+      const band = bandsAtHeight.find((b) => b.kg >= designMass);
+      if (w <= 0 || w > widthLimit || h <= heightRequired || !band) {
+        const pairWidth = q((right - left - 3) / 2, service.precision, 'down');
+        const pairMass = (pairWidth * h * board.kgM2 * (1 + MASS_RESERVE_PERCENT / 100)) / 1e6;
+        const canNarrowWithPair =
+          front.leaves === 1 &&
+          pairWidth > 0 &&
+          pairWidth <= widthLimit &&
+          h > pairWidth + 2 * HINGE_ROW_INSET &&
+          bandsAtHeight.some((b) => b.kg >= pairMass);
+        diagnostics.push(
+          hingeError(front.id, 'size', {
+            width: w,
+            height: h,
+            system: system.name,
+            ...(front.leaves === 2 && { side }),
+            ...(canNarrowWithPair && { pairWidth }),
+            ...(w > widthLimit && { widthLimit }),
+            ...(h <= heightRequired && { heightRequired }),
+            ...(!bandsAtHeight.length && { heightLimit: Math.max(...system.bands.map((b) => b.height)) }),
+            ...(!band &&
+              bandsAtHeight.length > 0 && {
+                mass: massKg,
+                designMass,
+                reserve: MASS_RESERVE_PERCENT,
+                massLimit: Math.max(...bandsAtHeight.map((b) => b.kg)),
+              }),
+          }),
+        );
         break;
       }
       const pull = front.handleId ? catalog.item(front.handleId) : undefined;

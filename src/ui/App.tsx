@@ -54,7 +54,7 @@ function Editor({ store }: { store: AppStore }) {
   const panel = selectedPart(design, selection);
   const focus = shown?.project === project ? shown : null;
   const issue = ui.step === 'summary' && hovered?.project === project ? hovered.issue : (focus?.issue ?? null);
-  const highlight = useMemo(() => diagnosticTargets(design, issue), [design, issue]);
+  const highlight = useMemo(() => diagnosticTargets(project, design, issue), [project, design, issue]);
   const active = activeDiagnostics(project, design.diagnostics);
   function chooseTier(tierId: string) {
     setPickedTier({ projectId: project.id, tierId });
@@ -92,7 +92,7 @@ function Editor({ store }: { store: AppStore }) {
       selection.kind === 'part'
         ? design.modules.find(({ partPrefix }) => selection.key.startsWith(`${partPrefix}/`))?.tierId
         : design.interiors.find(({ nodes, dividers }) =>
-            (selection.kind === 'cell' ? nodes : dividers).some(({ id }) => id === selection.id),
+            (selection.kind === 'divider' ? dividers : nodes).some(({ id }) => id === selection.id),
           )?.tierId;
     if (tierId) setPickedTier({ projectId: project.id, tierId });
   }
@@ -120,15 +120,22 @@ function Editor({ store }: { store: AppStore }) {
     requestAnimationFrame(showInspector);
   }
   function showDiagnostic(issue: Diagnostic) {
-    const target = diagnosticTargets(design, issue);
-    if (!target.bounds) return;
-    focusId.current += 1;
-    setShown({
-      project,
-      issue,
-      focus: { id: focusId.current, bounds: target.bounds, ...(target.tierId && { tierId: target.tierId }) },
-    });
+    const target = diagnosticTargets(project, design, issue);
+    const editingFront = target.selection?.kind === 'hingedFront';
+    if (!target.bounds && !editingFront) return;
+    if (target.bounds) {
+      focusId.current += 1;
+      setShown({
+        project,
+        issue,
+        focus: { id: focusId.current, bounds: target.bounds, ...(target.tierId && { tierId: target.tierId }) },
+      });
+    }
     select(target.selection);
+    if (editingFront) {
+      goToStep('interior');
+      return;
+    }
     setViewMode(target.mode);
     document.getElementById('project-viewport')?.scrollIntoView({ block: 'nearest' });
   }

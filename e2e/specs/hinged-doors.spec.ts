@@ -22,6 +22,35 @@ test('przypisuje i usuwa front wybranej komory bez zmiany sąsiedniej', async ({
   await expect(page.getByLabel('Skrzydła uchylne')).toHaveValue('R');
 });
 
+test('prowadzi od przekroczonej szerokości skrzydła do ustawień tego frontu na telefonie', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByLabel('Wzorzec szafy').selectOption('r3');
+  const steps = page.getByRole('navigation', { name: 'Kroki' });
+  const interior = page.getByRole('region', { name: 'Edytor wnętrza' });
+  const settings = page.getByRole('group', { name: 'Drzwi uchylne', exact: true });
+  const leaves = settings.getByRole('combobox', { name: 'Skrzydła uchylne' });
+  await steps.getByRole('button', { name: 'Wnętrze', exact: true }).click();
+  await interior
+    .getByRole('button', { name: /^Komora / })
+    .first()
+    .press('Enter');
+  await leaves.selectOption('L');
+  await steps.getByRole('button', { name: 'Podsumowanie', exact: true }).click();
+
+  const issue = page.getByRole('listitem').filter({ hasText: /997\s*mm/ });
+  await expect(issue).toContainText(/650\s*mm/);
+  await expect(issue).toContainText(/Para lewa i prawa/i);
+  await issue.getByRole('button', { name: 'Otwórz ustawienia drzwi' }).click();
+  await expect(steps.getByRole('button', { name: 'Wnętrze', exact: true })).toHaveAttribute('aria-current', 'step');
+  await expect(settings).toBeFocused();
+  await expect(leaves).toBeInViewport();
+  await expect(leaves).toHaveValue('L');
+  await leaves.selectOption('pair');
+  await steps.getByRole('button', { name: 'Podsumowanie', exact: true }).click();
+  await expect(issue).toHaveCount(0);
+});
+
 test('zmienia osadzenie i zawiasy R3, zleca puszki hurtowni i pobiera paczkę z instrukcją', async ({ page }, info) => {
   test.setTimeout(120_000);
   await page.goto('/');

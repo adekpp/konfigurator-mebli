@@ -12,7 +12,7 @@ import { cn } from '@/ui/lib/utils';
 interface DiagnosticsPanelProps {
   readonly project: Project;
   readonly diagnostics: readonly Diagnostic[];
-  readonly canShow: (diagnostic: Diagnostic) => boolean;
+  readonly showLabel: (diagnostic: Diagnostic) => string | undefined;
   readonly onHighlight: (diagnostic: Diagnostic | null) => void;
   readonly onShow: (diagnostic: Diagnostic) => void;
   readonly dispatchMany: (commands: readonly EditCommand[]) => void;
@@ -26,14 +26,14 @@ const STATUS = {
 
 interface DiagnosticRowProps {
   readonly issue: Diagnostic;
-  readonly canShow?: boolean;
+  readonly showLabel?: string | undefined;
   readonly ignored?: boolean;
   readonly onHighlight: DiagnosticsPanelProps['onHighlight'];
   readonly onShow: DiagnosticsPanelProps['onShow'];
   readonly onApply: DiagnosticsPanelProps['dispatchMany'];
 }
 
-function DiagnosticRow({ issue, canShow = false, ignored = false, onHighlight, onShow, onApply }: DiagnosticRowProps) {
+function DiagnosticRow({ issue, showLabel, ignored = false, onHighlight, onShow, onApply }: DiagnosticRowProps) {
   const descriptionId = useId();
   const { icon: Icon, className } = STATUS[issue.severity];
   const fixes = issue.fixes?.filter(({ commands }) => commands.length > 0) ?? [];
@@ -46,11 +46,11 @@ function DiagnosticRow({ issue, canShow = false, ignored = false, onHighlight, o
     <li
       className="grid gap-2 py-2.5"
       onMouseEnter={() => {
-        if (canShow) onHighlight(issue);
+        if (showLabel) onHighlight(issue);
       }}
       onMouseLeave={() => onHighlight(null)}
       onFocus={() => {
-        if (canShow) onHighlight(issue);
+        if (showLabel) onHighlight(issue);
       }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) onHighlight(null);
@@ -74,7 +74,7 @@ function DiagnosticRow({ issue, canShow = false, ignored = false, onHighlight, o
           </Button>
         ) : (
           <>
-            {canShow && (
+            {showLabel && (
               <Button
                 size="xs"
                 type="button"
@@ -82,7 +82,7 @@ function DiagnosticRow({ issue, canShow = false, ignored = false, onHighlight, o
                 aria-describedby={descriptionId}
                 onClick={() => onShow(issue)}
               >
-                {copy.show}
+                {showLabel}
               </Button>
             )}
             {fixes.map(({ key, commands }) => {
@@ -121,7 +121,7 @@ function DiagnosticRow({ issue, canShow = false, ignored = false, onHighlight, o
 export function DiagnosticsPanel({
   project,
   diagnostics,
-  canShow,
+  showLabel,
   onHighlight,
   onShow,
   dispatchMany,
@@ -152,7 +152,7 @@ export function DiagnosticsPanel({
             <DiagnosticRow
               key={diagnosticFingerprint(issue)}
               issue={issue}
-              canShow={canShow(issue)}
+              showLabel={showLabel(issue)}
               onHighlight={onHighlight}
               onShow={onShow}
               onApply={apply}

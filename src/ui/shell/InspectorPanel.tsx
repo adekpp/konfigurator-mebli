@@ -5,6 +5,7 @@ import type { EditCommand, EditRefusal } from '@/core/edit/commands';
 import type { BuildResult } from '@/core/engine/build';
 import type { Diagnostic, Panel } from '@/core/engine/types';
 import type { Project } from '@/core/model/schema';
+import { diagnosticCopy } from '@/i18n/diagnostics';
 import { countOf, editRefusalMessage, pl, type StepKey } from '@/i18n/pl';
 import type { MaterialLayout } from '@/nesting/materials';
 import { type PresetKey, presets } from '@/state/presets';
@@ -263,7 +264,11 @@ export function InspectorPanel({
           <DiagnosticsPanel
             project={project}
             diagnostics={design.diagnostics}
-            canShow={(issue) => Boolean(diagnosticTargets(design, issue).bounds)}
+            showLabel={(issue) => {
+              const target = diagnosticTargets(project, design, issue);
+              if (target.selection?.kind === 'hingedFront') return diagnosticCopy.openHingedFront;
+              return target.bounds ? diagnosticCopy.show : undefined;
+            }}
             onHighlight={onHighlightDiagnostic}
             onShow={onShowDiagnostic}
             dispatchMany={dispatchMany}

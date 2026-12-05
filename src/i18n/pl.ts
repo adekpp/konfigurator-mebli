@@ -362,8 +362,45 @@ export function formatBuildDiagnostic(key: string, params: Params): string {
       return 'Od strony zawiasów potrzebny jest ciągły bok lub przegroda dochodząca do frontu korpusu.';
     case 'hinge.overlap':
       return 'W tym miejscu nakładają się fronty. Wybierz osobne komory albo usuń inne drzwi z tego obszaru.';
-    case 'hinge.size':
-      return 'Wysokość, szerokość albo masa skrzydła przekracza zakres doboru zawiasów. Zmień podział komór lub wybierz parę węższych skrzydeł.';
+    case 'hinge.size': {
+      if (num(params, 'width') <= 0 || num(params, 'height') <= 0) {
+        return `Po odjęciu szczelin miejsce na skrzydło ma ${dimensions('width', 'height')}. Powiększ obszar frontu w edytorze wnętrza.`;
+      }
+      const side = text('side');
+      const leaf = side === 'L' ? 'Lewe skrzydło' : side === 'R' ? 'Prawe skrzydło' : 'Skrzydło';
+      const system = `„${text('system')}”`;
+      const tooWide = typeof params.widthLimit === 'number';
+      const tooTall = typeof params.heightLimit === 'number';
+      const tooLow = typeof params.heightRequired === 'number';
+      const tooHeavy = typeof params.massLimit === 'number';
+      const details = [`${leaf} ma ${mm('width')} szerokości i ${mm('height')} wysokości.`];
+      if (tooWide) details.push(`Zawiasy ${system} obsługują szerokość do ${mm('widthLimit')}.`);
+      if (tooTall) details.push(`Zawiasy ${system} obsługują wysokość do ${mm('heightLimit')}.`);
+      if (tooLow)
+        details.push(
+          `Przy tej szerokości potrzebna jest wysokość powyżej ${mm('heightRequired')}, żeby rozmieścić zawiasy.`,
+        );
+      if (tooHeavy) {
+        const kg = (field: string) => `${formatNumber(num(params, field), 2)} kg`;
+        details.push(
+          `Szacowana masa płyty to ${kg('mass')}, a do doboru zawiasów przyjmujemy ${kg('designMass')} z ${text('reserve')}% zapasu. Limit systemu ${system} przy tej wysokości to ${kg('massLimit')}.`,
+        );
+      }
+      if (tooTall)
+        details.push('Obniż obszar frontu w edytorze wnętrza lub podziel komorę półką stałą i przypisz osobne fronty.');
+      if (tooWide || tooLow) {
+        details.push(
+          typeof params.pairWidth === 'number'
+            ? `W polu „Skrzydła uchylne” wybierz „Para lewa i prawa”, by uzyskać po ${mm('pairWidth')} na skrzydło, lub zwęź obszar frontu.`
+            : tooLow && !tooTall
+              ? 'W edytorze wnętrza zwiększ wysokość obszaru frontu lub go zwęź.'
+              : 'Zwęź obszar frontu w edytorze wnętrza.',
+        );
+      }
+      if (tooHeavy && !tooWide && !tooTall)
+        details.push('W kroku „Materiały” wybierz lżejszą płytę dla frontów lub zmniejsz ich szerokość.');
+      return details.join(' ');
+    }
     case 'hinge.overlay':
       return `Dla tej szczeliny wymagane odsunięcie puszki B wynosi ${mm('b')}. Sprawdź system zawiasów i ustawienia nawiercania hurtowni.`;
     case 'hinge.positions':
