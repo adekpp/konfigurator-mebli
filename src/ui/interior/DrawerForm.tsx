@@ -98,6 +98,11 @@ export default function DrawerForm({ cellId, insert, drawers, diagnostics, catal
           oraz tył z płyty 16 mm. Minimalna wysokość miejsca {formatMm(system.metal.minSlot)}.
         </p>
       )}
+      {system?.undermount && (
+        <p className="text-muted-foreground text-xs">
+          Prowadnice pod skrzynką. Boki i wpuszczone dno z płyty 16 mm. Obciążenie z szufladą do {system.maxLoadKg} kg.
+        </p>
+      )}
       {standard && !system && (
         <Button type="button" variant="outline" onClick={() => update({ systemId: standard.id, nl: 'auto' })}>
           Zastosuj {standard.name}

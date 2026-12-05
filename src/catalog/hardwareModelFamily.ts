@@ -10,7 +10,11 @@ export function hardwareModelFamily(item: HardwareItem): HardwareModelFamily | u
   if (item.kind === 'hinge' && /^(?:blum-110|gtv-echc|hettich-sensys)-(?:full|half|inset)$/.test(item.id))
     return 'hinge';
   if (item.kind === 'hingePlate' && (item.id === 'blum-173l6100' || item.id === 'hettich-9071575')) return 'hingePlate';
-  if (item.kind === 'drawerRunnerPair' && /^(?:gtv-h45-prestige|blum-578)-[1-9]\d{2}$/.test(item.id)) return 'runner';
+  if (
+    item.kind === 'drawerRunnerPair' &&
+    /^(?:(?:gtv-h45-prestige|blum-578)-[1-9]\d{2}|hettich-quadro-v6-[45]00|grass-dynapro-40-500)$/.test(item.id)
+  )
+    return 'runner';
   if (item.kind === 'slidingKit' && (item.id === 'gemini-wozek-dolny-wd18c' || item.id === 'gemini-wozek-gorny-focus'))
     return 'carriage';
   if (item.kind === 'frontPull' && /^gtv-ray-(128(?:-graphite)?|192|320)$/.test(item.id)) return 'pull';

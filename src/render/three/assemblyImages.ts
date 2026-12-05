@@ -108,6 +108,7 @@ async function stepFrame(
   );
   const drilling = step.drilling[0];
   const sample = design.panels.find((panel) => panel.key === (drilling?.partKey ?? camera.focus[0]));
+  const undermount = step.titleKey === 'assembly.undermountDrawerRunners';
   if (drilling && sample) {
     const holes = drilling.holeIndices.flatMap((index) => sample.machining[index] ?? []);
     const face = holes[0]?.face;
@@ -175,18 +176,27 @@ async function stepFrame(
     marks = sample.machining.map((h) => toWorld(sample.placement, h));
     caption = `${design.partLabels[sample.key]} · wewnętrzne lico frontu`;
     hint = 'Współrzędne i głębokości na karcie wierceń';
-  } else if (step.titleKey === 'assembly.drawerRunners') {
-    // Otwory pilotujące wyznacza kupione okucie. Pozycja zestawu w BOM nie jest punktem wiercenia.
+  } else if (step.titleKey === 'assembly.drawerRunners' || undermount) {
     const involved = new Set(step.parts.map((p) => p.key));
     boxes = boxes
-      .filter((box) => involved.has(box.partKey) && box.partKey.includes('/drawer:'))
+      .filter((box) => {
+        if (!involved.has(box.partKey)) return false;
+        if (!undermount) return box.partKey.includes('/drawer:');
+        return box.id.endsWith('/runner') || !box.partKey.includes('/drawer:') || /:D[LP](?:\.|$)/.test(box.partKey);
+      })
       .map((box) => (box.id.endsWith('/runner') ? { ...box, partKey: box.id } : box));
-    caption = 'Boki skrzynki i prowadnice';
-    hint = 'Rozstaw otworów przenieś z okucia';
+    caption = undermount ? 'Prowadnice ukryte i ich podparcie' : 'Boki skrzynki i prowadnice';
+    hint = undermount ? 'Osie mocowań według kart wierceń' : 'Rozstaw otworów przenieś z okucia';
+    if (undermount)
+      marks = contact.filter((f) => catalog.item(f.itemId)?.kind === 'fastener').map((fact) => fact.position);
   } else if (step.titleKey === 'assembly.drawerBox' || step.titleKey === 'assembly.drawerBottom') {
     const under = step.titleKey === 'assembly.drawerBottom';
     caption = under ? 'Skrzynka dnem do góry' : 'Skrzynka na stole';
-    marks = contact.map((fact) => fact.position);
+    const recessed = under && step.action === 'attach';
+    if (recessed) hint = 'Rozstaw mocowań zatrzasków przenieś z szablonu okucia';
+    marks = (recessed ? contact.filter((fact) => fact.assembly.parts.length === 2) : contact).map(
+      (fact) => fact.position,
+    );
     if (under) axes = { direction: new Vector3(0.65, -0.75, 1.1).normalize(), up: new Vector3(0, -1, 0) };
   } else if (step.phase === 'P2') {
     // W powtarzanych skrzydłach pokazujemy jeden rzeczywisty komplet, przygotowywany osobno na stole.
@@ -252,7 +262,7 @@ async function stepFrame(
   }
   if (!boxes.length) throw new RangeError(`Brak części do ilustracji: ${step.title}.`);
   const marked = new Set(fresh);
-  if (step.titleKey === 'assembly.drawerRunners')
+  if (step.titleKey === 'assembly.drawerRunners' || undermount)
     for (const box of boxes) if (box.id.endsWith('/runner')) marked.add(box.partKey);
   if (!marked.size && ['adjust', 'fix', 'lay', 'seat'].includes(step.action))
     for (const key of camera.focus) marked.add(key);

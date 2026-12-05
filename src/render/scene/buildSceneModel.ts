@@ -261,7 +261,7 @@ export function buildSceneModel(
             itemId: runner.id,
             drawerId: drawer.id,
             inward: box.partKey === drawer.left ? 1 : -1,
-            underneath: drawer.metal !== undefined,
+            underneath: drawer.metal !== undefined || drawer.undermount !== undefined,
           });
       };
       const facade = drawer.facade;
@@ -334,7 +334,7 @@ export function buildSceneModel(
         addRunner({
           ...profile(
             `${key}/runner`,
-            { x: (box.min.x + box.max.x) / 2, y: drawer.runnerY, z: (box.min.z + box.max.z) / 2 },
+            { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2, z: (box.min.z + box.max.z) / 2 },
             boxSize(box),
           ),
           partKey: key,

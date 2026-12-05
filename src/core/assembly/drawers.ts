@@ -2,6 +2,8 @@ import type { InteriorDrawer } from '@/core/engine/types';
 import { panelWorldBox } from '@/core/geometry/panelFrame';
 import type { UnitSteps } from './steps';
 
+const mm = (value: number) => value.toLocaleString('pl-PL', { maximumFractionDigits: 2 });
+
 function attachFacade(plan: UnitSteps, d: InteriorDrawer, box: string[]) {
   if (!d.facade) return false;
   const { key } = d.facade;
@@ -56,13 +58,15 @@ export function assembleDrawers(plan: UnitSteps, drawers: readonly InteriorDrawe
       continue;
     }
     const walls = [d.left, d.right, d.front, d.back];
+    const undermount = d.undermount;
     plan.add('P2', {
       key: 'drawerBox',
       token: d.id,
       action: 'assemble',
       title: `Skręć skrzynkę ${plan.labels[d.front]}`,
-      instruction:
-        'Na płaskim stole ustaw czoło i tył między bokami. Skieruj oklejone krawędzie do góry. Skręć cztery naroża według kart wierceń. Łby konfirmatów zlicuj z powierzchnią boków i sprawdź przekątne.',
+      instruction: undermount
+        ? 'Na płaskim stole ustaw czoło i podniesiony tył między bokami. Ustaw dolną krawędź tyłu równo ze spodem dna w jego docelowym położeniu. Skręć naroża według kart wierceń, zlicuj łby i sprawdź przekątne.'
+        : 'Na płaskim stole ustaw czoło i tył między bokami. Skieruj oklejone krawędzie do góry. Skręć cztery naroża według kart wierceń. Łby konfirmatów zlicuj z powierzchnią boków i sprawdź przekątne.',
       add: walls,
       facts: plan.facts('drawerBox', (f) => walls.includes(f.assembly.parts[0] ?? '')),
       tools: ['driver', 'tape'],
@@ -70,14 +74,16 @@ export function assembleDrawers(plan: UnitSteps, drawers: readonly InteriorDrawe
     plan.add('P2', {
       key: 'drawerBottom',
       token: d.id,
-      action: 'nail',
-      title: `Przybij dno ${plan.labels[d.bottom]}`,
-      instruction:
-        'Odwróć skrzynkę. Wycentruj HDF pod czterema ściankami, sprawdź ponownie przekątne i przybij dno w osiach krawędzi. Odstaw skrzynkę do montażu prowadnic.',
+      action: undermount ? 'attach' : 'nail',
+      title: `${undermount ? 'Zamocuj wpuszczone dno i zatrzaski' : 'Przybij dno'} ${plan.labels[d.bottom]}`,
+      instruction: undermount
+        ? `Odwróć skrzynkę. Wstaw dno między ścianki i ustaw jego spód ${mm(undermount.bottomRecess)} mm powyżej dolnych krawędzi boków. Przykręć dno przez boki według kart i zlicuj łby. ${undermount.catchInstruction} ${undermount.rearInstruction}`
+        : 'Odwróć skrzynkę. Wycentruj HDF pod czterema ściankami, sprawdź ponownie przekątne i przybij dno w osiach krawędzi. Odstaw skrzynkę do montażu prowadnic.',
       add: [d.bottom],
       context: walls,
       facts: plan.facts('drawerBottom', (f) => f.assembly.parts[0] === d.bottom),
-      tools: ['hammer', 'tape'],
+      tools: undermount ? ['tape', 'pencil', 'drill', 'depthStop', 'driver'] : ['hammer', 'tape'],
+      ...(undermount && { warnings: ['verifyHardware'] as const }),
       explode: '-y',
     });
     attachFacade(plan, d, [...walls, d.bottom]);
@@ -117,10 +123,41 @@ export function installDrawers(plan: UnitSteps, drawers: readonly InteriorDrawer
       });
       continue;
     }
+    if (d.undermount) {
+      const { systemName, runnerFront, screwOffsets, maxLoadKg } = d.undermount;
+      const positions = d.supports.flatMap((key) => {
+        const panel = plan.panels.get(key);
+        if (!panel) return [];
+        const { min, max } = panelWorldBox(panel.placement, panel);
+        return `Na ${plan.labels[key]} wyznacz oś mocowań ${mm(d.runnerY - min.y)} mm nad dołem płyty i bazę ${mm(max.z - runnerFront)} mm za przednią krawędzią.`;
+      });
+      plan.add('P8', {
+        key: 'undermountDrawerRunners',
+        token: d.id,
+        action: 'attach',
+        title: `Zamocuj prowadnice ukryte ${systemName} · ${d.nl} mm`,
+        instruction: `${d.spacers.length ? 'Zamocuj dystanse do boków komory. ' : ''}${positions.join(' ')} Od bazy odmierz w głąb ${screwOffsets.map(mm).join(', ')} mm po obu stronach. Sprawdź punkty z rzeczywistymi prowadnicami, dobierz pilot do materiału i zamontuj prowadnice równolegle.`,
+        add: d.spacers,
+        context: [d.left, d.right, ...d.supports],
+        facts: plan.facts('drawerRunner', (f) => f.assembly.parts[0] === d.left),
+        tools: ['tape', 'level', 'pencil', 'drill', 'depthStop', 'driver'],
+        warnings: ['verifyHardware'],
+        view: 'detail',
+      });
+      plan.add('P8', {
+        key: 'drawerInsert',
+        token: d.id,
+        action: 'insert',
+        title: `Osadź i wyreguluj ${plan.labels[d.front]}`,
+        instruction: `Wysuń obie prowadnice i osadź skrzynkę na nich równolegle. Wsuń ją aż do zablokowania obu zatrzasków i sprawdź połączenie z tyłu. Wyreguluj front. Sprawdź pełny wysuw i domykanie oraz przejście przy otwartych drzwiach, jeśli występują. Łączna masa ruchomej szuflady z zawartością nie może przekraczać ${mm(maxLoadKg)} kg, a skrzynka i podparcie muszą być dobrane do obciążenia.`,
+        context: [d.left, d.right, d.front, d.back, d.bottom, ...d.spacers, ...(d.facade ? [d.facade.key] : [])],
+        tools: ['level', 'driver'],
+      });
+      continue;
+    }
     const side = plan.panels.get(d.left);
     if (!side) continue;
     const sideBox = panelWorldBox(side.placement, side);
-    const mm = (value: number) => value.toLocaleString('pl-PL', { maximumFractionDigits: 2 });
     const axis = mm(d.runnerY - sideBox.min.y);
     const positions = d.supports.flatMap((key) => {
       const host = plan.panels.get(key);

@@ -311,12 +311,14 @@ export const DrawerSystemDataSchema = z.union([
   z.strictObject({
     ...drawerSystemBase,
     metal: z.undefined().optional(),
+    undermount: z.undefined().optional(),
     sideClearance: mm,
     sideTolerance: mm,
     variants: z.array(z.strictObject(runnerVariant)).min(1),
   }),
   z.strictObject({
     ...drawerSystemBase,
+    undermount: z.undefined().optional(),
     metal: z.strictObject({
       heightClass: z.enum(['M', 'K']),
       backHeight: mm,
@@ -333,6 +335,32 @@ export const DrawerSystemDataSchema = z.union([
     variants: z
       .array(z.strictObject({ ...runnerVariant, sides: CatalogIdSchema, screwOffsets: z.array(mm).min(2) }))
       .min(1),
+  }),
+  z.strictObject({
+    ...drawerSystemBase,
+    metal: z.undefined().optional(),
+    undermount: z.strictObject({
+      boardId: CatalogIdSchema,
+      insideWidthDeduction: mm,
+      widthTolerance: z.number().min(0).max(5),
+      minInsideWidth: mm,
+      maxSideThickness: mm,
+      boxDepthDeduction: z.number().min(0).max(40),
+      insetDepthExtra: z.number().min(0).max(50),
+      bottomRecess: mm,
+      minHeightAboveBottom: mm,
+      topClearance: mm,
+      screwLineAboveBottom: mm,
+      minScrewLineAboveFloor: mm,
+      runnerWidth: mm,
+      railScrew: CatalogIdSchema,
+      locks: CatalogIdSchema,
+      lockFixings: CatalogIdSchema,
+      catchInstruction: z.string().min(1),
+      rearInstruction: z.string().min(1),
+      rearPin: z.strictObject({ diameter: mm, depth: mm, inset: mm, aboveBottom: mm }).optional(),
+    }),
+    variants: z.array(z.strictObject({ ...runnerVariant, screwOffsets: z.array(mm).min(2) })).min(1),
   }),
 ]);
 export type DrawerSystemData = z.infer<typeof DrawerSystemDataSchema>;
@@ -369,6 +397,7 @@ export type DrawerDeriveResult =
         readonly frontLength: number;
         readonly screwOffsets: readonly number[];
       };
+      readonly undermount?: { readonly boxDepth: number; readonly screwOffsets: readonly number[] };
     }
   | {
       readonly ok: false;
@@ -381,7 +410,8 @@ export type DrawerDeriveResult =
         | 'widthNarrow'
         | 'precision'
         | 'metalMaterials'
-        | 'metalWidth';
+        | 'metalWidth'
+        | 'undermountMaterials';
     }
   | {
       readonly ok: false;

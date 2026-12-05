@@ -3,9 +3,10 @@ import { Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { defaultCatalog } from '@/catalog';
 import { build } from '@/core/engine/build';
-import { toWorld } from '@/core/geometry/panelFrame';
+import { panelWorldBox, toWorld } from '@/core/geometry/panelFrame';
 import { decodeProjectJson } from '@/core/model/file';
 import { buildSceneModel } from '@/render/scene/buildSceneModel';
+import { presets } from '@/state/presets';
 import { FurnitureBuilder } from './FurnitureBuilder';
 
 function wardrobe(systemId = 'blum-clip-top-110') {
@@ -80,6 +81,51 @@ it('przełącza widok okuć bez zmiany położenia już otwartych elementów', (
     expect(fixedRunner?.position.z).toBe(runner.box.centre.z);
     builder.setHardwareVisible(false, scene, new Map(), new Map());
     expect(details?.visible).toBe(false);
+  } finally {
+    builder.dispose();
+  }
+});
+
+it.each(['hettich-quadro-v6', 'grass-dynapro-40'])('mocuje %s pod dnem i wysuwa tylko ruchomy człon', (systemId) => {
+  const project = structuredClone(presets.empty);
+  const unit = project.units[0];
+  const tier = unit?.bodies[0]?.tiers[0];
+  if (!unit || tier?.interior.kind !== 'cell') throw new Error('Brak pustego korpusu');
+  unit.dims = { w: 600, h: 850, d: 600 };
+  tier.interior.insert = {
+    id: `n${project.nextId++}`,
+    kind: 'drawers',
+    items: [{ id: `n${project.nextId++}`, height: { mm: 200 } }],
+    systemId,
+    nl: 500,
+    spacer: 'auto',
+    placement: 'internal',
+  };
+  const result = build(project, defaultCatalog);
+  const drawer = result.interiors.flatMap(({ drawers }) => drawers)[0];
+  const scene = buildSceneModel(result, defaultCatalog);
+  const runners = scene.mountedRunners ?? [];
+  const bottom = result.panels.find(({ key }) => key === drawer?.bottom);
+  if (!bottom || !drawer?.undermount) throw new Error('Brak skrzynki z prowadnicą ukrytą');
+  expect(runners).toHaveLength(2);
+  expect(runners.map(({ inward }) => inward)).toEqual([1, -1]);
+
+  const builder = new FurnitureBuilder();
+  try {
+    builder.update(scene);
+    builder.setHardwareVisible(true, scene, new Map(), new Map());
+    builder.setDrawerOffset(drawer.id, 120);
+    for (const { box, underneath } of runners) {
+      expect(underneath).toBe(true);
+      expect(box.centre.y + box.size.y / 2).toBe(drawer.runnerY);
+      expect(box.centre.y - box.size.y / 2).toBeLessThan(panelWorldBox(bottom.placement, bottom).min.y);
+      expect(box.centre.z + box.size.z / 2).toBe(drawer.undermount.runnerFront);
+      expect(box.size.z).toBe(500);
+      const fixed = builder.group.getObjectByName(box.id);
+      expect(fixed?.position.z).toBe(box.centre.z);
+      expect(fixed?.getObjectByName(`${box.id}/moving`)?.position.z).toBe(120);
+      expect(fixed?.getObjectByName(`${box.id}/damper`)).toBeDefined();
+    }
   } finally {
     builder.dispose();
   }

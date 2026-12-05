@@ -116,6 +116,22 @@ function itemRefs(data: CatalogData): ItemRef[] {
       });
   });
   data.drawerSystems.forEach((system, i) => {
+    if (system.undermount) {
+      refs.push(
+        {
+          path: ['drawerSystems', i, 'undermount', 'railScrew'],
+          id: system.undermount.railScrew,
+          kind: 'fastener',
+          fastener: 'screw',
+        },
+        { path: ['drawerSystems', i, 'undermount', 'locks'], id: system.undermount.locks, kind: 'drawerComponent' },
+        {
+          path: ['drawerSystems', i, 'undermount', 'lockFixings'],
+          id: system.undermount.lockFixings,
+          kind: 'drawerMountingFixings',
+        },
+      );
+    }
     if (system.metal) {
       for (const field of ['backBracket', 'frontBrackets', 'handle'] as const)
         refs.push({ path: ['drawerSystems', i, 'metal', field], id: system.metal[field], kind: 'drawerComponent' });
@@ -205,6 +221,18 @@ export const CatalogDataSchema = CatalogDataBaseSchema.superRefine((data, ctx) =
   });
   const items = new Map(data.hardware.map((item) => [item.id, item]));
   data.drawerSystems.forEach((system, i) => {
+    if (
+      system.undermount &&
+      !data.boards.some(
+        (board) => board.id === system.undermount.boardId && board.kind === 'chipboard' && board.tAct === 16,
+      )
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['drawerSystems', i, 'undermount', 'boardId'],
+        message: 'Drewniana skrzynka na prowadnicach ukrytych wymaga płyty 16 mm.',
+      });
+    }
     if (
       system.metal &&
       !data.boards.some(
