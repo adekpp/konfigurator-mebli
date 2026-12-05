@@ -13,11 +13,20 @@ import { PDF_FONT_URLS } from './fonts';
 const fonts = { regular: readFileSync(PDF_FONT_URLS.regular), bold: readFileSync(PDF_FONT_URLS.bold) };
 const creationDate = new Date('2026-12-04T00:00:00Z');
 
-function fixture(name: string) {
+function fixture(name: string, systemId?: string) {
   const file = new URL(`../../../fixtures/projects/${name}.json`, import.meta.url);
   const decoded = decodeProjectJson(readFileSync(file, 'utf8'));
   if (!decoded.ok) throw new Error(`Niepoprawny wzorzec ${name}.`);
-  return drillingDocuments(build(decoded.project, defaultCatalog), defaultCatalog, decoded.project.name);
+  const project = systemId
+    ? {
+        ...decoded.project,
+        units: decoded.project.units.map((unit) => ({
+          ...unit,
+          fronts: unit.fronts.map((front) => (front.kind === 'sliding' ? { ...front, systemId } : front)),
+        })),
+      }
+    : decoded.project;
+  return drillingDocuments(build(project, defaultCatalog), defaultCatalog, project.name);
 }
 
 async function pageTexts(bytes: Uint8Array<ArrayBuffer>) {
@@ -65,6 +74,21 @@ it.each(['R1a-szafa-przesuwna-2s', 'R1b-szafa-przesuwna-3s'])(
     expect(text).toContain('Do potwierdzenia przed wierceniem');
   },
 );
+
+it('drukuje obróbkę gniazd Focus II C jako osobne zlecenie na każdej karcie wypełnienia', async () => {
+  const data = fixture('R1a-szafa-przesuwna-2s', 'sevroll-gemini-18-focus-ii');
+  const cards = data.cards.filter(({ workshopNote }) => workshopNote?.includes('Focus II C'));
+  expect(cards).toHaveLength(2);
+  const pages = await pageTexts(await createDrillingCardsPdf(fonts, { ...data, cards, warnings: [] }, creationDate));
+  expect(pages).toHaveLength(2);
+  for (const [index, page] of pages.entries()) {
+    expect(page).toContain(`SZ1-SK${index + 1}-WP`);
+    expect(page).toContain('WD18C HI-TEC');
+    expect(page).toContain('od tyłu (lico A)');
+    expect(page).toContain('20191');
+    expect(page).not.toContain('Tabela otworów');
+  }
+});
 
 it('podaje lustrzane współrzędne lica B, wykonawcę i numer formatki na kolejnych stronach tabeli', async () => {
   const data = fixture('R1a-szafa-przesuwna-2s');

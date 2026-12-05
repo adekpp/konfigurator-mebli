@@ -68,6 +68,7 @@ describe('katalog — zasady ADR 0005', () => {
       'mocowanie-toru-sufit',
       'pfleiderer-u11027-sd-18', // #136 — masa i grubość partii.
       'sevroll-gemini-18', // #43 — strefa torów, obrzeże wypełnienia
+      'sevroll-gemini-18-focus-ii', // #43 — strefa torów, mocowania i wykończenie płyty.
       'sevroll-gemini-18-oaza', // #43 — strefa torów, mocowanie, dostępność profilu
       'system-32-podporki-d5', // #56 — głębokość otworów 12 mm
       'szklo-bezbarwne-4',

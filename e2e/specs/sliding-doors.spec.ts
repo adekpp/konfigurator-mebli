@@ -40,3 +40,29 @@ test('zmienia profil, sprawdza wymiary i zapisuje wybór płyty osobno dla każd
   await leaf(2).click();
   await expect(material).toHaveValue('plyta-wiorowa-18-biala');
 });
+
+test('wybiera Focus II C i pokazuje jego formatkę oraz części do zakupu', async ({ page }) => {
+  await page.goto('/');
+  const steps = page.getByRole('navigation', { name: 'Kroki' });
+  const doors = steps.getByRole('button', { name: 'Drzwi przesuwne', exact: true });
+  await doors.click();
+  const profile = page.getByRole('combobox', { name: 'System i profil uchwytu' });
+  const softClose = page.getByRole('checkbox', { name: /^Domykacze/ });
+  await softClose.check();
+  await profile.selectOption('sevroll-gemini-18-focus-ii');
+  await expect(softClose).not.toBeChecked();
+  await expect(softClose).toBeDisabled();
+  await expect(page.getByText(/795 × 2122/)).toBeVisible();
+  await expect(page.getByText(/2120 × 788/)).toBeVisible();
+  await expect(page.getByText('Zapisano na tym urządzeniu', { exact: true })).toBeVisible();
+
+  await page.reload();
+  await doors.click();
+  await expect(profile).toHaveValue('sevroll-gemini-18-focus-ii');
+  await steps.getByRole('button', { name: 'Okucia', exact: true }).click();
+  const fittings = page.getByRole('region', { name: 'Lista okuć' });
+  for (const product of [/WD18C HI-TEC/, /górny Focus/i]) {
+    await expect(fittings.getByRole('listitem').filter({ hasText: product })).toContainText('2 kpl');
+  }
+  await expect(fittings).not.toContainText('zestaw okuć jednego skrzydła');
+});

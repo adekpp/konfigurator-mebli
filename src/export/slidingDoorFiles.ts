@@ -210,12 +210,13 @@ export function slidingDoorCutSheets(data: SlidingDoorDocuments): WorkbookSheet[
   );
   const layout: Row[] = [];
   for (const [index, bar] of data.bars.entries()) {
+    const stockName = bar.manufacturerCode ? `${bar.itemName} [${bar.manufacturerCode}]` : bar.itemName;
     for (const [step, cut] of bar.cuts.entries()) {
       const last = step === bar.cuts.length - 1;
       layout.push([
         index + 1,
         bar.itemId,
-        bar.itemName,
+        stockName,
         bar.length,
         step + 1,
         cut.label,

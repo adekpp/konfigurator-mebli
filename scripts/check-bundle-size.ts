@@ -40,8 +40,8 @@ import { gzipSync } from 'node:zlib';
  */
 export const BUDGETS: BundleBudgets = {
   initialJsGzip: 120_000,
-  // Modele 3D okuć dołączane na żądanie (#138) zwiększają całość do około 910 kB gzip.
-  totalJsGzip: 911_000,
+  // Dane wariantu Focus II C i opis obróbki w zamówieniu (#140) zwiększają całość do około 913,7 kB gzip.
+  totalJsGzip: 915_000,
 };
 
 export interface BundleBudgets {

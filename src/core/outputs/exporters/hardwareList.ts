@@ -1,3 +1,4 @@
+import { stockManufacturerCode } from '@/core/catalog/stock';
 import type { Catalog, EdgeBand, HardwareItem } from '@/core/catalog/types';
 import type { BillOfMaterials, BomLinearRow, LinearCut } from '../types';
 import { type CutListCell, decimalForCutList } from './cutListTables';
@@ -47,11 +48,12 @@ function row(
   order: Quantity,
 ) {
   const notes = [order.note, entry?.remarks].filter(Boolean).join(' ');
+  const stockCode = entry && 'kind' in entry ? stockManufacturerCode(entry, order.stockLength) : undefined;
   return {
     category,
     itemId: item.itemId,
     maker: entry?.maker ?? null,
-    manufacturerCode: entry?.manufacturerCode ?? null,
+    manufacturerCode: stockCode ?? entry?.manufacturerCode ?? null,
     name: item.name,
     qty: order.qty,
     purchaseQty: order.purchaseQty,

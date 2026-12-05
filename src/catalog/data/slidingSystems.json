@@ -68,6 +68,40 @@
     ]
   },
   {
+    "id": "sevroll-gemini-18-focus-ii",
+    "name": "Sevroll Gemini 18 Focus II C · srebrny, płyta 18 mm",
+    "maker": "Sevroll",
+    "verified": false,
+    "remarks": "Przed obróbką potwierdź oklejanie i frezowanie płyty szablonem 20191. Sprawdź sposób mocowania torów, liczbę pozycjonerów FIX (20326), stoperów HI-TEC (20080), długość szczotki wsuwanej 4,8 × 4 mm (20020-SV) i samoprzylepnej 6,7 × 13 mm (20027-SV) oraz masę całego skrzydła. Projekt przyjmuje strefę torów 80 mm i płytę bez obrzeży.",
+    "fillingT": 18,
+    "maxLeafKg": 50,
+    "maxDocumentedLeaves": 5,
+    "maxFillingsPerLeaf": 1,
+    "fillingEdges": "none",
+    "trackZone": 80,
+    "aboveCarcass": 0,
+    "supportsSoftClose": false,
+    "leafItemIds": ["gemini-wozek-dolny-wd18c", "gemini-wozek-gorny-focus"],
+    "topTrackItemId": "gemini-focus-ii-tor-gorny",
+    "bottomTrackItemId": "gemini-focus-ii-tor-dolny",
+    "handleItemId": "gemini-focus-ii-uchwyt",
+    "bottomRail": { "itemId": "gemini-focus-ii-katownik-mini", "widthDeduction": 55.4 },
+    "sources": [
+      {
+        "url": "https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf",
+        "note": "Kolumna Focus II C, s. 1–2: płyta 18 mm, limit 50 kg na skrzydło, 2–5 skrzydeł, zakładka 29 mm, h = H − 42, hp = h − 2, dp = d − 7, kątownik dolny MINI 11 × 17 mm, dk = d − 55,4. Tory Gemini-Decor i Gemini-Decor II mają przekroje 76 i 53 mm. Wózek dolny WD18C HI-TEC, wózek prowadzący Focus, szablon 20191."
+      },
+      {
+        "url": "https://sevroll.com/wp-content/uploads/2026/02/Katalog-produktow_03.2025_online.pdf#page=133",
+        "note": "Katalog Sevroll, s. 133: pozycjoner FIX 20326, stoper HI-TEC 20080, klip dolny 20385 z wkrętem 20096. S. 140: szczotki dla Focus II C, indeksy 20020-SV i 20027-SV."
+      },
+      {
+        "url": "https://www.nobilia.de/fileadmin/assets/downloads/nobilia-Technische-Produktbeschreibung-pl.pdf",
+        "note": "Założenie projektowe: strefę 80 mm przyjęto na podstawie 79 mm dla dwóch torów innego producenta (research 03, N1)."
+      }
+    ]
+  },
+  {
     "id": "laguna-rama-gama",
     "name": "Laguna RAMA na torze GAMA",
     "maker": "Laguna",

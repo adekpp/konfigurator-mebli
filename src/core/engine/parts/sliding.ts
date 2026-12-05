@@ -3,6 +3,7 @@ import { selectStock } from '@/core/catalog/stock';
 import type { Catalog } from '@/core/catalog/types';
 import type { Precision } from '@/core/model/cuttingService';
 import type { FurnitureUnit, SlidingFront } from '@/core/model/schema';
+import { FOCUS_II_POCKET, geminiMachining } from '@/core/outputs/geminiMachining';
 import type { Diagnostic, HardwarePlacement, LinearPart, Opening, Panel, SlidingFrontLayout } from '../types';
 import { buildFramedLeaf } from './framedLeaf';
 import { createPanel } from './panel';
@@ -49,6 +50,10 @@ export function buildSlidingFront({
     diagnostics.push(problem(front, 'sliding.system', { id: front.systemId }));
     return parts;
   }
+  if (front.softClose && system.supportsSoftClose === false) {
+    diagnostics.push(problem(front, 'sliding.softCloseUnsupported', { id: front.systemId }));
+    return parts;
+  }
   const s = opening.x1 - opening.x0;
   const h = opening.y1 - opening.y0;
   const geometry = catalog.deriveSlidingSystem(front.systemId, {
@@ -62,6 +67,15 @@ export function buildSlidingFront({
   if (!geometry) {
     diagnostics.push(problem(front, 'sliding.geometry', { s, h, id: front.systemId }));
     return parts;
+  }
+  if (geminiMachining(system.id) === 'focusII') {
+    const minWidth = 2 * FOCUS_II_POCKET.axisFromSide + FOCUS_II_POCKET.width;
+    const { hole } = FOCUS_II_POCKET;
+    const minHeight = hole.centreAboveBottom + hole.diameter / 2;
+    if (geometry.filling.w <= minWidth || geometry.filling.h <= minHeight) {
+      diagnostics.push(problem(front, 'sliding.pocketsFit', { minWidth, minHeight }));
+      return parts;
+    }
   }
 
   const { trackZone } = system;
@@ -182,12 +196,13 @@ export function buildSlidingFront({
         ...(railStock === undefined ? {} : { stockLength: railStock }),
       });
     }
-    // Punkt odniesienia dla zapotrzebowania na okucia. Zawartość kompletu nie jest potwierdzona (#43).
-    hardware.push({
-      itemId: system.kitItemId,
-      assembly: { action: 'leaf', parts: [fillingKey] },
-      position: { x: (worldLeaf.x0 + worldLeaf.x1) / 2, y: leafY0, z: zCentre },
-    });
+    for (const itemId of system.leafItemIds ?? (system.kitItemId ? [system.kitItemId] : [])) {
+      hardware.push({
+        itemId,
+        assembly: { action: 'leaf', parts: [fillingKey] },
+        position: { x: (worldLeaf.x0 + worldLeaf.x1) / 2, y: leafY0, z: zCentre },
+      });
+    }
     const fillingMassKg = (geometry.filling.h * geometry.filling.w * board.kgM2) / 1_000_000;
     return {
       ...worldLeaf,

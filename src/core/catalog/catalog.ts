@@ -67,7 +67,9 @@ function itemRefs(data: CatalogData): ItemRef[] {
     });
   });
   data.slidingSystems.forEach((s, i) => {
-    refs.push({ path: ['slidingSystems', i, 'kitItemId'], id: s.kitItemId, kind: 'slidingKit' });
+    if (s.kitItemId) refs.push({ path: ['slidingSystems', i, 'kitItemId'], id: s.kitItemId, kind: 'slidingKit' });
+    for (const [j, id] of (s.leafItemIds ?? []).entries())
+      refs.push({ path: ['slidingSystems', i, 'leafItemIds', j], id, kind: 'slidingKit' });
     refs.push({ path: ['slidingSystems', i, 'topTrackItemId'], id: s.topTrackItemId, kind: 'track', position: 'top' });
     refs.push({
       path: ['slidingSystems', i, 'bottomTrackItemId'],
@@ -187,6 +189,18 @@ export const CatalogDataSchema = CatalogDataBaseSchema.superRefine((data, ctx) =
         message: `presetId „${presetId}” różni się od id presetu „${preset.id}”`,
         input: presetId,
       });
+    }
+  });
+  data.hardware.forEach((item, i) => {
+    if ((item.kind !== 'track' && item.kind !== 'profile') || !item.stockCodes) return;
+    for (const length of Object.keys(item.stockCodes)) {
+      if (!item.stockLengths?.includes(Number(length))) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['hardware', i, 'stockCodes', length],
+          message: 'Kod musi odpowiadać dostępnej długości handlowej',
+        });
+      }
     }
   });
   const items = new Map(data.hardware.map((item) => [item.id, item]));

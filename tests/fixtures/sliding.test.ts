@@ -88,6 +88,25 @@ describe('drzwi przesuwne w build()', () => {
       expect.objectContaining({ ruleId: 'sliding.leafCount', severity: 'error', params: { count: 6, limit: 5 } }),
     );
   });
+
+  it('Focus II C odrzuca zbyt wąskie wypełnienie, w którym nachodzą na siebie gniazda wózków', () => {
+    const units = r1a.units.map((unit) => ({
+      ...unit,
+      dims: { ...unit.dims, w: 285 },
+      fronts: unit.fronts.map((front) =>
+        front.kind === 'sliding' ? { ...front, systemId: 'sevroll-gemini-18-focus-ii' } : front,
+      ),
+    }));
+    const result = build({ ...r1a, units }, defaultCatalog);
+    expect(result.panels.filter(({ role }) => role === 'slidingFilling')).toEqual([]);
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({
+        ruleId: 'sliding.pocketsFit',
+        severity: 'error',
+        params: { minWidth: 136, minHeight: 50 },
+      }),
+    );
+  });
   it.each([
     { project: r1a, n: 2, w: 782, s: 1564, stockLength: 1700, screws: 14, overlapCentres: [800] },
     { project: r1b, n: 3, w: 791, s: 2364, stockLength: 3000, screws: 20, overlapCentres: [809.5, 1590.5] },

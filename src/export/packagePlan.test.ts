@@ -5,6 +5,7 @@ import { build } from '@/core/engine/build';
 import { decodeProjectJson } from '@/core/model/file';
 import { slidingDoorDocuments } from '@/core/outputs/slidingDoors';
 import { diagnosticFingerprint } from '@/core/validation/acceptance';
+import { drillingDocuments } from '@/drawings/drilling';
 import { materialInputs } from '@/nesting/materials';
 import { nestMaterials } from '@/nesting/nestMaterials';
 import { presets } from '@/state/presets';
@@ -133,6 +134,41 @@ describe('paczka produkcyjna projektu', () => {
         'Gniazda wózków Gemini 18 do uzgodnienia z wykonawcą',
       );
     }
+  });
+
+  it('Focus II C dostaje opis gniazd według instrukcji s. 1 powiązany z każdą płytą skrzydła', () => {
+    const project = {
+      ...presets.r1a,
+      units: presets.r1a.units.map((unit) => ({
+        ...unit,
+        fronts: unit.fronts.map((front) =>
+          front.kind === 'sliding' ? { ...front, systemId: 'sevroll-gemini-18-focus-ii' } : front,
+        ),
+      })),
+    };
+    const input = packageInput(project);
+    const { boards, textFiles } = preparePackagePlan(input);
+    const orderPath = '02_drzwi_przesuwne/c_gniazda_focus_ii.txt';
+    const machiningOrder = textFiles[orderPath];
+    expect(textFiles['00_PRZECZYTAJ_MNIE.txt']).toContain(orderPath);
+    expect(machiningOrder).toContain('WD18C HI-TEC');
+    expect(machiningOrder).toContain('lico A');
+    expect(machiningOrder).toContain('40 mm, wysokość 32 mm i głębokość 11 mm');
+    expect(machiningOrder).toContain('20191');
+    const fillings = boards.fronts.flatMap(({ labels }) => labels);
+    expect(fillings).toHaveLength(2);
+    for (const label of fillings) expect(machiningOrder).toContain(`${label} · płyta 2120 × 788 × 18 mm`);
+    const cards = drillingDocuments(input.design, input.catalog).cards.filter(({ label }) => fillings.includes(label));
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(card.workshopNote).toContain('20191');
+      expect(card.pattern.faces.every(({ holes }) => holes.length === 0)).toBe(true);
+    }
+    expect(boards.fronts.every(({ notes }) => notes.includes('20191'))).toBe(true);
+    expect(boards.carcass.every(({ notes }) => !notes.includes('20191'))).toBe(true);
+    const leafStep = input.design.assemblyPlan.steps.find(({ titleKey }) => titleKey === 'assembly.assembleLeaf');
+    expect(leafStep?.instruction).toContain('20191');
+    expect(leafStep?.instruction).toContain('kątownik MINI');
   });
 
   it('przy niewystarczającym prześwicie zachowuje produkcję i wyjaśnia pominięcie instrukcji', () => {

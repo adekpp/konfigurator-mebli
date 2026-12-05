@@ -49,6 +49,7 @@ export interface DoorLinearCut {
 export interface DoorStockBar {
   itemId: string;
   itemName: string;
+  manufacturerCode?: string;
   length: number;
   /** Odcinek pozostający po ostatnim cięciu i jego rzazie. */
   remainder: number;

@@ -6,6 +6,7 @@ import { defaultCatalog } from '../index';
 
 const SYSTEM_ID = 'sevroll-gemini-18';
 const OAZA_ID = 'sevroll-gemini-18-oaza';
+const FOCUS_II_ID = 'sevroll-gemini-18-focus-ii';
 const derive = (input: SlidingDeriveInput) => defaultCatalog.deriveSlidingSystem(SYSTEM_ID, input);
 // Instrukcja Sevroll Gemini 18 „Linia Fiona i Oaza”, s. 2, kolumna Fiona.
 // https://demos-trade.sk/product-file/download/55390#page=2
@@ -25,6 +26,51 @@ describe('Sevroll Gemini 18, profil Oaza', () => {
     if (!left || !right) throw new Error('Zabrakło skrzydeł w wyniku');
     expect(left.x1 - right.x0).toBe(31);
     expect(result?.tracks.map(({ itemId }) => itemId)).toEqual(['gemini-18-tor-gorny', 'gemini-18-tor-dolny']);
+  });
+});
+
+describe('Sevroll Gemini 18, profil Focus II C', () => {
+  // Instrukcja Sevroll „Linia Factor, Focus II”, s. 2, kolumna Focus II C.
+  // https://sevroll.com/wp-content/uploads/2026/05/Instrukcja-montazu-Gemini-18_Linia-Factor-Focus-II.pdf#page=2
+  it.each([
+    [1564, 2, 795, 788, 739],
+    [2364, 3, 806, 799, 750],
+    [2364, 4, 612, 605, 556],
+    [2364, 5, 495, 488, 440],
+  ])('wylicza skrzydła, płytę i kątownik MINI dla światła %d mm i %d skrzydeł', (s, n, leafW, w, length) => {
+    const result = defaultCatalog.deriveSlidingSystem(FOCUS_II_ID, { s, h: 2164, n, softClose: false });
+    expect(result).toMatchObject({
+      n,
+      leafW,
+      leafH: 2122,
+      leafT: 18,
+      filling: { h: 2120, w },
+      bottomRail: { itemId: 'gemini-focus-ii-katownik-mini', length },
+    });
+    const [left, right] = result?.leaves ?? [];
+    if (!left || !right) throw new Error('Zabrakło skrzydeł w wyniku');
+    expect(left.x1 - right.x0).toBe(29);
+  });
+
+  it('podaje cięcia torów i kątownika dla projektu o dokładności 0,1 mm', () => {
+    const result = defaultCatalog.deriveSlidingSystem(FOCUS_II_ID, {
+      s: 1564,
+      h: 2164,
+      n: 2,
+      softClose: false,
+      precision: 0.1,
+    });
+    expect(result?.bottomRail?.length).toBe(739.6);
+    expect(result?.tracks).toEqual([
+      { position: 'top', itemId: 'gemini-focus-ii-tor-gorny', length: 1564, stockLength: 1700, screws: [] },
+      { position: 'bottom', itemId: 'gemini-focus-ii-tor-dolny', length: 1564, stockLength: 1700, screws: [] },
+    ]);
+  });
+
+  it('zwraca brak wyniku, gdy projekt wymaga samodomykacza', () => {
+    expect(
+      defaultCatalog.deriveSlidingSystem(FOCUS_II_ID, { s: 1564, h: 2164, n: 2, softClose: true }),
+    ).toBeUndefined();
   });
 });
 

@@ -1,5 +1,6 @@
 import type { LinearPart, Panel, SlidingFrontLayout } from '@/core/engine/types';
 import type { Niche } from '@/core/model/schema';
+import { FOCUS_II_WORKSHOP_NOTE, geminiMachining } from '@/core/outputs/geminiMachining';
 import { collectFrame, type FramedLeaf, planFramedLeaf } from './framedLeaf';
 import { nicheTrackInstruction } from './niche';
 import type { UnitSteps } from './steps';
@@ -90,13 +91,15 @@ export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
       const first = entries[0];
       if (!first) continue;
       const facts = plan.facts('leaf', ({ assembly }) => parts.includes(assembly.parts[0] ?? ''));
+      const focus = geminiMachining(layout.systemId) === 'focusII';
       plan.add('P2', {
         key: 'assembleLeaf',
         token: first.filling.key,
         action: 'assemble',
         title: `${code}Przygotuj skrzydło na płasko`,
-        instruction:
-          'Na czystej powierzchni złóż wypełnienie, profile i komplet okuć zgodnie z instrukcją dostarczonego systemu. W skrzydłach złożonych przez dostawcę sprawdź kompletność. Odstaw gotowe skrzydła w zabezpieczonym miejscu.',
+        instruction: focus
+          ? `${FOCUS_II_WORKSHOP_NOTE} Na płasko załóż profile Focus II C, kątownik MINI, dwa wózki dolne i dwa wózki górne. Przed podniesieniem skrzydła sprawdź zamocowanie każdej części.`
+          : 'Na czystej powierzchni złóż wypełnienie, profile i komplet okuć zgodnie z instrukcją dostarczonego systemu. W skrzydłach złożonych przez dostawcę sprawdź kompletność. Odstaw gotowe skrzydła w zabezpieczonym miejscu.',
         add: parts,
         facts,
         tools: ['driver'],
@@ -111,6 +114,7 @@ export function planLeaves(plan: UnitSteps, fronts: readonly Front[]): void {
 export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[], niche?: Niche): void {
   for (const { layout, tracks, leaves, code } of fronts) {
     const framed = leaves.some((leaf) => leaf.frame);
+    const focus = geminiMachining(layout.systemId) === 'focusII';
     for (const track of tracks) {
       const item = plan.catalog.item(track.itemId);
       if (item?.kind !== 'track') continue;
@@ -128,11 +132,7 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[],
         action: 'attach',
         title: `Zamontuj ${top ? 'górny' : 'dolny'} tor ${plan.labels[track.key]}`,
         instruction:
-          niche && layout.nicheMount
-            ? nicheTrackInstruction(top, niche, host)
-            : framed
-              ? 'Ustaw tor zgodnie z przekrojem RAMA/GAMA, rys. 7 na s. 3. Zachowaj orientację względem frontu zabudowy, pion obu torów i rozstaw kanałów. Załóż elementy ustalające i zamocuj tor metodą wskazaną dla dostarczonego zestawu i podłoża.'
-              : 'Ustal położenie w świetle korpusu według instrukcji systemu. Sprawdź, czy dostarczone stopery lub pozycjonery trzeba wsunąć w kanał przed przykręceniem. Sprawdź równoległość torów, zaznacz pozycje wkrętów i przykręć tor do wieńca.',
+          niche && layout.nicheMount ? nicheTrackInstruction(top, niche, host) : trackInstruction(top, framed, focus),
         add: [track.key],
         context: host ? [host.key] : [],
         facts,
@@ -186,4 +186,16 @@ export function planFrontInstallation(plan: UnitSteps, fronts: readonly Front[],
       });
     }
   }
+}
+
+function trackInstruction(top: boolean, framed: boolean, focus: boolean): string {
+  if (framed) {
+    return 'Ustaw tor zgodnie z przekrojem RAMA/GAMA, rys. 7 na s. 3. Zachowaj orientację względem frontu zabudowy, pion obu torów i rozstaw kanałów. Załóż elementy ustalające i zamocuj tor metodą wskazaną dla dostarczonego zestawu i podłoża.';
+  }
+  if (focus) {
+    return top
+      ? 'Ustaw tor Gemini-Decor według przekroju na s. 1 instrukcji Focus II C. Sprawdź położenie pozycjonerów FIX. Dobierz wkręty do podłoża i wykonaj fazowane otwory w torze.'
+      : 'Ustaw tor Gemini-Decor II według przekroju na s. 1 instrukcji Focus II C i sprawdź równoległość z górnym torem. Przed zamocowaniem ustal położenie stoperów HI-TEC. Użyj klipów albo wkrętów z fazowanymi otworami w torze, zależnie od wybranej metody montażu.';
+  }
+  return 'Ustal położenie w świetle korpusu według instrukcji systemu. Sprawdź, czy dostarczone stopery lub pozycjonery trzeba wsunąć w kanał przed przykręceniem. Sprawdź równoległość torów, zaznacz pozycje wkrętów i przykręć tor do wieńca.';
 }
