@@ -22,6 +22,7 @@ Możesz zmienić wymiary, układ wnętrza, fronty i materiały. Projekt zapisuje
 
 Po wybraniu wzorca podaj wymiary i kliknij **Urządź wnętrze**. Wybierz komorę na rysunku, żeby dodać wyposażenie,
 następnie **Wybierz wygląd**, żeby dopasować osobno dekor korpusu i frontów w podglądzie 3D.
+Kliknięcie drzwi lub szuflady w podglądzie 3D porusza tym elementem. Przycisk **Ukryj drzwi** odsłania wnętrze szafy.
 Przycisk **Sprawdź projekt** pokazuje problemy i dostępne poprawki. Parametry złączy, pleców i sposobu składania
 znajdziesz w sekcji **Ustawienia konstrukcji i montażu**.
 
@@ -35,6 +36,8 @@ W inspektorze komory dodasz szuflady wewnętrzne i wybierzesz prowadnice GTV H45
 antaro M/K. Lista zakupów podaje elementy wybranej konstrukcji, a karty wiercenia i instrukcja wskazują jej mocowania.
 W kroku „Eksport” wybierz materiał i numer arkusza, aby obejrzeć orientacyjny rozkrój. Możesz tam także
 pobrać listę formatek w CSV lub XLSX i wydrukować etykiety PDF dla poszczególnych sztuk.
+Etykiety konfiguratora, np. `SZ1-BL` dla lewego boku szafy, łączą listę formatek z naklejkami, kartami wierceń
+i instrukcją montażu. [Znaczenie skrótów](docs/glossary.md#korpus-i-formatki)
 W kroku „Okucia” sprawdzisz ilości potrzebne do zamówienia. Listę okuć pobierzesz w CSV i XLSX
 zarówno z tego kroku, jak i z „Eksportu”. Każda pozycja ma oznaczenie stanu weryfikacji.
 W krokach „Drzwi przesuwne” i „Eksport” pobierzesz zamówienie drzwi na wymiar (PDF lub CSV).

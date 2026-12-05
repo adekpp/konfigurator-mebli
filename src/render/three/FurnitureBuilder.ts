@@ -65,6 +65,7 @@ export class FurnitureBuilder {
   private reflection: ReturnType<typeof mirrorEnvironment> | undefined;
   private readonly entries = new Map<string, MeshEntry>();
   private readonly byLeaf = new Map<string, MeshEntry[]>();
+  private readonly byDrawer = new Map<string, MeshEntry[]>();
   private readonly hingeAxes = new Map<string, { x: number; z: number }>();
   private readonly up = new Vector3(0, 1, 0);
   private readonly matrix = new Matrix4();
@@ -75,6 +76,7 @@ export class FurnitureBuilder {
   update(model: SceneModel): void {
     const remaining = new Set(this.entries.keys());
     this.byLeaf.clear();
+    this.byDrawer.clear();
     this.hingeAxes.clear();
     for (const leaf of model.leaves) if (leaf.hinge) this.hingeAxes.set(leaf.id, leaf.hinge);
     for (const box of [...model.panels, ...model.profiles, ...(model.fittings ?? [])]) {
@@ -83,7 +85,7 @@ export class FurnitureBuilder {
         this.updateMesh(entry, box);
       } else {
         const mesh = new Mesh(this.cube, this.materialsFor(box));
-        mesh.userData = { boxId: box.id, partKey: box.partKey, leafId: box.leafId };
+        mesh.userData = { partKey: box.partKey, leafId: box.leafId, drawerId: box.drawerId, boxId: box.id };
         this.place(mesh, box);
         const outline = new LineSegments(this.edges, this.hoverLine);
         outline.visible = false;
@@ -101,6 +103,11 @@ export class FurnitureBuilder {
         if (parts) parts.push(entry);
         else this.byLeaf.set(box.leafId, [entry]);
       }
+      if (box.drawerId !== undefined) {
+        const parts = this.byDrawer.get(box.drawerId);
+        if (parts) parts.push(entry);
+        else this.byDrawer.set(box.drawerId, [entry]);
+      }
       remaining.delete(box.id);
     }
 
@@ -108,6 +115,12 @@ export class FurnitureBuilder {
       const entry = this.entries.get(id);
       if (entry) this.group.remove(entry.mesh);
       this.entries.delete(id);
+    }
+  }
+
+  setDrawerOffset(drawerId: string, offset: number): void {
+    for (const { mesh, box } of this.byDrawer.get(drawerId) ?? []) {
+      mesh.position.z = (box.centre.z + offset) * MM_TO_METRES;
     }
   }
 
@@ -137,6 +150,7 @@ export class FurnitureBuilder {
     this.group.clear();
     this.entries.clear();
     this.byLeaf.clear();
+    this.byDrawer.clear();
     this.cube.dispose();
     this.edges.dispose();
     this.hoverLine.dispose();
@@ -163,8 +177,8 @@ export class FurnitureBuilder {
     if (old.faceColor !== box.faceColor || old.surfaces.some((surface, index) => box.surfaces[index] !== surface)) {
       entry.mesh.material = this.materialsFor(box);
     }
-    if (old.partKey !== box.partKey || old.leafId !== box.leafId) {
-      entry.mesh.userData = { boxId: box.id, partKey: box.partKey, leafId: box.leafId };
+    if (old.partKey !== box.partKey || old.leafId !== box.leafId || old.drawerId !== box.drawerId) {
+      entry.mesh.userData = { partKey: box.partKey, leafId: box.leafId, drawerId: box.drawerId, boxId: box.id };
     }
     entry.box = box;
     if (old.partKey !== box.partKey) this.highlightEntry(entry);

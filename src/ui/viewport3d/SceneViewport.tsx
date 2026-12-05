@@ -5,11 +5,18 @@ import { Box3 as ThreeBox, Vector3 } from 'three';
 import type { NicheLayout } from '@/core/engine/layout/niche';
 import type { PartKey } from '@/core/engine/types';
 import type { Box3 } from '@/core/geometry/vec';
-import { buildSceneModel } from '@/render/scene/buildSceneModel';
+import { buildSceneModel, type SceneDrawer } from '@/render/scene/buildSceneModel';
 import { MM_TO_METRES } from '@/render/three/FurnitureBuilder';
 import { Button } from '@/ui/components/ui/button';
 import { fillingLabel } from '@/ui/selection';
-import { type CameraPreset, CameraRig, Furniture, type LeafAction, StudioLight } from './FurnitureCanvas';
+import {
+  type CameraPreset,
+  CameraRig,
+  type DrawerAction,
+  Furniture,
+  type LeafAction,
+  StudioLight,
+} from './FurnitureCanvas';
 import type { Viewport3DProps } from './Viewport3D';
 
 const presets: readonly { readonly id: CameraPreset; readonly label: string; readonly name: string }[] = [
@@ -112,12 +119,10 @@ export default function SceneViewport({
   activeModuleBounds,
 }: Viewport3DProps) {
   const [opened, setOpened] = useState<string | null>(null);
+  const [drawerAction, setDrawerAction] = useState<DrawerAction | null>(null);
   const [doorsHidden, setDoorsHidden] = useState(false);
   const accessories = result.interiors.flatMap((layout) => layout.accessories ?? []);
-  const facade = selectedKey
-    ? result.interiors.flatMap((layout) => layout.drawers).find((d) => d.facade?.key === selectedKey)?.facade
-    : undefined;
-  const picked = facade ?? accessories.find((a) => a.key === selectedKey);
+  const picked = accessories.find((a) => a.key === selectedKey);
   const active = opened && opened === picked?.key ? opened : undefined;
   const source = useMemo(() => buildSceneModel(result, catalog, active), [result, catalog, active]);
   const [view, setView] = useState<{ readonly preset: CameraPreset }>({ preset: initialCamera });
@@ -147,6 +152,9 @@ export default function SceneViewport({
     model.panels.find((box) => box.partKey === selectedKey) ??
     model.profiles.find((box) => box.partKey === selectedKey);
   const selectedLeaf = selectedBox?.leafId ? model.leaves.find((leaf) => leaf.id === selectedBox.leafId) : undefined;
+  const selectedDrawer = model.drawers?.find(({ id }) => id === selectedBox?.drawerId);
+  const openedDrawer = model.drawers?.find(({ id }) => id === drawerAction?.id);
+  const visibleDrawerAction = !hideDoors && openedDrawer?.behindDoors ? null : drawerAction;
   const selection = selectedBox?.partKey ?? null;
   const glazing = result.sliding.flatMap((front) =>
     front.leaves.flatMap((leaf, index) =>
@@ -169,9 +177,22 @@ export default function SceneViewport({
     setSlide({ id: leafId, animate: pointer && !reduced });
   }
 
-  function pick(key: PartKey, leafId: string | undefined) {
+  function moveDrawer(drawer: SceneDrawer, pointer: boolean) {
+    const id = visibleDrawerAction?.id === drawer.id ? null : drawer.id;
+    if (id && drawer.behindDoors && !hideDoors) {
+      setDoorsHidden(true);
+      setSlide(null);
+      setResetAfterFocus(focus?.id);
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setDrawerAction({ id, animate: pointer && !reduced });
+  }
+
+  function pick(key: PartKey, leafId: string | undefined, drawerId: string | undefined) {
     onSelect(key);
     if (leafId !== undefined) activate(leafId, true);
+    const drawer = model.drawers?.find(({ id }) => id === drawerId);
+    if (drawer) moveDrawer(drawer, true);
   }
 
   if (!model.bounds) {
@@ -204,11 +225,17 @@ export default function SceneViewport({
             {result.niches?.map((niche) => (
               <NicheOutline key={niche.unitId} niche={niche} />
             ))}
-            <CameraRig bounds={model.bounds} view={view} focus={activeFocus} />
+            <CameraRig
+              bounds={model.bounds}
+              drawerReach={Math.max(0, ...(model.drawers ?? []).map(({ frontWhenOpen }) => frontWhenOpen))}
+              view={view}
+              focus={activeFocus}
+            />
             <Furniture
               key={active ?? 'normal'}
               model={model}
               action={slide}
+              drawerAction={visibleDrawerAction}
               selectedKey={selection}
               hoveredKey={hoveredKey}
               highlightedKeys={highlightedKeys}
@@ -239,13 +266,14 @@ export default function SceneViewport({
           ))}
         </fieldset>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {initialCamera !== 'front' && source.leaves.length > 0 && (
+          {(initialCamera !== 'front' || hideDoors) && source.leaves.length > 0 && (
             <Button
               type="button"
               size="sm"
               variant="ghost"
               onClick={() => {
                 if (!hideDoors && selectedLeaf) onSelect(null);
+                if (hideDoors && openedDrawer?.behindDoors) setDrawerAction(null);
                 setSlide(null);
                 setHoveredKey(null);
                 setResetAfterFocus(focus?.id);
@@ -323,7 +351,18 @@ export default function SceneViewport({
                 setOpened(active ? null : picked.key);
               }}
             >
-              {facade ? 'Wysunięcie szuflady' : 'Pozycja robocza'}
+              Pozycja robocza
+            </Button>
+          )}
+          {selectedDrawer && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-pressed={visibleDrawerAction?.id === selectedDrawer.id}
+              onClick={(event) => moveDrawer(selectedDrawer, event.detail > 0)}
+            >
+              Wysunięcie szuflady
             </Button>
           )}
           {model.leaves.length > 0 && (selectedLeaf || initialCamera === 'front') && (
