@@ -76,3 +76,21 @@
     @apply bg-background font-sans text-foreground antialiased;
   }
 }
+
+#project-inspector button[data-slot="button"]:is([data-size="default"], [data-size="sm"], [data-size="xs"]) {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#project-inspector button[data-slot="button"][data-size="default"] {
+  min-height: 2.25rem;
+}
+
+#project-inspector button[data-slot="button"][data-size="sm"] {
+  min-height: 2rem;
+}
+
+#project-inspector button[data-slot="button"][data-size="xs"] {
+  min-height: 1.5rem;
+}

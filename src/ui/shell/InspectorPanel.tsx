@@ -85,7 +85,7 @@ export function InspectorPanel({
     <aside
       id="project-inspector"
       aria-label={pl.shell.inspectorHeading}
-      className="min-h-0 border-t bg-card p-4 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+      className="min-h-0 min-w-0 border-t bg-card p-4 lg:overflow-y-auto lg:border-t-0 lg:border-l"
     >
       <h2 className="mb-4 font-semibold text-base tracking-tight">
         {step === 'export' ? 'Zamówienie i montaż' : pl.steps[step]}

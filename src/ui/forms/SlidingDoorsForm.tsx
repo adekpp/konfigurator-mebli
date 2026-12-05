@@ -63,6 +63,8 @@ export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layo
   const storedOverride = partKey === undefined ? undefined : unit.overrides?.[partKey];
   const overriddenBoard = storedOverride?.boardId;
   const baseBoardId = front.leaves[index]?.fillings[0]?.materialId ?? unit.materials.fronts ?? unit.materials.carcass;
+  const selectedBoardId = overriddenBoard ?? baseBoardId;
+  const selectedBoardName = catalog.board(selectedBoardId)?.name ?? selectedBoardId;
   const boards = system
     ? catalog.data.boards.filter((board) => matchesSlidingFillingBoard(board, system.fillingT))
     : [];
@@ -89,6 +91,7 @@ export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layo
         <select
           className={fieldClass}
           value={front.systemId}
+          title={system?.name ?? front.systemId}
           onChange={(event) =>
             dispatch({ type: 'setSlidingFront', frontId: front.id, patch: { systemId: event.currentTarget.value } })
           }
@@ -193,27 +196,30 @@ export default function SlidingDoorsForm({ unit, tierId, catalog, dispatch, layo
                   Przywróć jedną płytę Gemini
                 </Button>
               ) : null}
-              <label className="grid gap-1 font-medium text-sm">
-                Materiał wypełnienia
-                <select
-                  className={fieldClass}
-                  value={overriddenBoard ?? ''}
-                  disabled={partKey === undefined || boards.length === 0}
-                  onChange={(event) => chooseBoard(event.currentTarget.value)}
-                >
-                  <option value="">Z projektu · {catalog.board(baseBoardId)?.name ?? baseBoardId}</option>
-                  {overriddenBoard && !boards.some(({ id }) => id === overriddenBoard) && (
-                    <option value={overriddenBoard} disabled>
-                      Płyta niedostępna · {overriddenBoard}
-                    </option>
-                  )}
-                  {boards.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <div className="grid gap-1">
+                <label className="grid gap-1 font-medium text-sm">
+                  Materiał wypełnienia
+                  <select
+                    className={fieldClass}
+                    value={overriddenBoard ?? ''}
+                    disabled={partKey === undefined || boards.length === 0}
+                    onChange={(event) => chooseBoard(event.currentTarget.value)}
+                  >
+                    <option value="">Materiał z projektu</option>
+                    {overriddenBoard && !boards.some(({ id }) => id === overriddenBoard) && (
+                      <option value={overriddenBoard} disabled>
+                        Płyta niedostępna
+                      </option>
+                    )}
+                    {boards.map(({ id, decor, decorCode }) => (
+                      <option key={id} value={id}>
+                        {decorCode ? `${decorCode} · ${decor}` : decor}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="wrap-anywhere text-muted-foreground text-xs">{selectedBoardName}</p>
+              </div>
             </>
           )}
           {geometry && leaf && (

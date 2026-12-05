@@ -140,7 +140,7 @@ function Editor({ store }: { store: AppStore }) {
         projectActions={<ProjectTransfer project={project} onOpenCopy={replaceProject} />}
         onExport={() => openInspector('export')}
       />
-      <div className="grid min-h-0 lg:grid-cols-[13rem_minmax(0,1fr)_18rem] xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
+      <div className="grid min-h-0 lg:grid-cols-[var(--steps-width)_minmax(0,1fr)_clamp(20rem,26vw,24rem)] lg:[--steps-width:13rem] xl:[--steps-width:15rem]">
         <StepNav
           builtIn={activeModule?.unit.type === 'builtIn'}
           current={currentStep}
