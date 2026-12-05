@@ -27,6 +27,26 @@ interface InteriorActionsProps {
 
 export function InteriorActions({ project, catalog, design, selection, dispatch, onSelect }: InteriorActionsProps) {
   const [count, setCount] = useState(2);
+  if (selection?.kind === 'hingedFront') {
+    return (
+      <div className="grid gap-3">
+        <Suspense fallback={<p role="status">Wczytywanie ustawień drzwi…</p>}>
+          <HingedFrontForm
+            key={selection.id}
+            nodeId={selection.id}
+            project={project}
+            design={design}
+            catalog={catalog}
+            dispatch={dispatch}
+            focusOnMount
+          />
+        </Suspense>
+        <Button type="button" size="sm" variant="ghost" onClick={() => onSelect(null)}>
+          Odznacz drzwi
+        </Button>
+      </div>
+    );
+  }
   if (selection?.kind === 'divider') {
     const divider = design.interiors.flatMap(({ dividers }) => dividers).find(({ id }) => id === selection.id);
     const node = divider && findNode(project, divider.nodeId)?.node;
@@ -203,7 +223,7 @@ export function InteriorActions({ project, catalog, design, selection, dispatch,
       <Suspense fallback={null}>
         <HingedFrontForm
           key={cell.id}
-          cellId={cell.id}
+          nodeId={cell.id}
           project={project}
           design={design}
           catalog={catalog}

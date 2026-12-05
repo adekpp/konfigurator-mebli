@@ -50,6 +50,81 @@ describe('R3 – skrzydła, okucia i obróbka', () => {
       expect(r.diagnostics.some((d) => d.key === 'hinge.size')).toBe(count === 0);
     }
   });
+  it.each([
+    {
+      reason: 'szerokości',
+      w: 703,
+      h: 1303,
+      leaves: 1,
+      hingeSystemId: 'blum-clip-top-110',
+      params: { width: 700, height: 1200, widthLimit: 650 },
+      diagnosis: /700\s+mm szerokości.*szerokość do 650\s+mm/,
+      fix: 'wybierz „Para lewa i prawa”',
+    },
+    {
+      reason: 'szerokości, gdy para też się nie mieści',
+      w: 1403,
+      h: 2203,
+      leaves: 1,
+      hingeSystemId: 'blum-clip-top-110',
+      params: { width: 1400, height: 2100, widthLimit: 650 },
+      diagnosis: /1400\s+mm szerokości.*szerokość do 650\s+mm/,
+      fix: 'Zwęź obszar frontu w edytorze wnętrza',
+    },
+    {
+      reason: 'wysokości',
+      w: 403,
+      h: 2604,
+      leaves: 1,
+      hingeSystemId: 'blum-clip-top-110',
+      params: { width: 400, height: 2501, heightLimit: 2500 },
+      diagnosis: /2501\s+mm wysokości.*wysokość do 2500\s+mm/,
+      fix: 'podziel komorę półką stałą',
+    },
+    {
+      reason: 'rozstawu',
+      w: 1000,
+      h: 800,
+      leaves: 2,
+      hingeSystemId: 'blum-clip-top-110',
+      params: { width: 497, height: 697, heightRequired: 697, side: 'L' },
+      diagnosis: /Lewe skrzydło ma 497\s+mm szerokości.*wysokość powyżej 697\s+mm/,
+      fix: 'zwiększ wysokość obszaru frontu lub go zwęź',
+    },
+    {
+      reason: 'masy z zapasem',
+      w: 603,
+      h: 2603,
+      leaves: 1,
+      hingeSystemId: 'gtv-echc-prestige',
+      boardId: 'egger-u708-st9-18',
+      params: { width: 600, height: 2500, mass: 18.9, massLimit: 20, reserve: 10 },
+      diagnosis: /18,9 kg.*20,79 kg z 10% zapasu.*20 kg/,
+      fix: 'wybierz lżejszą płytę dla frontów',
+    },
+  ] as const)('podaje podstawę odrzucenia $reason oraz sposób naprawy', (testCase) => {
+    const p = reference();
+    const unit = p.units[0];
+    const tier = unit?.bodies[0]?.tiers[0];
+    const front = unit?.fronts[0];
+    if (!unit || !tier || front?.kind !== 'hinged') throw Error('Brak korpusu wzorca R3');
+    unit.dims = { w: testCase.w, h: testCase.h, d: 600 };
+    tier.interior = { kind: 'cell', id: front.covers };
+    unit.fronts = [
+      {
+        ...front,
+        leaves: testCase.leaves,
+        hingeSystemId: testCase.hingeSystemId,
+        ...('boardId' in testCase && { boardId: testCase.boardId }),
+      },
+    ];
+    const issue = build(p, catalog).diagnostics.find((d) => d.key === 'hinge.size');
+    expect(issue).toMatchObject({ params: testCase.params, targets: { nodes: [front.id] } });
+    if (!issue) throw Error('Brak diagnostyki zawiasów');
+    const message = formatBuildDiagnostic(issue.key, issue.params);
+    expect(message).toMatch(testCase.diagnosis);
+    expect(message).toContain(testCase.fix);
+  });
   it('assumption: szczeliny projektu wynoszą 1,5 mm przy zewnętrznych bokach oraz 3 mm między skrzydłami', () => {
     const [left, right] = variant({}).interiors[0]?.hinged ?? [];
     expect(left?.bounds.min.x).toBe(1.5);

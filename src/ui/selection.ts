@@ -1,6 +1,6 @@
 import type { BuildResult, PartKey, SlidingFillingPart } from '@/core/engine/types';
 
-export type EditorSelection = { kind: 'part'; key: PartKey } | { kind: 'cell' | 'divider'; id: string };
+export type EditorSelection = { kind: 'part'; key: PartKey } | { kind: 'cell' | 'divider' | 'hingedFront'; id: string };
 
 export function fillingLabel(kind: SlidingFillingPart['kind'], leaf: number, section: number, code?: string) {
   const name = { board: 'Płyta', mirror: 'Lustro', glass: 'Szkło' }[kind];

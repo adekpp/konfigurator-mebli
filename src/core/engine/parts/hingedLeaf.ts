@@ -4,7 +4,7 @@ import type { Box3 } from '@/core/geometry/vec';
 import type { FurnitureUnit } from '@/core/model/schema';
 import { q } from '@/core/numeric/round';
 import { canDrill, drill } from '../joints/holes';
-import { type HingedDraft, hingeError } from '../layout/hingeGeometry';
+import { HINGE_ROW_INSET, type HingedDraft, hingeError } from '../layout/hingeGeometry';
 import type { InteriorRail } from '../layout/rail';
 import type { Diagnostic, HardwarePlacement, HingedLeaf, Hole, Panel } from '../types';
 import { createPanel } from './panel';
@@ -77,7 +77,7 @@ export function placeHinges(
     const free = (y: number, b: Box3) =>
       y + d.system.flangeWidth / 2 + 2 <= b.min.y || y - d.system.flangeWidth / 2 - 2 >= b.max.y;
     for (let i = 0; i < d.count; i++) {
-      const base = min.y + 100 + ((max.y - min.y - 200) * i) / (d.count - 1);
+      const base = min.y + HINGE_ROW_INSET + ((max.y - min.y - 2 * HINGE_ROW_INSET) * i) / (d.count - 1);
       let found = false;
       for (const shift of [0, 20, -20, 32, -32, 40, -40, 64, -64, 96, -96]) {
         const y = q(base + shift, 0.1);
