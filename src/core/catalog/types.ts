@@ -35,6 +35,8 @@ const mm = z.number().positive().max(10_000);
 
 export const BoardSchema = z.strictObject({
   ...metaShape,
+  /** Oznaczenie serii w katalogu producenta, np. PerfectSense Premium Matt. */
+  productLine: z.string().trim().min(1).max(100).exactOptional(),
   kind: z.enum(['chipboard', 'mdf', 'hdf', 'plywood']),
   decor: z.string().min(1).max(100),
   /** Grubość nominalna (kolumna „Gr”, dobór wariantów okuć). */

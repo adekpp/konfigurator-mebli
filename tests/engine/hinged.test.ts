@@ -3,6 +3,7 @@ import { defaultCatalog as catalog } from '@/catalog';
 import { build } from '@/core/engine/build';
 import { decodeProjectFile } from '@/core/model/file';
 import type { HingedFront, Project } from '@/core/model/schema';
+import { formatBuildDiagnostic } from '@/i18n/pl';
 import file from '../../fixtures/projects/R3-szafa-uchylna.json';
 
 function reference(): Project {
@@ -130,6 +131,14 @@ describe('R3 – skrzydła, okucia i obróbka', () => {
       variant: 'inset',
       hingeItemId: 'blum-110-inset',
     });
+  });
+  it('podaje grubość niepasującej płyty i zakres wybranego zawiasu', () => {
+    const r = variant({ boardId: 'egger-u708-st9-25', hingeSystemId: 'blum-clip-top-110' });
+    const issue = r.diagnostics.find((d) => d.key === 'hinge.material');
+    expect(issue?.params).toEqual({ thickness: 25, system: 'Blum CLIP top BLUMOTION 110°', min: 16, max: 18 });
+    expect(formatBuildDiagnostic('hinge.material', issue?.params ?? {})).toBe(
+      'Wybrana płyta na front ma 25\u00a0mm grubości. Do zawiasów „Blum CLIP top BLUMOTION 110°” wybierz płytę wiórową lub MDF o grubości 16–18\u00a0mm.',
+    );
   });
   it('odsuwa zawias od przedniej krawędzi półki stałej w rzeczywistej szafie', () => {
     const p = reference();

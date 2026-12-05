@@ -42,7 +42,7 @@ function matchesRole(board: Board, role: MaterialRole, unit: FurnitureUnit, cata
   if (role === 'shelves') return board.kind !== 'hdf' && board.E !== undefined;
   if (role === 'carcass' || role === 'drawerBox') return board.kind !== 'hdf';
   return (
-    board.kind === 'chipboard' &&
+    (board.kind === 'chipboard' || board.kind === 'mdf') &&
     unit.fronts.every((front) => {
       if (front.kind !== 'sliding') return true;
       const system = catalog.slidingSystem(front.systemId);
@@ -93,6 +93,14 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
   const thicknesses = [...new Set(catalog.data.boards.map((board) => board.tNom))].sort((a, b) => a - b);
   const selectedId = unit.materials[role] ?? unit.materials.carcass;
   const selected = catalog.board(selectedId);
+  const selectedSource = selected?.sources[0];
+  const frontRole = role === 'fronts';
+  const edgeKey = frontRole ? 'edgeThick' : 'edgeThin';
+  const edgeId = unit.materials[edgeKey];
+  const bandChoices =
+    frontRole && selected
+      ? edgeBands.toSorted((a, b) => Number(matchingBand(selected, b)) - Number(matchingBand(selected, a)))
+      : edgeBands;
   const search = normalise(query);
   const matches = boards.filter(
     (board) =>
@@ -100,7 +108,7 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
       (!kind || board.kind === kind) &&
       (!thickness || board.tNom === Number(thickness)) &&
       (!withBand || edgeBands.some((band) => matchingBand(board, band))) &&
-      [board.id, board.decorCode, board.name, board.decor]
+      [board.id, board.decorCode, board.name, board.decor, board.maker, board.productLine]
         .filter((term) => term !== undefined)
         .some((term) => normalise(term).includes(search)),
   );
@@ -145,7 +153,7 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
         <input
           className={fieldClass}
           type="search"
-          placeholder="Kod lub nazwa"
+          placeholder="Kod, nazwa, producent lub seria"
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
         />
@@ -226,8 +234,9 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
             <span className="grid min-w-0 gap-0.5">
               <span className="font-medium text-sm">{board.decor}</span>
               <span className="text-muted-foreground text-xs">
-                {[board.decorCode, formatMm(board.tNom)].filter(Boolean).join(' · ')}
-                {board.grain ? ' · słoje' : ''}
+                {[board.maker, board.productLine, board.decorCode, formatMm(board.tNom), board.grain ? 'słoje' : null]
+                  .filter(Boolean)
+                  .join(' · ')}
               </span>
             </span>
           </button>
@@ -254,6 +263,17 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
           </div>
         )}
         <p className="text-muted-foreground text-xs">Kolory na ekranie są orientacyjne.</p>
+        {selected?.verified === false && selected.remarks && (
+          <div className="grid gap-1 rounded-md border p-2 text-xs">
+            <p className="font-medium">Do potwierdzenia</p>
+            <p>{selected.remarks}</p>
+            {selectedSource && (
+              <a className="w-fit text-primary underline" href={selectedSource.url} target="_blank" rel="noreferrer">
+                Źródło danych o płycie
+              </a>
+            )}
+          </div>
+        )}
         {(role === 'fronts' || role === 'shelves') && unit.materials[role] !== undefined && (
           <Button
             type="button"
@@ -273,28 +293,28 @@ export function MaterialsForm({ unit, catalog, dispatch }: MaterialsFormProps) {
       <fieldset className="grid gap-2 border-t pt-3">
         <legend className="pr-1 font-semibold text-sm">Obrzeża</legend>
         <label className="grid gap-1 text-sm">
-          Obrzeże korpusu i półek
+          {frontRole ? 'Obrzeże frontów' : 'Obrzeże korpusu i półek'}
           <select
             className={fieldClass}
-            value={unit.materials.edgeThin}
-            onChange={(event) =>
-              dispatch({
-                type: 'setMaterials',
-                unitId: unit.id,
-                materials: { ...unit.materials, edgeThin: event.currentTarget.value },
-              })
-            }
+            value={edgeId ?? ''}
+            onChange={(event) => {
+              const { value } = event.currentTarget;
+              const materials = { ...unit.materials };
+              if (frontRole && !value) delete materials.edgeThick;
+              else materials[edgeKey] = value;
+              dispatch({ type: 'setMaterials', unitId: unit.id, materials });
+            }}
           >
-            {!catalog.edgeBand(unit.materials.edgeThin) && (
-              <option value={unit.materials.edgeThin}>{unit.materials.edgeThin}</option>
-            )}
-            {edgeBands.map((band) => (
+            {frontRole && <option value="">Jak w korpusie</option>}
+            {edgeId && !catalog.edgeBand(edgeId) && <option value={edgeId}>{edgeId}</option>}
+            {bandChoices.map((band) => (
               <option key={band.id} value={band.id}>
                 {bandTitle(band)}
               </option>
             ))}
           </select>
         </label>
+        {frontRole && <p className="text-muted-foreground text-xs">Dotyczy drzwi uchylnych i frontów szuflad.</p>}
         {selected && (role === 'carcass' || role === 'shelves') && (
           <p className="text-muted-foreground text-xs">
             {edgeBands.some((band) => matchingBand(selected, band))

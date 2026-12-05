@@ -1,6 +1,6 @@
 import type { Catalog } from '@/core/catalog/types';
 import type { Hole, Panel, PartKey } from '@/core/engine/types';
-import type { PanelEdge } from '@/core/geometry/panelFrame';
+import { faceTowards, type PanelEdge } from '@/core/geometry/panelFrame';
 import { describeGroove } from './grooves';
 import { PANEL_NAMES } from './labels';
 import type { CutListRow } from './types';
@@ -95,6 +95,23 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
 
   const dimensions = cutDimensions(panel, catalog);
   if (!dimensions) return undefined;
+  const faceNote =
+    board.interchangeableFaces === false &&
+    (panel.role === 'hingedLeft' || panel.role === 'hingedRight' || panel.role === 'drawerFacade')
+      ? `Lico ${faceTowards(panel.placement.axes, '+z')} przeznacz na widoczną stronę frontu.`
+      : '';
+  const machiningNote = panel.scribeBlank
+    ? `Półfabrykat z naddatkiem do trasowania ${panel.scribeBlank.l} × ${panel.scribeBlank.w} mm. Dopasuj do ściany lub sufitu na miejscu.`
+    : panel.grooves?.some((g) => g.by === 'diy')
+      ? panel.grooves
+          .filter((g) => g.by === 'diy')
+          .map((g) => `Do wykonania po odbiorze: ${describeGroove(g, panel.l)}`)
+          .join(' | ')
+      : panel.lengthLimits
+        ? `Gotowe L ${panel.lengthLimits.min.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}–${panel.lengthLimits.max.toLocaleString('pl-PL', { maximumFractionDigits: 3 })} mm przy zmierzonym świetle prowadnic`
+        : panel.fitTolerance === undefined
+          ? ''
+          : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`;
   return {
     ...edges,
     ...dimensions,
@@ -108,18 +125,7 @@ function cutSpecification(panel: Panel, catalog: Catalog): CutItem | undefined {
     ...(panel.grooves?.some((g) => g.by === 'service') && {
       serviceGrooves: panel.grooves.filter((g) => g.by === 'service'),
     }),
-    notes: panel.scribeBlank
-      ? `Półfabrykat z naddatkiem do trasowania ${panel.scribeBlank.l} × ${panel.scribeBlank.w} mm. Dopasuj do ściany lub sufitu na miejscu.`
-      : panel.grooves?.some((g) => g.by === 'diy')
-        ? panel.grooves
-            .filter((g) => g.by === 'diy')
-            .map((g) => `Do wykonania po odbiorze: ${describeGroove(g, panel.l)}`)
-            .join(' | ')
-        : panel.lengthLimits
-          ? `Gotowe L ${panel.lengthLimits.min.toLocaleString('pl-PL', { maximumFractionDigits: 3 })}–${panel.lengthLimits.max.toLocaleString('pl-PL', { maximumFractionDigits: 3 })} mm przy zmierzonym świetle prowadnic`
-          : panel.fitTolerance === undefined
-            ? ''
-            : `wymiar krytyczny ±${String(panel.fitTolerance).replace('.', ',')}`,
+    notes: [faceNote, machiningNote].filter(Boolean).join(' '),
   };
 }
 

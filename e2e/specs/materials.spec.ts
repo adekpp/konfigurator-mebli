@@ -73,3 +73,42 @@ test('stosuje dekor roli i nadpisanie formatki w geometrii, autozapisie i ekspor
   expect(leftSideRow[9]).toBe('0');
   expect(partRow(edited, 'SZ1-BP')[4]).toBe(partRow(initial, 'SZ1-BP')[4]);
 });
+
+test('wyszukuje front komody po serii producenta i eksportuje go z osobnym obrzeżem', async ({ page }) => {
+  await page.goto('/');
+  const steps = page.getByRole('navigation', { name: 'Kroki' });
+  const inspector = page.getByRole('complementary', { name: 'Inspektor' });
+  const materials = async () => {
+    await steps.getByRole('button', { name: 'Materiały', exact: true }).click();
+    await inspector.getByRole('combobox', { name: 'Elementy' }).selectOption('fronts');
+  };
+  const search = inspector.getByRole('searchbox', { name: 'Szukaj dekoru' });
+  const front = inspector.getByRole('button', { name: /EGGER.*PerfectSense Premium Matt.*U999 PM.*19 mm/ });
+
+  await materials();
+  await search.fill('PerfectSense');
+  await expect(front).toHaveCount(0);
+
+  await steps.getByRole('button', { name: 'Wymiary i korpus', exact: true }).click();
+  await inspector.getByRole('combobox', { name: /^Wzorzec / }).selectOption('r6');
+  await materials();
+  await search.fill('PerfectSense');
+  await front.click();
+  await expect(front).toHaveAttribute('aria-pressed', 'true');
+  await expect(inspector.getByText('Do potwierdzenia', { exact: true })).toBeVisible();
+  await expect(inspector.getByRole('link', { name: 'Źródło danych o płycie' })).toHaveAttribute(
+    'href',
+    'https://www.egger.com/pl/meble-i-aranzacja-wnetrz/dekory/U999_PM?country=PL',
+  );
+
+  const frontEdge = inspector.getByRole('combobox', { name: 'Obrzeże frontów' });
+  await expect(frontEdge).toHaveValue('');
+  await frontEdge.selectOption('egger-abs-u999-pm-23x1');
+  const rows = await downloadCutList(page);
+  const frontRow = partRow(rows, 'KM1-SF4-FZ');
+  expect(frontRow[4]).toContain('U999 PM/ST9');
+  expect(frontRow[5]).toBe('19');
+  expect(frontRow.slice(10, 14)).toEqual(Array(4).fill('egger-abs-u999-pm-23x1'));
+  expect(frontRow[18]).toContain('Lico B przeznacz na widoczną stronę frontu.');
+  expect(partRow(rows, 'KM1-BL')[10]).toBe('abs-22x0.8-bialy');
+});
